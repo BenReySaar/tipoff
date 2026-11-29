@@ -1608,7 +1608,7 @@ function smartQ(q){const w=normQ(q).replace(/(^| )קטסל(?= |$)/g,'$1קט סל
 function clubChips(){
   if(S.pop===undefined){S.pop=null;fetch('/api/popular').then(r=>r.json()).then(j=>{S.pop=Array.isArray(j)?j:[];if(S.view==='find')render()}).catch(()=>{S.pop=[]})}
   if(!S.pop||!S.pop.length)return '';
-  if(!S.popList){const has=c=>{const w=normQ(c.q).split(' ').filter(Boolean);return w.length&&TEAMS.some(t=>w.every(x=>tq(t).includes(x)))};
+  if(!S.popList){const has=c=>{const w=normQ(c.q).split(' ').filter(Boolean);return w.length&&TEAMS.some(t=>w.every(x=>(' '+normQ(t.name)+' ').includes(' '+x+' ')))};
     const ok=S.pop.filter(has),near=AD?ok.filter(c=>c.c):[];S.popList=[...near,...ok.filter(c=>!near.includes(c))].slice(0,8)}
   if(!S.popList.length)return '';
   return `<div class="clubs"><span class="clubs-l">מועדונים נפוצים</span><div class="clubs-b">${S.popList.map(c=>`<button class="clubq" data-clubq="${esc(c.q)}">${esc(c.q)}</button>`).join('')}</div></div>`}
@@ -1619,12 +1619,13 @@ function viewFind(){
   const bigQ=!S.age&&S.findMode!=='res';
   const search=bigQ?`${root?clubChips():''}<div class="qbig"><label for="q" class="qbig-l">כתבו שם מועדון וגיל</label><label class="search big">${ic.search}<input id="q" type="search" placeholder="למשל: טבעון ילדים ב׳" value="${esc(S.q)}" autocomplete="off"></label></div>${root?'<h2 class="or-h">או לפי גיל וליגה</h2>':''}`
     :`<label class="search">${ic.search}<input id="q" type="search" aria-label="חיפוש קבוצה לפי שם או עיר" placeholder="חיפוש קבוצה, למשל: הפועל נס ציונה" value="${esc(S.q)}" autocomplete="off"></label>`;
-  if(q.length>=2){const sm=smartQ(q);let hits,near=false;
+  if(q.length>=2){const sm=S.qClub===S.q?null:smartQ(q);let hits,near=false;
     if(sm){const tn=t=>t._qn||(t._qn=' '+normQ(t.name)+' ');
       const find=ids=>{const inAge=TEAMS.filter(t=>ids.includes(LEAGUES[t.lg].age));const byName=inAge.filter(t=>sm.words.every(w=>tn(t).includes(w)));return byName.length?byName:inAge.filter(t=>sm.words.every(w=>tq(t).includes(w)))};
       hits=find(sm.ids);if(!hits.length&&sm.near.length){hits=find(sm.near);near=hits.length>0}
       S.smartOn=true;if(!S.smT){S.smT=1;setTimeout(()=>track('smart_search'))}}
-    else{S.smartOn=false;const qs=normQ(q).split(' ').filter(Boolean);hits=TEAMS.filter(t=>qs.every(w=>tq(t).includes(w)))}
+    else{S.smartOn=false;const qs=normQ(q).split(' ').filter(Boolean);const club=S.qClub===S.q;/* a club button: match the team's name only, not its league */
+      hits=TEAMS.filter(t=>qs.every(w=>(club?' '+normQ(t.name)+' ':tq(t)).includes(club?' '+w+' ':w)))}
     hits.sort((x,y)=>AGES.findIndex(a=>a.id===LEAGUES[x.lg].age)-AGES.findIndex(a=>a.id===LEAGUES[y.lg].age));
     return `${findHead()}${S.findMode!=='res'&&S.justAdded?shareCard():''}${search}${sm?`<p class="smart">מחפשים: <b>${esc(sm.label)}</b>${near?' · גם גיל סמוך':''}</p>`:''}<p class="sub">${hits.length} קבוצות</p><div class="list">${hits.slice(0,60).map(t=>teamPick(t,true)).join('')||'<p class="note" style="padding:14px">לא נמצאה קבוצה. נסו רק את שם העיר או המועדון.</p>'}</div>`}
   const crumbs=S.age?`<div class="steps"><button data-back="age">כל הגילאים</button> ‹ ${S.league!=null?`<button data-back="league">${ageOf(S.age).name}</button> ‹ <span>${esc(LEAGUES[S.league].full)}</span>`:'<span>'+ageOf(S.age).name+'</span>'}</div>`:'';
@@ -2002,7 +2003,7 @@ document.addEventListener('click',e=>{
   else if(d.copyteam)copyTeam(d.copyteam);
   else if(d.nshare)nativeShare();
   else if(d.nshareteam){const tt=TEAMS[KEY[d.nshareteam]];if(tt)navigator.share({title:tt.name,text:teamMsg(tt).split('\n').slice(0,-1).join('\n'),url:teamURL(tt)}).then(()=>track('share_team_native')).catch(()=>{})}
-  else if(d.clubq){S.q=d.clubq;track('club_chip');render();window.scrollTo(0,0)}
+  else if(d.clubq){S.q=S.qClub=d.clubq;track('club_chip');render();window.scrollTo(0,0)}
   else if(d.inappx){store.set('tipoff.inappX',1);track('inapp_x');render()}
   else if(d.inappcopy){track('inapp_copy');const u=d.inappcopy;if(navigator.clipboard)navigator.clipboard.writeText(u).then(()=>toast('הקישור הועתק. מדביקים בספארי')).catch(()=>toast('לוחצים ⋯ ובוחרים "פתיחה בדפדפן"'));else toast('לוחצים ⋯ ובוחרים "פתיחה בדפדפן"')}
   else if(d.copyapp){track('share_app_copy');if(navigator.clipboard)navigator.clipboard.writeText(APP_URL).then(()=>toast('הקישור הועתק')).catch(()=>{S.showAppLink=true;render()});else{S.showAppLink=true;render()}}
