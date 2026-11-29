@@ -3,7 +3,7 @@
 import { fetchSeason, fetchHistory, buildPack, diffPacks, attachChangeLog, ymd, gameInfo } from './ibba.js';
 import { sendPush } from './push.js';
 import { icsFor } from './ics.js';
-import { statsPage } from './stats.js';
+import { statsPage, groupClubs } from './stats.js';
 import { ensureSchema } from './schema.js';
 import { b64u } from './push.js';
 import { occOn } from './practice.js';
@@ -514,6 +514,28 @@ export default {
     const p = url.pathname;
     try {
       if (p.startsWith('/api/') || p.startsWith('/cal/') || p === '/stats') await ensureSchema(env);
+      // the most followed clubs, for ready buttons above the search ("c" = plays mostly in Dan / Sharon leagues, where the Meta campaign runs)
+      if (p === '/api/popular' && req.method === 'GET') {
+        const ck = new Request(new URL('/__popular', url));
+        const hit = await caches.default.match(ck);
+        if (hit) return hit;
+        const rows = (await env.DB.prepare(`SELECT team, COUNT(*) n FROM follows WHERE kind='full' GROUP BY team`).all()).results;
+        const pack = await getPack(env).catch(() => null);
+        const lgName = new Map((pack?.lg || []).map(l => [l[1], l[0]]));
+        const CENTER = /דן|שרון|רעננה|ת"א|תל אביב|ת״א|פ"ת|פתח תק|כפר סבא|הרצליה|רמת גן|אונו|ירקון|נתניה|גבעתיים|חולון|בת ים|ראשל|מרכז|השפלה|שפלה|מודיעין|רמלוד/;
+        const names = new Map(), center = new Map();
+        for (const { team, n } of rows) {
+          const [slug, name] = team.split('|');
+          names.set(name, (names.get(name) || 0) + n);
+          if (CENTER.test(lgName.get(slug) || '')) center.set(name, (center.get(name) || 0) + n);
+        }
+        const out = [...groupClubs(names)].sort((a, b) => b[1] - a[1]).slice(0, 60)
+          .map(([label, n]) => { const q = label.replace(/ \(\+.*\)$/, ''); return { q, n, c: (center.get(q) || 0) * 2 >= (names.get(q) || 1) ? 1 : 0 }; });
+        const res = json(out);
+        res.headers.set('cache-control', 'public, max-age=21600');
+        await caches.default.put(ck, res.clone());
+        return res;
+      }
       if (p === '/api/data' && req.method === 'GET') {
         // a ready copy at Cloudflare's edge, replaced whenever the schedule is rebuilt (hourly), instead of reading 1MB from KV on every open
         const gen = await env.KV.get('pack:gen');

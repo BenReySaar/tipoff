@@ -228,6 +228,8 @@ tr.me td{font-weight:700;background:var(--fill)}
 .search.big{background:var(--card);border:2px solid var(--accent);border-radius:14px;padding:0 16px}.search.big input{font-size:18px;padding:16px 0}.search.big svg{width:22px;height:22px;color:var(--accent)}
 .smart{font-size:14px;color:var(--muted);margin:2px 0 -4px}.smart b{color:var(--ink)}.qbig-h{font-size:13px;color:var(--muted)}
 .ages-h{font-size:15px;font-weight:800;color:var(--navy,var(--ink));margin:14px 0 6px}.ages-more{margin-top:12px;align-self:flex-start}.look-first{align-self:flex-end;font-size:14px}
+.clubs{display:flex;flex-direction:column;gap:6px;margin:2px 0 10px}.clubs-l{font-size:13px;color:var(--muted);font-weight:700}.clubs-b{display:flex;flex-wrap:wrap;gap:6px}.clubq{border:1px solid var(--line,#d9dde3);background:var(--card,#fff);color:inherit;border-radius:999px;padding:7px 12px;font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+.inapp{display:flex;align-items:center;gap:10px;background:var(--card,#fff);border:1px solid var(--line,#d9dde3);border-radius:14px;padding:10px 12px;margin:0 0 12px;font-size:14px}.inapp>div{flex:1;display:flex;flex-direction:column;gap:2px}.inapp .sub{font-size:13px}.inapp .go{white-space:nowrap;font-weight:800;color:var(--accent,#c2410c);text-decoration:none;background:none;border:0;font:inherit;font-weight:800;cursor:pointer}.inapp .x{background:none;border:0;font-size:16px;color:var(--muted);cursor:pointer;padding:4px}
 .qbig{display:flex;flex-direction:column;gap:8px;margin:2px 0 6px}.qbig-l{font-weight:800;font-size:18px}.or-h{font-size:15px;color:var(--muted);font-weight:700;margin:14px 0 2px}
 .gtag{display:inline-block;font-size:10.5px;font-weight:700;padding:0 5px;line-height:16px;border-radius:999px;background:#e3edf9;color:#1c3358;vertical-align:1px}.gtag.f{background:#fbe6ef;color:#8a1f4c}
 .search svg{width:18px;height:18px;color:var(--muted)}
@@ -1248,6 +1250,11 @@ const params=new URLSearchParams(location.search);
 S.src=(()=>{const k=params.get('s');if(/^[a-z]{2,8}$/.test(k||''))return 'sh_'+k;if(params.get('t')||/^\/team\/\d/.test(location.pathname))return 'sh_old';
   const ua=navigator.userAgent,ref=document.referrer||'';if(/Instagram/i.test(ua))return 'ig';if(/FBAN|FBAV|FB_IAB|FB4A/i.test(ua))return 'fb';
   if(/\bgoogle\./i.test(ref))return 'google';if(ref&&!ref.startsWith(location.origin))return 'web';return 'none'})();
+const AD=(()=>{const g=k=>(params.get('utm_'+k)||'').toLowerCase().replace(/[^a-z0-9_]/g,'').slice(0,20),src=g('source');
+  if(src){const a={s:src,m:g('medium'),c:g('campaign'),ct:g('content')};if(!store.get('tipoff.ad',null))store.set('tipoff.ad',a);return {...a,fresh:true}}
+  return store.get('tipoff.ad',null)})();
+/* the find screen's heading, per ad (utm_content) */
+const AD_COPY={e:{h:'באיזו קבוצה משחקים אצלכם?',p:'בוחרים קבוצה, ומקבלים עדכון כשמשחק זז.'}};
 const myRefs=(params.get('my')||'').split(',').map(fromRef).filter(Boolean);
 if(myRefs.length&&!touched){touched=true;store.set('tipoff.touched',true);S.follows=myRefs.map(t=>t.key);store.set('tipoff.follows',S.follows)}
 S.invite=null;const inv=fromRef(params.get('t'));
@@ -1523,6 +1530,14 @@ function nudgeCard(all,ts){if(!touched||!S.follows.length)return S.justAdded?sha
   const [h,sub,btn]=NG_STEPS.find(x=>x[0]===id)[2]();
   return `<section class="tp ng" aria-label="${esc(h)}"><h2>${esc(h)}</h2><p class="sub">${esc(sub)}</p><div class="tp-btns">${btn}<button class="linkbtn" data-ngno="${id}">לא עכשיו</button></div></section>`}
 
+const IN_SOCIAL=/FBAN|FBAV|FB_IAB|FB4A|Instagram/i.test(navigator.userAgent||"");
+function inAppBar(){
+  if(!IN_SOCIAL||!(touched&&S.follows.length)||store.get('tipoff.inappX',0))return '';
+  if(!S.inT){S.inT=1;setTimeout(()=>track('inapp_seen'))}
+  const u=new URL(location.href);u.searchParams.set('s','inapp');
+  const go=IOS?`<button class="go" data-inappcopy="${esc(u.href)}">העתקת קישור</button>`
+    :`<a class="go" href="intent://${u.host}${u.pathname}${u.search}#Intent;scheme=https;package=com.android.chrome;end" data-ev="inapp_chrome">פתיחה בכרום</a>`;
+  return `<div class="inapp" role="note"><div><b>פתחו ב${IOS?'ספארי':'כרום'} כדי שהלו״ז יישאר אצלכם</b>${IOS?'<span class="sub">לוחצים ⋯ ובוחרים "פתיחה בדפדפן"</span>':''}</div>${go}<button class="x" data-inappx="1" aria-label="סגירה">✕</button></div>`}
 function viewMy(){
   const title=`<div class="ptitle"><h1>הקבוצות שלי</h1><div class="pt-btns">${touched&&S.follows.length?'<button class="addbtn ghost" data-edit="1">עריכה</button><button class="addbtn ghost" data-paddtop="1">'+(S.prac.some(p=>S.follows.includes(p.team))?'אימונים':'+ אימון')+'</button>':''}${plBtns(S.follows.map(k=>TEAMS[KEY[k]]).filter(Boolean))}<button class="addbtn" data-go="find">+ קבוצה</button></div></div>`;
   if(!S.follows.length) return `${title}<div class="empty"><h2>עוד לא בחרתם קבוצה</h2><p class="sub">מחפשים את הקבוצה של הילד, והמשחק הבא מופיע כאן.</p><button class="btn" data-go="find">מציאת קבוצה</button></div>${resultsBlock()}${ideaBox()}${footer()}`;
@@ -1534,7 +1549,7 @@ function viewMy(){
      ${S.follows.map(k=>{const t=TEAMS[KEY[k]];return `<button class="chip" data-f="${esc(k)}" aria-pressed="${S.filter===k}">${dot(k)}${esc(t.name)}<small>${nickOf(k)?esc(nickOf(k)):ageLabel(t.lg)}</small></button>`}).join('')}</div>`:'';
   const up=upcomingOf(ts),past=[];ts.forEach(t=>t.games.forEach(g=>{if(isPast(g))past.push({g,t})}));past.sort((x,y)=>y.g.date-x.g.date);
   const demo=!touched?'<div class="banner">אלה שתי קבוצות לדוגמה מהלוח האמיתי. לחצו "+ קבוצה" כדי לבחור את שלכם.</div>':'';
-  const head=`${title}${plOpenBlock(ts)}<p class="summary">${summary(all)}</p>${demo}${chips}${nudgeCard(all,ts)}${weekStrip(ts)}`;
+  const head=`${title}${inAppBar()}${plOpenBlock(ts)}<p class="summary">${summary(all)}</p>${demo}${chips}${nudgeCard(all,ts)}${weekStrip(ts)}`;
   const pastBlock=past.length?`<section class="sec"><h2>תוצאות אחרונות</h2><div class="list">${past.slice(0,4).map(x=>row(x.g,x.t,multi)).join('')}</div></section>`:'';
   if(multi){
     const nexts=ts.map(t=>({t,g:t.games.find(g=>!isPast(g))})).filter(x=>x.g).sort((a,b)=>a.g.date-b.g.date);
@@ -1589,12 +1604,20 @@ function smartQ(q){const w=normQ(q).replace(/(^| )קטסל(?= |$)/g,'$1קט סל
   const label=[g==='F'?'בנות':g==='M'?'בנים':'',`כיתה ${GRADE_NAME(grade)} (${ageName})`,rest.join(' ')].filter(Boolean).join(' · ');
   return {ids,near,words:rest,label}}
 
+/* the most followed clubs as ready buttons (ad visitors: clubs in Dan / Sharon first) */
+function clubChips(){
+  if(S.pop===undefined){S.pop=null;fetch('/api/popular').then(r=>r.json()).then(j=>{S.pop=Array.isArray(j)?j:[];if(S.view==='find')render()}).catch(()=>{S.pop=[]})}
+  if(!S.pop||!S.pop.length)return '';
+  if(!S.popList){const has=c=>{const w=normQ(c.q).split(' ').filter(Boolean);return w.length&&TEAMS.some(t=>w.every(x=>tq(t).includes(x)))};
+    const ok=S.pop.filter(has),near=AD?ok.filter(c=>c.c):[];S.popList=[...near,...ok.filter(c=>!near.includes(c))].slice(0,8)}
+  if(!S.popList.length)return '';
+  return `<div class="clubs"><span class="clubs-l">מועדונים נפוצים</span><div class="clubs-b">${S.popList.map(c=>`<button class="clubq" data-clubq="${esc(c.q)}">${esc(c.q)}</button>`).join('')}</div></div>`}
 function viewFind(){
   const q=S.q.trim();
   const root=!S.age&&q.length<2&&S.findMode!=='res';
   if(!S.fvT&&!(touched&&S.follows.length)&&S.findMode!=='res'){S.fvT=1;setTimeout(()=>track('find_view'))}
   const bigQ=!S.age&&S.findMode!=='res';
-  const search=bigQ?`<div class="qbig"><label for="q" class="qbig-l">כתבו שם מועדון וגיל</label><label class="search big">${ic.search}<input id="q" type="search" placeholder="למשל: טבעון ילדים ב׳" value="${esc(S.q)}" autocomplete="off"></label></div>${root?'<h2 class="or-h">או לפי גיל וליגה</h2>':''}`
+  const search=bigQ?`${root?clubChips():''}<div class="qbig"><label for="q" class="qbig-l">כתבו שם מועדון וגיל</label><label class="search big">${ic.search}<input id="q" type="search" placeholder="למשל: טבעון ילדים ב׳" value="${esc(S.q)}" autocomplete="off"></label></div>${root?'<h2 class="or-h">או לפי גיל וליגה</h2>':''}`
     :`<label class="search">${ic.search}<input id="q" type="search" aria-label="חיפוש קבוצה לפי שם או עיר" placeholder="חיפוש קבוצה, למשל: הפועל נס ציונה" value="${esc(S.q)}" autocomplete="off"></label>`;
   if(q.length>=2){const sm=smartQ(q);let hits,near=false;
     if(sm){const tn=t=>t._qn||(t._qn=' '+normQ(t.name)+' ');
@@ -1626,7 +1649,7 @@ function viewFind(){
   return `${findHead()}${S.findMode!=='res'&&S.justAdded?shareCard():''}${search}${crumbs}${body}`}
 function findHead(){const RES=S.findMode==='res';
   const top=RES?`<section class="sec"><h1>קבוצה למעקב תוצאות</h1><p class="sub">רק תוצאה סופית, בלי לוח ובלי יומן. <button class="linkbtn" data-mode="full">לחיפוש רגיל</button></p></section>`
-    :(S.newcomer&&!(touched&&S.follows.length)&&!S.age?`<section class="sec"><h1>באיזו קבוצה הילד משחק?</h1><p class="sub">בוחרים את הקבוצה של הילד, והמשחקים מופיעים מיד.</p></section>`:`<section class="sec"><h1>מציאת קבוצה</h1></section>`);
+    :(S.newcomer&&!(touched&&S.follows.length)&&!S.age?(c=>`<section class="sec"><h1>${c.h}</h1><p class="sub">${c.p}</p></section>`)((AD&&AD_COPY[AD.ct])||{h:'באיזו קבוצה הילד משחק?',p:'בוחרים את הקבוצה של הילד, והמשחקים מופיעים מיד.'}):`<section class="sec"><h1>מציאת קבוצה</h1></section>`);
   const back=S.newcomer&&!(touched&&S.follows.length)?(S.age?'':`<button class="linkbtn look-first" data-welcome="skip">רק להסתכל קודם ›</button>`):`<button class="back" data-go="my">${ic.prev}<span>המשחקים שלי</span></button>`;
   return back+top}
 
@@ -1655,6 +1678,7 @@ function syncState(type){const full=touched?S.follows:[];
     .then(r=>{if(r&&r.ok&&pteams.length){const sn=store.get('tipoff.psnap',{});pteams.forEach(k=>sn[k]=tpJSON(tpOf(k)));store.set('tipoff.psnap',sn)}return r})}
 const track=type=>post('/api/event',{device:DEV,type});
 if(window.__newDev&&S.src)setTimeout(()=>track('src_'+S.src));
+if(window.__newDev&&AD&&AD.fresh)setTimeout(()=>{track(('ad_'+AD.s+'_'+(AD.ct||'x')).slice(0,24));if(AD.c)track(('adc_'+AD.c).slice(0,24))});
 
 const PUSH_OK='serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
 S.push='checking';S.pushMsg='';
@@ -1978,6 +2002,9 @@ document.addEventListener('click',e=>{
   else if(d.copyteam)copyTeam(d.copyteam);
   else if(d.nshare)nativeShare();
   else if(d.nshareteam){const tt=TEAMS[KEY[d.nshareteam]];if(tt)navigator.share({title:tt.name,text:teamMsg(tt).split('\n').slice(0,-1).join('\n'),url:teamURL(tt)}).then(()=>track('share_team_native')).catch(()=>{})}
+  else if(d.clubq){S.q=d.clubq;track('club_chip');render();window.scrollTo(0,0)}
+  else if(d.inappx){store.set('tipoff.inappX',1);track('inapp_x');render()}
+  else if(d.inappcopy){track('inapp_copy');const u=d.inappcopy;if(navigator.clipboard)navigator.clipboard.writeText(u).then(()=>toast('הקישור הועתק. מדביקים בספארי')).catch(()=>toast('לוחצים ⋯ ובוחרים "פתיחה בדפדפן"'));else toast('לוחצים ⋯ ובוחרים "פתיחה בדפדפן"')}
   else if(d.copyapp){track('share_app_copy');if(navigator.clipboard)navigator.clipboard.writeText(APP_URL).then(()=>toast('הקישור הועתק')).catch(()=>{S.showAppLink=true;render()});else{S.showAppLink=true;render()}}
   else if(d.invite==='yes'){const k=S.invite;S.invite=null;track('invite_follow');setFollows(touched?(S.follows.includes(k)?S.follows:[...S.follows,k]):[k]);S.filter=S.follows.length>1?k:'all';S.dayWeek=null;S.justAdded=null;S.welcome=false;S.onb.welcomed=true;saveOnb();toast('הקבוצה נוספה ✓');afterFirstTeam();render();scrollTo(0,0)}
   else if(d.invite==='no'){S.invite=null;track('invite_skip');syncURL();render()}
