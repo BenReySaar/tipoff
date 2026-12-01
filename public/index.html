@@ -529,6 +529,10 @@ button.prow{width:100%;background:none;border:0;border-bottom:1px solid var(--li
 </div></nav>
 
 <script>
+{let n=0;const tag=()=>{const u=navigator.userAgent;return (/Instagram/i.test(u)?'ig':/FBAN|FBAV|FB_IAB|FB4A/i.test(u)?'fb':'web')+'-'+(/iPhone|iPad|iPod/.test(u)?'ios':/Android/i.test(u)?'and':'pc')};
+ const rep=(m,at)=>{if(n++>=3)return;try{fetch('/api/err',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({m:String(m||'').slice(0,200),at:String(at||'').slice(0,80),tag:tag(),v:(window.__view||'')}),keepalive:true}).catch(()=>{})}catch(x){}};
+ addEventListener('error',e=>rep(e.message,(e.filename||'').split('/').pop()+':'+e.lineno+':'+e.colno));
+ addEventListener('unhandledrejection',e=>rep('promise: '+((e.reason&&(e.reason.message||e.reason))||''),''))}
 window.__bip=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();window.__bip=e;if(window.__onbip)window.__onbip()});
 (async function boot(){
 const appEl=document.getElementById('app');
@@ -621,7 +625,7 @@ const ic={ball:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strok
  next:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 6l-6 6 6 6"/></svg>'};
 
 function toast(msg){document.querySelectorAll('.toast').forEach(x=>x.remove());const t=document.createElement('div');t.className='toast';t.dir='rtl';t.setAttribute('role','status');t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),1800)}
-function setFollows(f){const ksBefore=ksTeams().length;if(!touched){touched=true;store.set('tipoff.touched',true)}S.follows=f;store.set('tipoff.follows',f);syncState('follow').then(loadTeamPrac);syncURL();loadReports();if(!ksBefore&&ksTeams().length&&!store.get('tipoff.kspop',false))S.ksWant=true}
+function setFollows(f){const ksBefore=ksTeams().length;if(f.length>S.follows.length||!touched)track('pick_tap');if(!touched){touched=true;store.set('tipoff.touched',true)}S.follows=f;store.set('tipoff.follows',f);syncState('follow').then(loadTeamPrac);syncURL();loadReports();if(!ksBefore&&ksTeams().length&&!store.get('tipoff.kspop',false))S.ksWant=true}
 S.nicks=store.get('tipoff.nicks',{});S.prac=store.get('tipoff.practices',[]);S.pskips=store.get('tipoff.pskips',{});S.pmoves=store.get('tipoff.pmoves',{});S.invHidden=store.get('tipoff.invHidden',[]);
 S.pshare=null;S.opp=null;S.team=null;S.teamDepth=0;S.followAsk=null;S.tprac={};S.rep={};S.ktab={};S.repSeen=store.get('tipoff.repseen',{});S.repAsked=store.get('tipoff.repasked',{});S.ksPop=false;S.repG=null;S.repMode='form';S.repDraft={};S.tpseen=store.get('tipoff.tpseen',{});
 const nickOf=k=>S.nicks[k]||'';
@@ -1532,12 +1536,12 @@ function nudgeCard(all,ts){if(!touched||!S.follows.length)return S.justAdded?sha
 
 const IN_SOCIAL=/FBAN|FBAV|FB_IAB|FB4A|Instagram/i.test(navigator.userAgent||"");
 function inAppBar(){
-  if(!IN_SOCIAL||!(touched&&S.follows.length)||store.get('tipoff.inappX',0))return '';
+  if(!IN_SOCIAL||store.get('tipoff.inappX',0))return '';
   if(!S.inT){S.inT=1;setTimeout(()=>track('inapp_seen'))}
-  const u=new URL(location.href);u.searchParams.set('s','inapp');
+  const u=new URL(location.href);[...u.searchParams.keys()].filter(k=>k.startsWith('utm_')).forEach(k=>u.searchParams.delete(k));u.searchParams.set('s','inapp');
   const go=IOS?`<button class="go" data-inappcopy="${esc(u.href)}">העתקת קישור</button>`
-    :`<a class="go" href="intent://${u.host}${u.pathname}${u.search}#Intent;scheme=https;package=com.android.chrome;end" data-ev="inapp_chrome">פתיחה בכרום</a>`;
-  return `<div class="inapp" role="note"><div><b>פתחו ב${IOS?'ספארי':'כרום'} כדי שהלו״ז יישאר אצלכם</b>${IOS?'<span class="sub">לוחצים ⋯ ובוחרים "פתיחה בדפדפן"</span>':''}</div>${go}<button class="x" data-inappx="1" aria-label="סגירה">✕</button></div>`}
+    :`<a class="go" href="intent://${u.host}${u.pathname}${u.search}#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent(u.href)};end" data-ev="inapp_chrome">פתיחה בכרום</a>`;
+  return `<div class="inapp" role="note"><div><b>פתחו ב${IOS?'ספארי':'כרום'} כדי שהלו״ז יישאר אצלכם</b>${IOS?'<span class="sub">לוחצים על ⋯ למעלה ובוחרים "פתיחה בדפדפן"</span>':''}</div>${go}<button class="x" data-inappx="1" aria-label="סגירה">✕</button></div>`}
 function viewMy(){
   const title=`<div class="ptitle"><h1>הקבוצות שלי</h1><div class="pt-btns">${touched&&S.follows.length?'<button class="addbtn ghost" data-edit="1">עריכה</button><button class="addbtn ghost" data-paddtop="1">'+(S.prac.some(p=>S.follows.includes(p.team))?'אימונים':'+ אימון')+'</button>':''}${plBtns(S.follows.map(k=>TEAMS[KEY[k]]).filter(Boolean))}<button class="addbtn" data-go="find">+ קבוצה</button></div></div>`;
   if(!S.follows.length) return `${title}<div class="empty"><h2>עוד לא בחרתם קבוצה</h2><p class="sub">מחפשים את הקבוצה של הילד, והמשחק הבא מופיע כאן.</p><button class="btn" data-go="find">מציאת קבוצה</button></div>${resultsBlock()}${ideaBox()}${footer()}`;
@@ -1648,11 +1652,11 @@ function viewFind(){
   else body=`<h2>איזו קבוצה?</h2><div class="list">${LEAGUES[S.league].teams.map(id=>teamPick(TEAMS[id],false)).join('')}</div>
     ${(S.findMode==='res'?S.res.length:touched&&S.follows.length)?'<button class="btn" data-go="my" style="align-self:center">למשחקים שלי</button>':''}`;
   return `${findHead()}${S.findMode!=='res'&&S.justAdded?shareCard():''}${search}${crumbs}${body}`}
-function findHead(){const RES=S.findMode==='res';
+function findHead(){const RES=S.findMode==='res';const ia=RES?'':inAppBar();
   const top=RES?`<section class="sec"><h1>קבוצה למעקב תוצאות</h1><p class="sub">רק תוצאה סופית, בלי לוח ובלי יומן. <button class="linkbtn" data-mode="full">לחיפוש רגיל</button></p></section>`
     :(S.newcomer&&!(touched&&S.follows.length)&&!S.age?(c=>`<section class="sec"><h1>${c.h}</h1><p class="sub">${c.p}</p></section>`)((AD&&AD_COPY[AD.ct])||{h:'באיזו קבוצה הילד משחק?',p:'בוחרים את הקבוצה של הילד, והמשחקים מופיעים מיד.'}):`<section class="sec"><h1>מציאת קבוצה</h1></section>`);
   const back=S.newcomer&&!(touched&&S.follows.length)?(S.age?'':`<button class="linkbtn look-first" data-welcome="skip">רק להסתכל קודם ›</button>`):`<button class="back" data-go="my">${ic.prev}<span>המשחקים שלי</span></button>`;
-  return back+top}
+  return ia+back+top}
 
 /* ---------- notifications ---------- */
 const UA=navigator.userAgent||'';
@@ -1850,6 +1854,7 @@ async function sendFeedback(form){
   render()}
 
 function render(){
+  window.__view=S.team?'team':S.view;
   if(S.ksWant&&!S.ksPop&&!overlayOpen()&&!S.view.startsWith('find')){S.ksWant=false;setTimeout(()=>{if(!overlayOpen()&&!store.get('tipoff.kspop',false)){S.ksPop=true;track('ks_pop');render()}},600)}
   const app=document.getElementById('app');
   const ae=document.activeElement,aid=ae&&ae.id&&(app.contains(ae)||/^(pf|of|rp)-/.test(ae.id))&&/^(fb|fbc|nick|pf|of|rp)-/.test(ae.id)?ae.id:null,sel=aid&&ae.selectionStart!=null?[ae.selectionStart,ae.selectionEnd]:null;

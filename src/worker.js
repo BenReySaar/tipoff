@@ -551,6 +551,14 @@ export default {
       }
       if (p === '/api/config') return json({ vapid: (await vapidOf(env)).publicKey });
       if (p === '/api/state' && req.method === 'POST') return saveState(env, await readJSON(req));
+      // app errors from parents' phones (message, place, browser tag): the last 200, for the stats page
+      if (p === '/api/err' && req.method === 'POST') {
+        const b = await readJSON(req).catch(() => ({}));
+        const clip = (v, n) => String(v || '').replace(/[\u0000-\u001f]/g, ' ').slice(0, n);
+        const e = { ts: Date.now(), m: clip(b.m, 200), at: clip(b.at, 80), tag: clip(b.tag, 12), v: clip(b.v, 12) };
+        if (e.m) { const list = JSON.parse(await env.KV.get('errs') || '[]'); list.push(e); await env.KV.put('errs', JSON.stringify(list.slice(-200))); }
+        return json({ ok: true });
+      }
       if (p === '/api/event' && req.method === 'POST') {
         const b = await readJSON(req);
         if (!DEVICE.test(b.device || '') || !/^[a-z0-9_]{2,24}$/.test(b.type || '')) return json({ error: 'bad' }, 400);
