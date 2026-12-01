@@ -295,6 +295,47 @@ export async function reportScore(env, b, now = new Date()) {
   return { status: 200, ok: true, first: !before.c, pushed };
 }
 
+/** LIVE from the hall: a parent at the game sends the score and the quarter (p 1-4, 5 = final). Kept in KV for 2 days.
+ *  Only a phone that follows one of the two teams; no kids' names, only the score. The other parents who asked for results
+ *  get a push: at most one every 10 minutes per game, plus one when the quarter changes and one at the end. */
+export async function liveScore(env, b, now = new Date()) {
+  if (!DEVICE.test(b.device || '')) return { status: 400, error: 'device' };
+  const hs = Number(b.hs), as = Number(b.as), p = Number(b.p);
+  if (![hs, as].every(n => Number.isInteger(n) && n >= 0 && n <= 250) || !Number.isInteger(p) || p < 1 || p > 5) return { status: 400, error: 'score' };
+  const pack = await getPack(env), row = pack?.g.find(r => r[0] === Number(b.game));
+  if (!row) return { status: 404, error: 'game' };
+  const g = gameInfo(pack, row), m = minsSince(g.d, now);
+  if (g.hs != null) return { status: 409, error: 'official' };
+  if (m < -15 || m > 240) return { status: 409, error: 'time' };
+  const follows = await env.DB.prepare('SELECT 1 FROM follows WHERE device=? AND team IN (?,?)').bind(b.device, g.homeKey, g.awayKey).first();
+  if (!follows) return { status: 403, error: 'follow' };
+  const key = 'live:' + g.id, prev = JSON.parse(await env.KV.get(key) || 'null');
+  const t = now.getTime();
+  if (prev && prev.dev === b.device && t - prev.ts < 20000) return { status: 429, error: 'wait' };
+  const same = prev && prev.hs === hs && prev.as === as && prev.p === p;
+  const cur = { hs, as, p, ts: t, dev: b.device, conf: !!(same && prev.dev !== b.device), lastPush: prev?.lastPush || 0, pushedP: prev?.pushedP || 0 };
+  const wantPush = !same && !(await isQuiet(env)) && (p === 5 ? prev?.pushedP !== 5 : (p !== cur.pushedP || t - cur.lastPush >= 10 * 60000));
+  let pushed = 0;
+  if (wantPush) {
+    const rows = await devicesFollowing(env, [g.homeKey, g.awayKey]), per = new Map();
+    for (const r of rows) {
+      if (r.device === b.device || per.has(r.device) || !JSON.parse(r.prefs || '{}').result) continue;
+      const mine = r.team === g.homeKey, my = mine ? hs : as, op = mine ? as : hs, team = withNick(mine ? g.home : g.away, r.nick), opp = mine ? g.away : g.home;
+      const title = p === 5 ? `🏀 סיום מהאולם: ${team} ${my > op ? 'ניצחה' : my < op ? 'הפסידה' : 'תיקו'} ${my}–${op}` : `🏀 LIVE מהאולם · רבע ${p}: ${team} ${my}–${op}`;
+      per.set(r.device, { device: r.device, push: r.push, msgs: [{ title, body: `נגד ${opp}. עדכון של הורה באולם` }] });
+    }
+    pushed = await deliver(env, per, 'live');
+    cur.lastPush = t; cur.pushedP = p;
+  }
+  await env.KV.put(key, JSON.stringify(cur), { expirationTtl: 2 * 86400 });
+  if (p === 5 && m >= 60) { // the final score also goes into the parents' reports (shown until the association publishes)
+    await env.DB.prepare('INSERT INTO reports(game,device,hs,aws,ts) VALUES(?,?,?,?,?) ON CONFLICT(game,device) DO UPDATE SET hs=excluded.hs, aws=excluded.aws, ts=excluded.ts')
+      .bind(g.id, b.device, hs, as, t).run();
+  }
+  await track(env, b.device, p === 5 ? 'live_final' : 'live_send');
+  return { status: 200, ok: true, pushed, live: { hs, as, p, ts: t, conf: cur.conf } };
+}
+
 /** קט-סל: reminders to report a game nobody reported yet, to its parents who asked for results.
  *  'start': 90 minutes after the start (the 15-minute cron picks games that started 90 to 105 minutes ago).
  *  'morning': at 9:00, for yesterday's games still without a report. Each game is asked about once per kind. */
@@ -633,6 +674,16 @@ export default {
       if (p === '/api/ks-announce' && req.method === 'POST') {
         if (!keyAllowed(env, url, req)) return json({ error: 'key' }, 403);
         return json(await ksAnnounce(env));
+      }
+      if (p === '/api/live' && req.method === 'POST') {
+        const r = await liveScore(env, await readJSON(req));
+        return json(r, r.status);
+      }
+      if (p === '/api/live' && req.method === 'GET') {
+        const ids = (url.searchParams.get('games') || '').split(',').map(Number).filter(n => Number.isInteger(n) && n !== 0).slice(0, 20);
+        const out = {};
+        await Promise.all(ids.map(async id => { const v = JSON.parse(await env.KV.get('live:' + id) || 'null'); if (v) out[id] = { hs: v.hs, as: v.as, p: v.p, ts: v.ts, conf: v.conf }; }));
+        return json(out, 200, { 'cache-control': 'no-store' });
       }
       if (p === '/api/report' && req.method === 'POST') {
         const r = await reportScore(env, await readJSON(req));
