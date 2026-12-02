@@ -191,6 +191,13 @@ header.top{display:flex;align-items:center;justify-content:space-between;gap:12p
 .lv-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}.lv-side{display:flex;flex-direction:column;align-items:center;gap:6px}.lv-name{font-weight:700;font-size:14px;text-align:center;min-height:40px}.lv-num{font-size:46px;font-weight:700;line-height:1}
 .lv-b{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;width:100%}.lv-b button{min-height:44px;border-radius:10px;border:0;background:var(--navy,#1C3358);color:#fff;font:inherit;font-weight:700;cursor:pointer}.lv-b button:first-child{background:var(--card,#fff);color:inherit;border:1px solid var(--line-2,#CFD4DA)}
 .lv-p{display:flex;gap:3px;background:var(--page,#F2F4F7);border-radius:12px;padding:3px;margin-bottom:12px}.lv-p button{flex:1;border:0;border-radius:10px;padding:9px 0;font:inherit;font-size:13px;font-weight:600;background:transparent;color:var(--muted);cursor:pointer}.lv-p button[aria-pressed="true"]{background:var(--card,#fff);color:inherit;font-weight:700;box-shadow:0 1px 2px rgba(15,20,25,.1)}
+.rd{background:var(--card,#fff);border-radius:20px;padding:16px;margin:14px 0;display:flex;flex-direction:column;gap:8px}.rd h2{margin:0;font-size:20px;line-height:1.25}.rd h3{margin:6px 0 0;font-size:13px;color:var(--muted)}
+.rd-h{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}.rd-k{display:block;font-size:12px;font-weight:700;color:var(--accent)}.rd-n{font-size:12px;font-weight:700;border-radius:999px;padding:3px 10px;background:rgba(28,51,88,.08);white-space:nowrap}
+.rd-me{display:flex;gap:10px;align-items:center;background:rgba(234,138,0,.12);border-radius:14px;padding:10px 12px}.rd-me>div{display:flex;flex-direction:column;min-width:0}.rd-pos{width:34px;height:34px;border-radius:50%;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;flex-shrink:0}
+.rd-g{display:grid;grid-template-columns:minmax(0,1fr) 28px 10px 28px minmax(0,1fr);align-items:center;column-gap:4px;font-size:14px}.rd-g>*{padding:6px 0;border-bottom:1px solid var(--line,#E4E7EB);color:var(--muted)}.rd-g b,.rd-g i{text-align:center;font-style:normal;font-weight:500}.rd-g .l{text-align:left}.rd-g .w{color:inherit;font-weight:700}
+.rd-m{display:flex;gap:8px;align-items:center;font-size:14px}.rd-m .nm{flex:1}.rd-m .up,.rd-m .dn{border-radius:8px;padding:0 7px;font-weight:700;font-size:13px;min-width:34px;text-align:center}.rd-m .up{background:rgba(22,163,74,.14);color:#15803D}.rd-m .dn{background:rgba(220,38,38,.12);color:#B91C1C}
+.rd .btn{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:6px}.rd .btn svg{width:18px;height:18px}.rd-note{text-align:center;font-size:12px;color:var(--muted)}
+.rd-in{display:flex;flex-direction:column;gap:4px;background:var(--card,#fff);border-radius:16px;padding:12px 14px;margin:6px 0 12px}
 .tdy .td{background:var(--card,#fff);border-radius:16px;padding:14px 16px;margin-bottom:10px}.tdy .td.done{opacity:.72}.td-r{display:flex;gap:14px;align-items:flex-start}.td-t{display:flex;flex-direction:column;align-items:center;min-width:56px}.td-t b{font-size:21px;line-height:1.1}.td-st{font-size:12px;font-weight:700;color:var(--accent)}
 .td-d{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.td-h{display:flex;gap:6px;align-items:center}.td-tag{font-size:12px;font-weight:700}.td-res{font-weight:700}
 .td-a{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}.td-a a{display:flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--line-2);border-radius:12px;padding:10px 4px;font-size:14px;font-weight:600;color:inherit;text-decoration:none}.td-a a svg{width:16px;height:16px}.td-a a.pr{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
@@ -843,9 +850,9 @@ const menuBtn=t=>touched&&S.follows.includes(t.key)?`<button class="dots-btn" da
 function moreRow(g,t){const open=S.det.has(g.i);
   return `<div class="more-row"><button class="linkbtn" data-det="${g.i}" aria-expanded="${open}" aria-controls="det-${g.i}">פירוט מול היריבה${ic.prev}</button>
     <button class="linkbtn wrong" data-wrong="${g.i}" data-wt="${t.i}">משהו לא נכון?</button></div>${open?details(g,t):''}`}
-function tableRows(lg){
+function tableRows(lg,skip){
   const L=LEAGUES[lg],T={};L.teams.forEach(id=>T[id]={id,p:0,w:0,l:0,f:0,a:0});
-  GAMES.forEach(g=>{if(g.lg!==lg||!played(g)||!T[g.h]||!T[g.a])return;const h=T[g.h],a=T[g.a];h.p++;a.p++;h.f+=g.hs;h.a+=g.as;a.f+=g.as;a.a+=g.hs;if(g.hs>g.as){h.w++;a.l++}else{a.w++;h.l++}});
+  GAMES.forEach(g=>{if(g.lg!==lg||!played(g)||!T[g.h]||!T[g.a]||(skip&&skip.has(g.i)))return;const h=T[g.h],a=T[g.a];h.p++;a.p++;h.f+=g.hs;h.a+=g.as;a.f+=g.as;a.a+=g.hs;if(g.hs>g.as){h.w++;a.l++}else{a.w++;h.l++}});
   return Object.values(T).map(r=>({...r,pts:r.w*2+r.l})).sort((x,y)=>y.pts-x.pts||(y.f-y.a)-(x.f-x.a)||TEAMS[x.id].name.localeCompare(TEAMS[y.id].name,'he'))}
 function teamLine(t){
   const rows=tableRows(t.lg),i=rows.findIndex(r=>r.id===t.i),r=rows[i];
@@ -1089,6 +1096,58 @@ function standings(lg,tid){
    ${rows.map((r,i)=>`<tr class="${r.id===tid?'me':''}"><td>${i+1}</td><td class="tn">${r.id===tid?esc(TEAMS[r.id].name):tlink(TEAMS[r.id],S.team?S.team.from:tid)}</td><td>${r.p}</td><td>${r.w}</td><td>${r.l}</td><td dir="ltr">${r.f-r.a>0?'+':''}${r.f-r.a}</td><td>${r.pts}</td></tr>`).join('')}
    </tbody></table></div><a class="src" href="${leagueURL(lg)}" target="_blank" rel="noopener">לעמוד הליגה באתר האיגוד</a></details>`}
 
+/* ---------- round summary: the league's latest round (games played within 4 days of its last result, in the last 5 days),
+   how each team did and who moved in the table. Only team names and numbers. Shared as an image with a link + referral code. */
+const REF=()=>DEV.replace(/-/g,'').slice(0,6);
+function roundOf(lg){if(ksLg(lg))return null;const P=GAMES.filter(g=>g.lg===lg&&played(g));if(!P.length)return null;
+  const last=Math.max(...P.map(g=>+g.date));if(NOW-last>5*864e5)return null;
+  const games=P.filter(g=>last-g.date<=4*864e5).sort((a,b)=>a.date-b.date);if(games.length<2)return null;
+  const before=tableRows(lg,new Set(games.map(g=>g.i))).map(x=>x.id),after=tableRows(lg);
+  const rank=new Map(after.map((x,i)=>[x.id,i+1])),was=new Map(before.map((x,i)=>[x,i+1]));
+  const moves=after.map((x,i)=>({id:x.id,now:i+1,d:(was.get(x.id)||i+1)-(i+1)})).filter(m=>m.d).sort((a,b)=>Math.abs(b.d)-Math.abs(a.d)||a.now-b.now);
+  return {lg,games,from:games[0].date,to:new Date(last),after,rank,moves}}
+const rdDates=R=>dm(R.from)===dm(R.to)?dm(R.to):R.from.getDate()+'–'+dm(R.to);
+function roundHead(R,mine){const t=mine!=null&&TEAMS[mine];if(!t)return null;const g=R.games.find(g=>g.h===t.i||g.a===t.i),now=R.rank.get(t.i),mv=R.moves.find(m=>m.id===t.i);
+  const pos=now===1?'במקום הראשון':'במקום '+now,move=mv?(mv.d>0?`עלתה ${mv.d===1?'מקום אחד':mv.d+' מקומות'}`:`ירדה ${mv.d===-1?'מקום אחד':-mv.d+' מקומות'}`):'';
+  const title=mv&&mv.d>0&&now===1?`${t.name} עלתה למקום הראשון`:`${t.name} ${pos}`;
+  if(!g)return {title,sub:move,now};const home=g.h===t.i,my=home?g.hs:g.as,op=home?g.as:g.hs,o=TEAMS[home?g.a:g.h];
+  return {title,sub:`${my>op?'ניצחון':my<op?'הפסד':'תיקו'} ${my}–${op} ${my>op?'על':'מול'} ${o.name}${move?' · '+move:''}`,now}}
+function roundCard(R,mine){const L=LEAGUES[R.lg],h=roundHead(R,mine);
+  const row=g=>{const hw=g.hs>g.as,aw=g.as>g.hs;return `<span class="${hw?'w':''}">${esc(TEAMS[g.h].name)}</span><b class="${hw?'w':''}">${g.hs}</b><i>–</i><b class="${aw?'w':''}">${g.as}</b><span class="l ${aw?'w':''}">${esc(TEAMS[g.a].name)}</span>`};
+  return `<section class="rd" aria-label="סיכום מחזור"><div class="rd-h"><div><span class="rd-k">סיכום מחזור · ${rdDates(R)}</span><h2>${esc(L.full)}</h2></div><span class="rd-n">${R.games.length} משחקים</span></div>
+    ${h?`<div class="rd-me"><span class="rd-pos">${h.now||'•'}</span><div><b>${esc(h.title)}</b>${h.sub?`<span class="sub">${esc(h.sub)}</span>`:''}</div></div>`:''}
+    <h3>התוצאות</h3><div class="rd-g">${R.games.map(row).join('')}</div>
+    ${R.moves.length?`<h3>מי זז בטבלה</h3>${R.moves.slice(0,4).map(m=>`<div class="rd-m"><span class="${m.d>0?'up':'dn'}">${m.d>0?'▲':'▼'} ${Math.abs(m.d)}</span><span class="nm">${esc(TEAMS[m.id].name)}</span><span class="sub">מקום ${m.now}</span></div>`).join('')}`:''}
+    <button class="btn wide" data-roundshare="${R.lg}">${ic.share}שתפו בקבוצת ההורים</button><span class="rd-note">נוצרת תמונה של הכרטיס, עם קישור לטיפ-אוף</span></section>`}
+function roundCards(ts){if(!touched)return '';const seen=new Set();let out='';
+  for(const t of ts){if(seen.has(t.lg))continue;seen.add(t.lg);const R=roundOf(t.lg);if(R)out+=roundCard(R,t.i)}return out}
+const roundURL=lg=>`${location.origin}/?l=${encodeURIComponent(LEAGUES[lg].slug)}&ref=${REF()}&s=round`;
+function roundText(R,mine){const h=roundHead(R,mine);return `סיכום מחזור, ${LEAGUES[R.lg].full}${h?': '+h.title:''}.\nכל המשחקים והתוצאות של הליגה, בלי הרשמה:\n${roundURL(R.lg)}`}
+/* the card as a picture (canvas), 1080×1350 */
+function roundImage(R){const W=1080,H=1350,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+  const F=getComputedStyle(document.body).fontFamily||'sans-serif',f=(w,px)=>x.font=`${w} ${px}px ${F}`;x.direction='rtl';
+  const rr=(X,Y,w,h,r,col)=>{x.fillStyle=col;x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.fill()};
+  const fit=(t,max)=>{if(x.measureText(t).width<=max)return t;while(t.length>1&&x.measureText(t+'…').width>max)t=t.slice(0,-1);return t+'…'};
+  x.fillStyle='#1C3358';x.fillRect(0,0,W,H);
+  x.fillStyle='#E8590C';x.beginPath();x.arc(W-90,95,30,0,7);x.fill();x.textAlign='right';x.fillStyle='#fff';f(700,44);x.fillText('טיפ-אוף',W-140,110);
+  x.textAlign='left';f(400,34);x.fillStyle='#C8D2E3';x.fillText(rdDates(R),70,110);
+  x.textAlign='right';f(700,38);x.fillStyle='#FDBA74';x.fillText('סיכום מחזור',W-70,210);f(700,64);x.fillStyle='#fff';x.fillText(fit(LEAGUES[R.lg].full,W-140),W-70,290);
+  let y=340;const games=R.games.slice(0,7);rr(60,y,W-120,40+games.length*62,28,'rgba(255,255,255,.08)');y+=70;
+  for(const g of games){const hw=g.hs>g.as,aw=g.as>g.hs;f(hw?700:400,34);x.fillStyle=hw?'#fff':'#C8D2E3';x.textAlign='right';x.fillText(fit(TEAMS[g.h].name,330),W-90,y);
+    x.textAlign='center';f(700,36);x.fillStyle=hw?'#fff':'#C8D2E3';x.fillText(String(g.hs),W/2+55,y);x.fillStyle='#93A1B8';x.fillText('–',W/2,y);x.fillStyle=aw?'#fff':'#C8D2E3';x.fillText(String(g.as),W/2-55,y);
+    x.textAlign='left';f(aw?700:400,34);x.fillStyle=aw?'#fff':'#C8D2E3';x.fillText(fit(TEAMS[g.a].name,330),90,y);y+=62}
+  y+=50;x.textAlign='right';f(700,32);x.fillStyle='#C8D2E3';x.fillText('הטבלה אחרי המחזור',W-70,y);y+=56;
+  const mv=new Map(R.moves.map(m=>[m.id,m.d]));
+  for(const [i,row] of R.after.slice(0,Math.min(5,Math.max(3,Math.floor((H-260-y)/56)))).entries()){x.textAlign='right';f(700,34);x.fillStyle='#fff';x.fillText(String(i+1),W-70,y);f(400,34);x.fillText(fit(TEAMS[row.id].name,560),W-130,y);
+    const d=mv.get(row.id);x.textAlign='left';f(700,32);x.fillStyle=d>0?'#86EFAC':d<0?'#FCA5A5':'#93A1B8';x.fillText(d?(d>0?'▲'+d:'▼'+(-d)):'–',290,y);x.fillStyle='#C8D2E3';f(400,30);x.fillText(row.w+' נצ׳ · '+row.l+' הפ׳',70,y);y+=56}
+  x.fillStyle='rgba(255,255,255,.18)';x.fillRect(70,H-170,W-140,2);x.textAlign='center';f(700,36);x.fillStyle='#fff';x.fillText('כל המשחקים והתוצאות של הליגה, בלי הרשמה',W/2,H-105);
+  f(400,34);x.fillStyle='#FDBA74';x.direction='ltr';x.fillText(location.host,W/2,H-55);
+  return new Promise(res=>c.toBlob(b=>res(b),'image/png'))}
+async function roundShare(lg){const R=roundOf(lg);if(!R)return;const mine=(S.follows.map(k=>TEAMS[KEY[k]]).find(t=>t&&t.lg===lg)||{}).i,text=roundText(R,mine);
+  try{const b=await roundImage(R),file=b&&new File([b],'tipoff-round.png',{type:'image/png'});
+    if(file&&navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],text});track('round_share_img');return}}
+  catch(e){if(e&&e.name==='AbortError')return}
+  track('round_share_wa');location.href='https://wa.me/?text='+encodeURIComponent(text)}
 /* two followed teams with upcoming games on the same day */
 function clashes(ts){
   const up=[];ts.forEach(t=>t.games.forEach(g=>{if(!isPast(g))up.push({g,t})}));up.sort((x,y)=>x.g.date-y.g.date);
@@ -1304,6 +1363,8 @@ if(inv){if(touched&&S.follows.includes(inv.key))S.filter=inv.key;else S.invite=i
 S.onb=store.get('tipoff.onb',{});
 {const m=location.pathname.match(/^\/team\/(\d+)\/?$/);if(m){const t=TEAMS.find(x=>x.id===+m[1]);if(t){S.team={ti:t.i,from:null,all:false};S.teamDepth=0;try{history.replaceState({tp:1,ti:t.i,from:null},'',location.pathname)}catch(e){}S.teamLink=1}else{try{history.replaceState(null,'','/')}catch(e){}}}}
 S.welcome=false;S.newcomer=!S.team&&!S.invite&&!touched&&!S.onb.welcomed;if(S.newcomer){S.view='find';S.onb.welcomed=true;store.set('tipoff.onb',S.onb)}
+{const sl=params.get('l'),li=sl?LEAGUES.findIndex(L=>L.slug===sl):-1;if(li>=0&&!S.team&&!S.invite){S.view='find';S.findMode=null;S.age=LEAGUES[li].age;S.league=li;S.fromRound=li;S.newcomer=false;S.onb.welcomed=true;store.set('tipoff.onb',S.onb)}}
+{const rf=(params.get('ref')||'').toLowerCase();if(/^[a-f0-9]{6}$/.test(rf))S.refIn=rf}
 S.bip=null;S.det=new Set();S.monthMode=store.get('tipoff.monthMode','team');S.seasonF='all';S.menu=null;S.menuConfirm=false;S.forgetAsk=false;
 const justDeleted=params.get('deleted')==='1';
 S.howto=false;S.installed=false;
@@ -1611,13 +1672,13 @@ function viewMy(){
     const nexts=ts.map(t=>({t,g:t.games.find(g=>!isPast(g))})).filter(x=>x.g).sort((a,b)=>a.g.date-b.g.date);
     return `${head}${todayBlock(ts)}
      <section class="sec"><h2>המשחק הבא של כל קבוצה</h2>${nexts.map(x=>nextCard(x.g,x.t)).join('')||'<p class="sub">אין משחקים קרובים.</p>'}</section>
-     ${plAddLine(ts)}
+     ${roundCards(ts)}${plAddLine(ts)}
      ${comingMonth(ts,new Set(nexts.map(x=>x.g.i)))}
      ${pastBlock}${resultsBlock()}${touched?inviteBlock(ts):''}${ideaBox()}${footer()}`}
   const t=ts[0],next=up[0],rest=up.slice(1);
   return `${head}
    ${next?hero(next.g,next.t):`<div class="empty"><p>אין משחקים קרובים בלוח.</p>${touched?`<button class="linkbtn" data-menu-open="${esc(t.key)}">אפשרויות לקבוצה</button>`:''}</div>`}
-   ${plAddLine(ts)}
+   ${roundCards(ts)}${plAddLine(ts)}
    ${comingMonth(ts,new Set(next?[next.g.i]:[]))}
    ${pastBlock}${standings(t.lg,t.i)}${resultsBlock()}${touched?inviteBlock(ts):''}${ideaBox()}${footer()}`}
 
@@ -1708,7 +1769,8 @@ function findHead(){const RES=S.findMode==='res';const ia=RES?'':inAppBar();
   const top=RES?`<section class="sec"><h1>קבוצה למעקב תוצאות</h1><p class="sub">רק תוצאה סופית, בלי לוח ובלי יומן. <button class="linkbtn" data-mode="full">לחיפוש רגיל</button></p></section>`
     :(S.newcomer&&!(touched&&S.follows.length)&&!S.age?(c=>`<section class="sec"><h1>${c.h}</h1><p class="sub">${c.p}</p></section>`)((AD&&AD_COPY[AD.ct])||{h:'באיזו קבוצה הילד משחק?',p:'בוחרים את הקבוצה של הילד, והמשחקים מופיעים מיד.'}):`<section class="sec"><h1>מציאת קבוצה</h1></section>`);
   const back=S.newcomer&&!(touched&&S.follows.length)?(S.age?'':`<button class="linkbtn look-first" data-welcome="skip">רק להסתכל קודם ›</button>`):`<button class="back" data-go="my">${ic.prev}<span>המשחקים שלי</span></button>`;
-  return ia+back+top}
+  const fr=S.fromRound!=null&&S.league===S.fromRound&&!RES?(R=>`<div class="rd-in"><span class="rd-k">שותף איתכם מקבוצת ההורים</span><b>${esc(LEAGUES[S.fromRound].full)}</b><span class="sub">כל המשחקים, התוצאות והטבלה. בלי הרשמה. בחרו את הקבוצה שלכם:</span>${R&&R.moves.length?R.moves.slice(0,2).map(m=>`<span class="rd-m"><span class="${m.d>0?'up':'dn'}">${m.d>0?'▲':'▼'} ${Math.abs(m.d)}</span><span class="nm">${esc(TEAMS[m.id].name)}</span><span class="sub">מקום ${m.now}</span></span>`).join(''):''}</div>`)(roundOf(S.fromRound)):'';
+  return ia+back+top+fr}
 
 /* ---------- notifications ---------- */
 const UA=navigator.userAgent||'';
@@ -1735,6 +1797,7 @@ function syncState(type){const full=touched?S.follows:[];
     .then(r=>{if(r&&r.ok&&pteams.length){const sn=store.get('tipoff.psnap',{});pteams.forEach(k=>sn[k]=tpJSON(tpOf(k)));store.set('tipoff.psnap',sn)}return r})}
 const track=type=>post('/api/event',{device:DEV,type});
 if(window.__newDev&&S.src)setTimeout(()=>track('src_'+S.src));
+if(window.__newDev&&S.refIn&&S.refIn!==REF())setTimeout(()=>track('ref_'+S.refIn));
 if(window.__newDev&&AD&&AD.fresh)setTimeout(()=>{track(('ad_'+AD.s+'_'+(AD.ct||'x')).slice(0,24));if(AD.c)track(('adc_'+AD.c).slice(0,24))});
 
 const PUSH_OK='serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
@@ -2060,6 +2123,7 @@ document.addEventListener('click',e=>{
   else if(d.copyteam)copyTeam(d.copyteam);
   else if(d.nshare)nativeShare();
   else if(d.nshareteam){const tt=TEAMS[KEY[d.nshareteam]];if(tt)navigator.share({title:tt.name,text:teamMsg(tt).split('\n').slice(0,-1).join('\n'),url:teamURL(tt)}).then(()=>track('share_team_native')).catch(()=>{})}
+  else if(d.roundshare){track('round_share');roundShare(+d.roundshare)}
   else if(d.live){const g=GAMES[+d.live],v=S.liveData&&S.liveData[g.id];S.liveG=g.i;S.liveDraft=v?{hs:v.hs,as:v.as,p:v.p}:{hs:0,as:0,p:1};track('live_open');render()}
   else if(d.lv){const [k,n]=d.lv.split(':');S.liveDraft[k]=Math.max(0,Math.min(250,S.liveDraft[k]+ +n));render()}
   else if(d.lvp){S.liveDraft.p=+d.lvp;render()}
