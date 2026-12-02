@@ -576,9 +576,9 @@ const LEAGUES=DATA.lg.map(([full,slug,age,cup,short],i)=>({i,full:fixName(full),
 const VEN=DATA.vn.map(s=>{const p=s.split(',').map(x=>x.trim()).filter(Boolean);return {full:s,name:p[0],addr:p.slice(1).join(', ')}});
 const TEAMS=DATA.tm.map(([name,lg,id],i)=>({i,name,lg,id:id||null,key:LEAGUES[lg].slug+'|'+name,games:[]}));
 const KEY={};TEAMS.forEach(t=>KEY[t.key]=t.i);
-const GAMES=DATA.g.map(([id,d,lg,h,a,v,hs,as],i)=>{
+const GAMES=DATA.g.map(([id,d,lg,h,a,v,hs,as,rd],i)=>{
   const date=new Date(2000+ +d.slice(0,2),+d.slice(2,4)-1,+d.slice(4,6),+d.slice(6,8),+d.slice(8,10));
-  const g={i,id,date,lg,h,a,v,hs:hs??null,as:as??null};TEAMS[h].games.push(g);TEAMS[a].games.push(g);return g});
+  const g={i,id,date,lg,h,a,v,hs:hs??null,as:as??null,rd:rd||null};TEAMS[h].games.push(g);TEAMS[a].games.push(g);return g});
 LEAGUES.forEach(l=>l.teams=[]);TEAMS.forEach(t=>LEAGUES[t.lg].teams.push(t.i));
 LEAGUES.forEach(l=>l.teams.sort((x,y)=>TEAMS[x].name.localeCompare(TEAMS[y].name,'he')));
 const NOW=new Date();
@@ -1100,13 +1100,14 @@ function standings(lg,tid){
    how each team did and who moved in the table. Only team names and numbers. Shared as an image with a link + referral code. */
 const REF=()=>DEV.replace(/-/g,'').slice(0,6);
 function roundOf(lg){if(ksLg(lg))return null;const P=GAMES.filter(g=>g.lg===lg&&played(g));if(!P.length)return null;
-  const last=Math.max(...P.map(g=>+g.date));if(NOW-last>5*864e5)return null;
-  const games=P.filter(g=>last-g.date<=4*864e5).sort((a,b)=>a.date-b.date);if(games.length<2)return null;
+  const last=Math.max(...P.map(g=>+g.date));if(NOW-last>5*864e5)return null;const lastG=P.find(g=>+g.date===last),rd=lastG&&lastG.rd;
+  /* the round number from the association when it gives one; otherwise the games played within 4 days of the last result */
+  const games=(rd?P.filter(g=>g.rd===rd&&last-g.date<=10*864e5):P.filter(g=>last-g.date<=4*864e5)).sort((a,b)=>a.date-b.date);if(games.length<2)return null;
   const before=tableRows(lg,new Set(games.map(g=>g.i))).map(x=>x.id),after=tableRows(lg);
   const rank=new Map(after.map((x,i)=>[x.id,i+1])),was=new Map(before.map((x,i)=>[x,i+1]));
   const moves=after.map((x,i)=>({id:x.id,now:i+1,d:(was.get(x.id)||i+1)-(i+1)})).filter(m=>m.d).sort((a,b)=>Math.abs(b.d)-Math.abs(a.d)||a.now-b.now);
-  return {lg,games,from:games[0].date,to:new Date(last),after,rank,moves}}
-const rdDates=R=>dm(R.from)===dm(R.to)?dm(R.to):R.from.getDate()+'–'+dm(R.to);
+  return {lg,rd,games,from:games[0].date,to:new Date(last),after,rank,moves}}
+const rdDates=R=>dm(R.from)===dm(R.to)?dm(R.to):R.from.getMonth()===R.to.getMonth()?R.from.getDate()+'–'+dm(R.to):dm(R.from)+'–'+dm(R.to);
 function roundHead(R,mine){const t=mine!=null&&TEAMS[mine];if(!t)return null;const g=R.games.find(g=>g.h===t.i||g.a===t.i),now=R.rank.get(t.i),mv=R.moves.find(m=>m.id===t.i);
   const pos=now===1?'במקום הראשון':'במקום '+now,move=mv?(mv.d>0?`עלתה ${mv.d===1?'מקום אחד':mv.d+' מקומות'}`:`ירדה ${mv.d===-1?'מקום אחד':-mv.d+' מקומות'}`):'';
   const title=mv&&mv.d>0&&now===1?`${t.name} עלתה למקום הראשון`:`${t.name} ${pos}`;
@@ -1114,7 +1115,7 @@ function roundHead(R,mine){const t=mine!=null&&TEAMS[mine];if(!t)return null;con
   return {title,sub:`${my>op?'ניצחון':my<op?'הפסד':'תיקו'} ${my}–${op} ${my>op?'על':'מול'} ${o.name}${move?' · '+move:''}`,now}}
 function roundCard(R,mine){const L=LEAGUES[R.lg],h=roundHead(R,mine);
   const row=g=>{const hw=g.hs>g.as,aw=g.as>g.hs;return `<span class="${hw?'w':''}">${esc(TEAMS[g.h].name)}</span><b class="${hw?'w':''}">${g.hs}</b><i>–</i><b class="${aw?'w':''}">${g.as}</b><span class="l ${aw?'w':''}">${esc(TEAMS[g.a].name)}</span>`};
-  return `<section class="rd" aria-label="סיכום מחזור"><div class="rd-h"><div><span class="rd-k">סיכום מחזור · ${rdDates(R)}</span><h2>${esc(L.full)}</h2></div><span class="rd-n">${R.games.length} משחקים</span></div>
+  return `<section class="rd" aria-label="סיכום מחזור"><div class="rd-h"><div><span class="rd-k">סיכום מחזור${R.rd?' '+R.rd:''} · ${rdDates(R)}</span><h2>${esc(L.full)}</h2></div><span class="rd-n">${R.games.length} משחקים</span></div>
     ${h?`<div class="rd-me"><span class="rd-pos">${h.now||'•'}</span><div><b>${esc(h.title)}</b>${h.sub?`<span class="sub">${esc(h.sub)}</span>`:''}</div></div>`:''}
     <h3>התוצאות</h3><div class="rd-g">${R.games.map(row).join('')}</div>
     ${R.moves.length?`<h3>מי זז בטבלה</h3>${R.moves.slice(0,4).map(m=>`<div class="rd-m"><span class="${m.d>0?'up':'dn'}">${m.d>0?'▲':'▼'} ${Math.abs(m.d)}</span><span class="nm">${esc(TEAMS[m.id].name)}</span><span class="sub">מקום ${m.now}</span></div>`).join('')}`:''}
@@ -1122,7 +1123,7 @@ function roundCard(R,mine){const L=LEAGUES[R.lg],h=roundHead(R,mine);
 function roundCards(ts){if(!touched)return '';const seen=new Set();let out='';
   for(const t of ts){if(seen.has(t.lg))continue;seen.add(t.lg);const R=roundOf(t.lg);if(R)out+=roundCard(R,t.i)}return out}
 const roundURL=lg=>`${location.origin}/?l=${encodeURIComponent(LEAGUES[lg].slug)}&ref=${REF()}&s=round`;
-function roundText(R,mine){const h=roundHead(R,mine);return `סיכום מחזור, ${LEAGUES[R.lg].full}${h?': '+h.title:''}.\nכל המשחקים והתוצאות של הליגה, בלי הרשמה:\n${roundURL(R.lg)}`}
+function roundText(R,mine){const h=roundHead(R,mine);return `סיכום מחזור${R.rd?' '+R.rd:''}, ${LEAGUES[R.lg].full}${h?': '+h.title:''}.\nכל המשחקים והתוצאות של הליגה, בלי הרשמה:\n${roundURL(R.lg)}`}
 /* the card as a picture (canvas), 1080×1350 */
 function roundImage(R){const W=1080,H=1350,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
   const F=getComputedStyle(document.body).fontFamily||'sans-serif',f=(w,px)=>x.font=`${w} ${px}px ${F}`;x.direction='rtl';
@@ -1131,7 +1132,7 @@ function roundImage(R){const W=1080,H=1350,c=document.createElement('canvas');c.
   x.fillStyle='#1C3358';x.fillRect(0,0,W,H);
   x.fillStyle='#E8590C';x.beginPath();x.arc(W-90,95,30,0,7);x.fill();x.textAlign='right';x.fillStyle='#fff';f(700,44);x.fillText('טיפ-אוף',W-140,110);
   x.textAlign='left';f(400,34);x.fillStyle='#C8D2E3';x.fillText(rdDates(R),70,110);
-  x.textAlign='right';f(700,38);x.fillStyle='#FDBA74';x.fillText('סיכום מחזור',W-70,210);f(700,64);x.fillStyle='#fff';x.fillText(fit(LEAGUES[R.lg].full,W-140),W-70,290);
+  x.textAlign='right';f(700,38);x.fillStyle='#FDBA74';x.fillText('סיכום מחזור'+(R.rd?' '+R.rd:''),W-70,210);f(700,64);x.fillStyle='#fff';x.fillText(fit(LEAGUES[R.lg].full,W-140),W-70,290);
   let y=340;const games=R.games.slice(0,7);rr(60,y,W-120,40+games.length*62,28,'rgba(255,255,255,.08)');y+=70;
   for(const g of games){const hw=g.hs>g.as,aw=g.as>g.hs;f(hw?700:400,34);x.fillStyle=hw?'#fff':'#C8D2E3';x.textAlign='right';x.fillText(fit(TEAMS[g.h].name,330),W-90,y);
     x.textAlign='center';f(700,36);x.fillStyle=hw?'#fff':'#C8D2E3';x.fillText(String(g.hs),W/2+55,y);x.fillStyle='#93A1B8';x.fillText('–',W/2,y);x.fillStyle=aw?'#fff':'#C8D2E3';x.fillText(String(g.as),W/2-55,y);

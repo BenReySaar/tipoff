@@ -78,7 +78,7 @@ export async function fetchSeason({ season = '2026', userAgent = 'TipOff/1.0' } 
   const lgSet = new Set(leagues.map(l => l.id));
 
   // Events: ask for 20 leagues at a time, then page through.
-  const fields = 'id,date,leagues,venues,home,away,main_results,state,teams';
+  const fields = 'id,date,leagues,venues,home,away,main_results,state,teams,stage_id'; // stage_id = the round number ("מחזור" on the site)
   const groups = [];
   for (let i = 0; i < leagues.length; i += 20) groups.push(leagues.slice(i, i + 20).map(l => l.id).join(','));
   const events = [];
@@ -92,7 +92,7 @@ export async function fetchSeason({ season = '2026', userAgent = 'TipOff/1.0' } 
         if (lg == null) continue;
         const [rh, ra] = e.state === 'finished' && Array.isArray(e.main_results) && e.main_results.length === 2 ? scorePair(e.main_results[0], e.main_results[1]) : [null, null];
         events.push([e.id, e.date, lg, e.teams[0], e.teams[1], decodeEntities(e.home?.team), decodeEntities(e.away?.team),
-          (e.venues || [])[0] ?? null, rh, ra]);
+          (e.venues || [])[0] ?? null, rh, ra, +e.stage_id > 0 ? +e.stage_id : null]);
       }
       ps = r.pages; p++;
     } while (p <= ps);
@@ -202,6 +202,7 @@ export function buildPack(raw, gen = new Date().toISOString()) {
     const d = e[1].replace(/[-T:]/g, '').slice(2, 12);
     const row = [e[0], d, lgIdx.get(e[2]), tIdx.get(e[3]), tIdx.get(e[4]), e[7] != null && vnIdx.has(e[7]) ? vnIdx.get(e[7]) : unknownVenue()];
     if (e[8] != null && e[9] != null) row.push(e[8], e[9]);
+    if (e[10] != null) { while (row.length < 8) row.push(null); row.push(e[10]); } // the round, when the association gives one
     return row;
   });
   const body = { ages: AGES.map(([id, n, gg, , ad]) => ad ? [id, n, gg, 1] : [id, n, gg]), lg: lgRows, tm, vn, g };
