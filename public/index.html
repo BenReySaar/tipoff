@@ -281,6 +281,12 @@ tr.me td{font-weight:700;background:var(--fill)}
 /* sharing */
 .sharecard{position:relative;border:1px solid var(--line-2);border-radius:var(--r);padding:16px;display:flex;flex-direction:column;gap:8px}
 .sharecard .linkbtn{align-self:flex-start;min-height:40px}
+.pk-ok{display:inline-flex;align-self:flex-start;align-items:center;gap:6px;background:#E3F1E7;color:#14532D;border-radius:999px;padding:3px 10px;font-size:13px;font-weight:700}.pk-ok svg{width:14px;height:14px}.pk-t{font-size:20px;line-height:1.25}.sharecard.pk .sub{margin:0}
+.pk-box{background:var(--page,#F2F4F7);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:8px;margin-top:4px}.pk-box b{font-size:16px}
+.pk-wa{display:flex;align-items:center;justify-content:center;gap:6px;min-height:52px;border-radius:14px;background:var(--accent);color:var(--accent-ink);text-decoration:none;font-size:15.5px;font-weight:700;text-align:center;padding:6px 10px}.pk-wa svg{width:20px;height:20px;flex:none}.sharecard .pk-copy{align-self:center;font-weight:600}.pk-cal>*{background:none!important;color:var(--ink)!important;border:1px solid var(--line-2)!important;font-weight:600}.pk-cal{display:flex;flex-direction:column}
+.ad-l{gap:8px}.ad-card{margin:6px 0 0;background:var(--card,#fff);border-radius:18px;padding:14px 16px;display:flex;flex-direction:column;gap:6px;box-shadow:var(--shadow,none);border:1px solid var(--line,#E4E7EB)}.ad-top{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;color:var(--muted)}.ad-top b{color:var(--accent)}.ad-tag{font-size:12px;font-weight:700;background:var(--page,#EEF1F6);border-radius:999px;padding:2px 8px}.ad-tm{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.ad-tm b{font-size:32px;line-height:1}.ad-tm span{font-weight:700}.ad-card .sub{margin:0;font-size:13px}.ad-f{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}.ad-f span{font-size:12px;font-weight:600;border:1px solid var(--line-2,#CFD4DA);border-radius:999px;padding:3px 9px;color:var(--muted)}
+.clubs.adc{gap:8px;margin-top:8px}.clubs.adc .clubs-l{font-size:18px;color:var(--ink);font-weight:800;margin:0}.clubs.adc .clubs-b{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.clubs.adc .clubq{border-radius:12px;min-height:48px;padding:6px 8px;border-color:var(--line-2,#8A93A0)}.qbig-l.qad{font-size:14px;color:var(--muted);font-weight:600}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .pk-ok{background:#16351F;color:#A7E3B6}}:root[data-theme="dark"] .pk-ok{background:#16351F;color:#A7E3B6}
 .sharecard .x{position:absolute;top:8px;inset-inline-end:8px;background:none;border:0;color:var(--muted);font-size:14px;padding:6px 8px}
 .wa{display:flex;align-items:center;justify-content:center;gap:8px;background:var(--wa);color:#fff;text-decoration:none;border-radius:12px;padding:11px;font-weight:600;text-align:center}
 .soc-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
@@ -1289,10 +1295,15 @@ function shareAppURL(t){
 const socialPills=()=>SOCIAL.map(([n,u])=>u?`<a class="soc" href="${u}" target="_blank" rel="noopener" data-ev="social">${n}</a>`:`<button class="soc" data-soon="${n}">${n}</button>`).join('');
 function shareCard(){
   const t=TEAMS[KEY[S.justAdded]];if(!t)return '';
-  return `<div class="sharecard"><button class="x" data-closeshare="1" aria-label="סגירה">✕</button>
-    <b>${esc(t.name)} נוספה ✓</b>${connected()?`<span class="sub">גם ההורים בקבוצה ירצו לדעת מתי ואיפה המשחק.</span>
-    <a class="wa" href="${waTeam(t)}" target="_blank" rel="noopener" data-ev="share_team">שתפו את הקבוצה בקבוצת ההורים</a>`:`<span class="sub">כל המשחקים ביומן של הטלפון, ומתעדכנים לבד כשמשחק זז.</span>
-    ${calLink('📅 להכניס את המשחקים ליומן','added_cal')}<a class="linkbtn" href="${waTeam(t)}" target="_blank" rel="noopener" data-ev="share_team">או: שתפו בקבוצת ההורים</a>`}</div>`}
+  if(S.shSeen!==t.key){S.shSeen=t.key;setTimeout(()=>track('pick_share_seen'))}
+  const nx=t.games.find(g=>!isPast(g)),op=nx&&TEAMS[nx.h===t.i?nx.a:nx.h];
+  return `<div class="sharecard pk"><button class="x" data-closeshare="1" aria-label="סגירה">✕</button>
+    <span class="pk-ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>הקבוצה נוספה</span>
+    <b class="pk-t">${esc(t.name)}</b>${nx?`<span class="sub">המשחק הבא: יום ${DAYS[nx.date.getDay()]} ${dm(nx.date)}, ${hm(nx.date)}${op?' נגד '+esc(op.name):''}</span>`:''}
+    <div class="pk-box"><b>גם שאר ההורים בקבוצה ירצו את זה</b><span class="sub">שלחו להם קישור. הם נכנסים, והקבוצה כבר נבחרה אצלם. בלי הרשמה.</span>
+    <a class="pk-wa" href="${waTeam(t,'pick')}" target="_blank" rel="noopener" data-ev="share_pick">${ic.share}שליחה לקבוצת ההורים בוואטסאפ</a>
+    <button class="linkbtn pk-copy" data-copypick="${esc(t.key)}">העתקת קישור</button></div>
+    ${connected()?'':`<div class="pk-cal">${calLink('📅 להכניס את המשחקים ליומן','added_cal')}</div>`}</div>`}
 const APP_TEXT='🏀 טיפ-אוף: לוח משחקי הכדורסל של הילדים במקום אחד. המשחק הבא, ניווט לאולם, ויומן והתראות כשמשחק זז. חינם ובלי הרשמה.';
 const CAN_SHARE=typeof navigator.share==='function';
 function shareLinks(text,url,ev){
@@ -1311,8 +1322,8 @@ const tref=t=>t.id?String(t.id):'k'+encodeURIComponent(t.key);
 function fromRef(r){if(!r)return null;if(/^\d+$/.test(r))return BYID[r]!=null?TEAMS[BYID[r]]:null;
   if(r[0]==='k'){try{const k=decodeURIComponent(r.slice(1));return k in KEY?TEAMS[KEY[k]]:null}catch(e){return null}}return null}
 const teamURL=(t,k='team')=>`${location.origin}/?t=${tref(t)}&s=${k}`; // s = which share it came from (counted when a new phone opens it)
-function teamMsg(t){return `🏀 כל המשחקים של ${t.name} (${ageLabel(t.lg)}) במקום אחד: המשחק הבא, ניווט לאולם, ויומן והתראות כשמשחק זז.\nנכנסים ומצטרפים בלחיצה אחת:\n${teamURL(t)}`}
-const waTeam=t=>'https://wa.me/?text='+encodeURIComponent(teamMsg(t));
+function teamMsg(t,k='team'){return `🏀 כל המשחקים של ${t.name} (${ageLabel(t.lg)}) במקום אחד: שעה, אולם, ניווט, ועדכון כשמשחק זז. בלי הרשמה:\n${teamURL(t,k)}`}
+const waTeam=(t,k='team')=>'https://wa.me/?text='+encodeURIComponent(teamMsg(t,k));
 /* ---------- asking to share at the two moments the app just helped: a game moved, practices were entered. Each shows once ---------- */
 const waText=txt=>'https://wa.me/?text='+encodeURIComponent(txt);
 /* a moved game, as an update a parent would want to post in the parents' group (the link comes last, as the source) */
@@ -1335,8 +1346,8 @@ function growCard(){if(!touched||S.justAdded)return '';
     <a class="wa" href="${waText(m.text)}" target="_blank" rel="noopener" data-ev="grow_chg_wa" data-growdone="chg">לשלוח לקבוצת ההורים</a>
     <button class="linkbtn" data-growx="chg">לא עכשיו</button></div>`}}
   return ''}
-function copyTeam(key){const t=TEAMS[KEY[key]];if(!t)return;track('share_team');
-  if(navigator.clipboard)navigator.clipboard.writeText(teamURL(t)).then(()=>toast('הקישור הועתק')).catch(()=>{S.showLink=key;render()});else{S.showLink=key;render()}}
+function copyTeam(key,k='team'){const t=TEAMS[KEY[key]];if(!t)return;track(k==='pick'?'share_pick_copy':'share_team');
+  if(navigator.clipboard)navigator.clipboard.writeText(teamURL(t,k)).then(()=>toast('הקישור הועתק')).catch(()=>{S.showLink=key;render()});else{S.showLink=key;render()}}
 /* keep the chosen teams in the address, so "add to home screen" carries them (an iPhone home-screen app starts with empty storage) */
 function syncURL(){if(S.team)return;try{const refs=(touched?S.follows:[]).map(k=>tref(TEAMS[KEY[k]])).join(',');
   let want=refs?'/?my='+refs:'/';
@@ -1751,13 +1762,14 @@ function clubChips(){
   if(!S.popList){const has=c=>{const w=normQ(c.q).split(' ').filter(Boolean);return w.length&&TEAMS.some(t=>w.every(x=>(' '+normQ(t.name)+' ').includes(' '+x+' ')))};
     const ok=S.pop.filter(has),near=AD?ok.filter(c=>c.c):[];S.popList=[...near,...ok.filter(c=>!near.includes(c))].slice(0,8)}
   if(!S.popList.length)return '';
-  return `<div class="clubs"><span class="clubs-l">מועדונים נפוצים</span><div class="clubs-b">${S.popList.map(c=>`<button class="clubq" data-clubq="${esc(c.q)}">${esc(c.q)}</button>`).join('')}</div></div>`}
+  const ad=adLand();
+  return `<div class="clubs${ad?' adc':''}">${ad?'<h2 class="clubs-l">באיזה מועדון משחקים אצלכם?</h2>':'<span class="clubs-l">מועדונים נפוצים</span>'}<div class="clubs-b">${S.popList.slice(0,ad?6:8).map(c=>`<button class="clubq" data-clubq="${esc(c.q)}">${esc(c.q)}</button>`).join('')}</div></div>`}
 function viewFind(){
   const q=S.q.trim();
   const root=!S.age&&q.length<2&&S.findMode!=='res';
   if(!S.fvT&&!(touched&&S.follows.length)&&S.findMode!=='res'){S.fvT=1;setTimeout(()=>track('find_view'))}
   const bigQ=!S.age&&S.findMode!=='res';
-  const search=bigQ?`${root?clubChips():''}<div class="qbig"><label for="q" class="qbig-l">כתבו שם מועדון וגיל</label><label class="search big">${ic.search}<input id="q" type="search" placeholder="למשל: טבעון ילדים ב׳" value="${esc(S.q)}" autocomplete="off"></label></div>${root?'<h2 class="or-h">או לפי גיל וליגה</h2>':''}`
+  const search=bigQ?`${root?clubChips():''}<div class="qbig"><label for="q" class="qbig-l${adLand()&&S.popList&&S.popList.length?' qad':''}">${adLand()&&S.popList&&S.popList.length?'מועדון אחר? כתבו את השם':'כתבו שם מועדון וגיל'}</label><label class="search big">${ic.search}<input id="q" type="search" placeholder="למשל: טבעון ילדים ב׳" value="${esc(S.q)}" autocomplete="off"></label></div>${root?'<h2 class="or-h">או לפי גיל וליגה</h2>':''}`
     :`<label class="search">${ic.search}<input id="q" type="search" aria-label="חיפוש קבוצה לפי שם או עיר" placeholder="חיפוש קבוצה, למשל: הפועל נס ציונה" value="${esc(S.q)}" autocomplete="off"></label>`;
   if(q.length>=2){const sm=S.qClub===S.q?null:smartQ(q);let hits,near=false;
     if(sm){const tn=t=>t._qn||(t._qn=' '+normQ(t.name)+' ');
@@ -1788,8 +1800,19 @@ function viewFind(){
   else body=`<h2>איזו קבוצה?</h2><div class="list">${LEAGUES[S.league].teams.map(id=>teamPick(TEAMS[id],false)).join('')}</div>
     ${(S.findMode==='res'?S.res.length:touched&&S.follows.length)?'<button class="btn" data-go="my" style="align-self:center">למשחקים שלי</button>':''}`;
   return `${findHead()}${S.findMode!=='res'&&S.justAdded?shareCard():''}${search}${crumbs}${body}`}
+/* ad visitors, before any choice: what you get first (a real upcoming game), then clubs as big buttons */
+const adLand=()=>!!AD&&S.newcomer&&!(touched&&S.follows.length)&&!S.age&&S.q.trim().length<2&&S.findMode!=='res';
+function adSample(){
+  if(S.adG===undefined){let b=null;for(const g of GAMES){const ms=g.date-NOW;if(ms>0&&ms<8*864e5&&VEN[g.v]&&!LEAGUES[g.lg].cup&&!isKs(g)&&TEAMS[g.h]&&TEAMS[g.a]&&(!b||g.date<b.date))b=g}S.adG=b;setTimeout(()=>track('ad_land'))}
+  const g=S.adG;if(!g)return '';const d0=new Date(NOW);d0.setHours(0,0,0,0);const dd=Math.round((new Date(g.date).setHours(0,0,0,0)-d0)/864e5);
+  return `<figure class="ad-card" aria-label="דוגמה לכרטיס משחק"><div class="ad-top"><span class="ad-tag">ככה זה נראה</span><span>${dd===0?'<b>היום</b> ':dd===1?'<b>מחר</b> ':''}יום ${DAYS[g.date.getDay()]} ${dm(g.date)}</span></div>
+    <div class="ad-tm"><b>${hm(g.date)}</b><span>${esc(TEAMS[g.h].name)} נגד ${esc(TEAMS[g.a].name)}</span></div><span class="sub">${esc(VEN[g.v].name)}</span>
+    <div class="ad-f"><span>ניווט ב-Waze</span><span>ליומן</span><span>עדכון כשמשחק זז</span></div></figure>`}
 function findHead(){const RES=S.findMode==='res';const ia=RES?'':inAppBar();
+  const adL=!RES&&adLand(),clubOn=!RES&&S.q&&S.qClub===S.q&&!(touched&&S.follows.length);
   const top=RES?`<section class="sec"><h1>קבוצה למעקב תוצאות</h1><p class="sub">רק תוצאה סופית, בלי לוח ובלי יומן. <button class="linkbtn" data-mode="full">לחיפוש רגיל</button></p></section>`
+    :adL?`<section class="sec ad-l"><h1>כל המשחקים של הקבוצה שלכם, במקום אחד</h1><p class="sub">שעה, אולם, ניווט בלחיצה, ועדכון כשמשחק זז. בלי הרשמה.</p>${adSample()}</section>`
+    :clubOn?`<section class="sec"><h1>${esc(S.q)}</h1><p class="sub">באיזו קבוצה? לוחצים "עקבו", וזהו.</p></section>`
     :(S.newcomer&&!(touched&&S.follows.length)&&!S.age?(c=>`<section class="sec"><h1>${c.h}</h1><p class="sub">${c.p}</p></section>`)((AD&&AD_COPY[AD.ct])||{h:'באיזו קבוצה הילד משחק?',p:'בוחרים את הקבוצה של הילד, והמשחקים מופיעים מיד.'}):`<section class="sec"><h1>מציאת קבוצה</h1></section>`);
   const back=S.newcomer&&!(touched&&S.follows.length)?(S.age?'':`<button class="linkbtn look-first" data-welcome="skip">רק להסתכל קודם ›</button>`):`<button class="back" data-go="my">${ic.prev}<span>המשחקים שלי</span></button>`;
   const fr=S.fromRound!=null&&S.league===S.fromRound&&!RES?(R=>`<div class="rd-in"><span class="rd-k">שותף איתכם מקבוצת ההורים</span><b>${esc(LEAGUES[S.fromRound].full)}</b><span class="sub">כל המשחקים, התוצאות והטבלה. בלי הרשמה. בחרו את הקבוצה שלכם:</span>${R&&R.moves.length?R.moves.slice(0,2).map(m=>`<span class="rd-m"><span class="${m.d>0?'up':'dn'}" dir="ltr">${m.d>0?'▲':'▼'} ${Math.abs(m.d)}</span><span class="nm">${esc(TEAMS[m.id].name)}</span><span class="sub">מקום ${m.now}</span></span>`).join(''):''}</div>`)(roundOf(S.fromRound)):'';
@@ -2129,7 +2152,7 @@ document.addEventListener('click',e=>{
   else if(d.soon)toast('החשבון ב'+d.soon+' יתווסף בקרוב')
   else if(d.f){S.filter=d.f;S.showUp=6;S.dayWeek=null;render()}
   else if(d.more){S.showUp+=10;render()}
-  else if(d.t){if(S.smartOn&&S.view==='find')track('smart_pick');toggleFollow(d.t)}
+  else if(d.t){if(S.smartOn&&S.view==='find')track('smart_pick');toggleFollow(d.t);if(S.view==='find'&&S.justAdded===d.t&&!S.team)window.scrollTo({top:0,behavior:RM?'auto':'smooth'})}
   else if(d.movedno){S.movedHide=true;track('moved_ask_no');render()}
   else if(d.ngno){const id=d.ngno;if((NG.cnt[id]||0)>=2)NG.no[id]=true;saveNg();S.ngCur=null;S.ngHide=true;track('ng_'+id+'_no');render()}
   else if(d.gender){S.gender=d.gender;render()}
@@ -2146,6 +2169,7 @@ document.addEventListener('click',e=>{
   else if(d.gocal){S.view='alerts';render();setTimeout(()=>{const c=document.getElementById('cal');if(c)c.scrollIntoView({behavior:'smooth'})},60)}
   else if(d.dev){S.dev=d.dev;render()}
   else if(d.copyteam)copyTeam(d.copyteam);
+  else if(d.copypick)copyTeam(d.copypick,'pick');
   else if(d.nshare)nativeShare();
   else if(d.nshareteam){const tt=TEAMS[KEY[d.nshareteam]];if(tt)navigator.share({title:tt.name,text:teamMsg(tt).split('\n').slice(0,-1).join('\n'),url:teamURL(tt)}).then(()=>track('share_team_native')).catch(()=>{})}
   else if(d.roundshare){track('round_share');roundShare(+d.roundshare)}
