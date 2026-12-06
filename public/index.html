@@ -191,6 +191,10 @@ header.top{display:flex;align-items:center;justify-content:space-between;gap:12p
 .lv-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}.lv-side{display:flex;flex-direction:column;align-items:center;gap:6px}.lv-name{font-weight:700;font-size:14px;text-align:center;min-height:40px}.lv-num{font-size:46px;font-weight:700;line-height:1}
 .lv-b{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;width:100%}.lv-b button{min-height:44px;border-radius:10px;border:0;background:var(--navy,#1C3358);color:#fff;font:inherit;font-weight:700;cursor:pointer}.lv-b button:first-child{background:var(--card,#fff);color:inherit;border:1px solid var(--line-2,#CFD4DA)}
 .lv-p{display:flex;gap:3px;background:var(--page,#F2F4F7);border-radius:12px;padding:3px;margin-bottom:12px}.lv-p button{flex:1;border:0;border-radius:10px;padding:9px 0;font:inherit;font-size:13px;font-weight:600;background:transparent;color:var(--muted);cursor:pointer}.lv-p button[aria-pressed="true"]{background:var(--card,#fff);color:inherit;font-weight:700;box-shadow:0 1px 2px rgba(15,20,25,.1)}
+.hc{background:var(--card,#fff);border:2px solid var(--navy,#1C3358);border-radius:20px;padding:16px;margin:12px 0;display:flex;flex-direction:column;gap:10px}.hc h2{margin:0;font-size:18px;line-height:1.3}.hc p{margin:0}
+.hc-h{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}.hc-x{width:44px;height:44px;margin:-10px -10px 0 0;border:0;background:none;font:inherit;font-size:16px;color:var(--muted);cursor:pointer;flex-shrink:0}
+.hc-s{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;font-size:14px}.hc-s li{display:flex;align-items:center;gap:10px}.hc-n{width:28px;height:28px;border-radius:50%;background:var(--navy,#1C3358);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;flex-shrink:0}.hc-s svg{width:16px;height:16px;vertical-align:-3px}
+:root[data-theme="dark"] .hc,:root[data-theme="dark"] .hc-n{border-color:#93A9D1}
 .rd{background:var(--card,#fff);border-radius:20px;padding:16px;margin:14px 0;display:flex;flex-direction:column;gap:8px}.rd h2{margin:0;font-size:20px;line-height:1.25}.rd h3{margin:6px 0 0;font-size:13px;color:var(--muted)}
 .rd-h{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}.rd-k{display:block;font-size:12px;font-weight:700;color:var(--accent)}.rd-n{font-size:12px;font-weight:700;border-radius:999px;padding:3px 10px;background:rgba(28,51,88,.08);white-space:nowrap}
 .rd-me{display:flex;gap:10px;align-items:center;background:rgba(234,138,0,.12);border-radius:14px;padding:10px 12px}.rd-me>div{display:flex;flex-direction:column;min-width:0}.rd-pos{width:34px;height:34px;border-radius:50%;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;flex-shrink:0}
@@ -1638,6 +1642,21 @@ function nudgeCard(all,ts){if(!touched||!S.follows.length)return S.justAdded?sha
   return `<section class="tp ng" aria-label="${esc(h)}"><h2>${esc(h)}</h2><p class="sub">${esc(sub)}</p><div class="tp-btns">${btn}<button class="linkbtn" data-ngno="${id}">לא עכשיו</button></div></section>`}
 
 const IN_SOCIAL=/FBAN|FBAV|FB_IAB|FB4A|Instagram/i.test(navigator.userAgent||"");
+/* "add to home screen": a card on the main screen for whoever hasn't opened from the icon yet (after a team is chosen,
+   not inside Instagram/Facebook, never with another suggestion card). ✕ = back in a week, at most 3 times. */
+function homeCard(){
+  if(STANDALONE||IN_SOCIAL||!(touched&&S.follows.length))return '';
+  const k=installKind();if(k==='done'||k==='desktop')return '';
+  const hx=store.get('tipoff.homeX',{n:0,t:0});if(hx.n>=3||Date.now()-hx.t<7*864e5)return '';
+  if(!S.homeT){S.homeT=1;setTimeout(()=>track('home_seen_'+k.replace(/\W/g,'')))}
+  const x='<button class="hc-x" data-homex="1" aria-label="לא עכשיו">✕</button>',li=(n,t)=>`<li><span class="hc-n" aria-hidden="true">${n}</span><span>${t}</span></li>`;
+  if(k==='android-prompt')return `<section class="hc" aria-labelledby="hch"><div class="hc-h"><h2 id="hch">טיפ-אוף כאפליקציה בטלפון</h2>${x}</div><p class="sub">נפתחת בלחיצה מהמסך הבית, ומתריעה כשמשחק זז או מחליף אולם.</p><button class="btn wide" data-install="1" data-ev="home_install">התקנה</button></section>`;
+  if(k==='android'||k==='samsung')return `<section class="hc" aria-labelledby="hch"><div class="hc-h"><h2 id="hch">טיפ-אוף כאפליקציה בטלפון</h2>${x}</div><p class="sub">נפתחת בלחיצה מהמסך הבית: לוחצים <b>⋮</b> למעלה ובוחרים <b>הוספה למסך הבית</b>.</p><button class="btn wide ghost" data-howto="1" data-ev="home_how">הראו לי איך</button></section>`;
+  if(k==='ios-other')return `<section class="hc" aria-labelledby="hch"><div class="hc-h"><h2 id="hch">רוצים לדעת מיד כשמשחק זז?</h2>${x}</div><p class="sub">באייפון התראות מגיעות רק כשטיפ-אוף במסך הבית, ומוסיפים אותה רק מספארי.</p><button class="btn wide" data-howto="1" data-ev="home_how">הראו לי איך</button></section>`;
+  const share=k==='ios26'?'לוחצים על <b>⋯</b> בתחתית ספארי, ואז <b>שיתוף</b>':`לוחצים על <b>שיתוף</b> ${ic.ishare} בתחתית ספארי`;
+  return `<section class="hc" aria-labelledby="hch"><div class="hc-h"><h2 id="hch">רוצים לדעת מיד כשמשחק זז?</h2>${x}</div><p class="sub">באייפון התראות מגיעות רק כשטיפ-אוף במסך הבית. זה לוקח חצי דקה:</p>
+    <ol class="hc-s">${li(1,share)}${li(2,'בוחרים <b>הוספה למסך הבית</b>')}${li(3,'פותחים את טיפ-אוף <b>מהאייקון</b>, ומפעילים התראות')}</ol>
+    <button class="btn wide" data-howto="1" data-ev="home_how">הראו לי איך</button></section>`}
 function inAppBar(){
   if(!IN_SOCIAL||store.get('tipoff.inappX',0))return '';
   if(!S.inT){S.inT=1;setTimeout(()=>track('inapp_seen'))}
@@ -1670,7 +1689,7 @@ function viewMy(){
      ${S.follows.map(k=>{const t=TEAMS[KEY[k]];return `<button class="chip" data-f="${esc(k)}" aria-pressed="${S.filter===k}">${dot(k)}${esc(t.name)}<small>${nickOf(k)?esc(nickOf(k)):ageLabel(t.lg)}</small></button>`}).join('')}</div>`:'';
   const up=upcomingOf(ts),past=[];ts.forEach(t=>t.games.forEach(g=>{if(isPast(g))past.push({g,t})}));past.sort((x,y)=>y.g.date-x.g.date);
   const demo=!touched?'<div class="banner">אלה שתי קבוצות לדוגמה מהלוח האמיתי. לחצו "+ קבוצה" כדי לבחור את שלכם.</div>':'';
-  const head=`${title}${inAppBar()}${plOpenBlock(ts)}<p class="summary">${summary(all)}</p>${demo}${chips}${nudgeCard(all,ts)}${weekStrip(ts)}`;
+  const head=`${title}${inAppBar()}${plOpenBlock(ts)}<p class="summary">${summary(all)}</p>${demo}${chips}${(n=>n||homeCard())(nudgeCard(all,ts))}${weekStrip(ts)}`;
   const pastBlock=past.length?`<section class="sec"><h2>תוצאות אחרונות</h2><div class="list">${past.slice(0,4).map(x=>row(x.g,x.t,multi)).join('')}</div></section>`:'';
   if(multi){
     const nexts=ts.map(t=>({t,g:t.games.find(g=>!isPast(g))})).filter(x=>x.g).sort((a,b)=>a.g.date-b.g.date);
@@ -2090,6 +2109,8 @@ document.addEventListener('click',e=>{
   if(d.edcancel){S.editConfirm=null;render();return}
   if(d.edrm){const k=d.edrm;S.editConfirm=null;removeTeam(k);if(!S.follows.length)closeSmall();render();return}
   if(d.pushask){S.pushAsk=false;if(d.pushask==='no'){track('pushask_no');render();return}if(d.pushask==='ios'){track('upd_push_ios');S.howto=true;S.howtoAuto=true;track('howto_auto');render();return}track('upd_push')}
+  if(d.ev&&b.tagName==='BUTTON')track(d.ev);
+  if(d.homex){const hx=store.get('tipoff.homeX',{n:0,t:0});store.set('tipoff.homeX',{n:hx.n+1,t:Date.now()});track('home_x');render();return}
   if(d.howto){if(d.howto==='close'){closeSmall();render()}else openHowto();return}
   if(d.copyinstall){track('install_copy');if(navigator.clipboard)navigator.clipboard.writeText(location.href).then(()=>toast('הקישור הועתק. עכשיו פותחים את ספארי')).catch(()=>{S.showInstallLink=true;render()});else{S.showInstallLink=true;render()}return}
   if(d.installed){const w=d.installed;S.installed=false;S.onb.installedSeen=true;saveOnb();if(w==='find'){S.view='find';render();scrollTo(0,0);return}if(w==='close'){render();return}}
