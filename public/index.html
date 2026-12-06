@@ -283,7 +283,7 @@ tr.me td{font-weight:700;background:var(--fill)}
 .sharecard .linkbtn{align-self:flex-start;min-height:40px}
 .pk-ok{display:inline-flex;align-self:flex-start;align-items:center;gap:6px;background:#E3F1E7;color:#14532D;border-radius:999px;padding:3px 10px;font-size:13px;font-weight:700}.pk-ok svg{width:14px;height:14px}.pk-t{font-size:20px;line-height:1.25}.sharecard.pk .sub{margin:0}
 .pk-box{background:var(--page,#F2F4F7);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:8px;margin-top:4px}.pk-box b{font-size:16px}
-.pk-wa{display:flex;align-items:center;justify-content:center;gap:6px;min-height:52px;border-radius:14px;background:var(--accent);color:var(--accent-ink);text-decoration:none;font-size:15.5px;font-weight:700;text-align:center;padding:6px 10px}.pk-wa svg{width:20px;height:20px;flex:none}.sharecard .pk-copy{align-self:center;font-weight:600}.pk-cal>*{background:none!important;color:var(--ink)!important;border:1px solid var(--line-2)!important;font-weight:600}.pk-cal{display:flex;flex-direction:column}
+.pk-wa{display:flex;align-items:center;justify-content:center;gap:6px;min-height:52px;border-radius:14px;background:var(--accent);color:var(--accent-ink);text-decoration:none;font-size:15.5px;font-weight:700;text-align:center;padding:6px 10px}.pk-wa svg{width:20px;height:20px;flex:none}.sharecard .pk-copy{align-self:center;font-weight:600}.pk-upd{display:flex;flex-direction:column;gap:6px;margin-top:4px}.pk-upd .sub{font-size:13px}.pk-ub{display:flex;gap:8px}.sharecard .pk-ub>*{display:flex!important;margin:0!important;flex:1;height:46px;box-sizing:border-box;padding:0 10px;font-size:15px;display:flex;align-items:center;justify-content:center;text-decoration:none;background:none!important;color:var(--ink)!important;border:1px solid var(--line-2)!important;font-weight:600;margin:0}
 .ad-l{gap:8px}.ad-card{margin:6px 0 0;background:var(--card,#fff);border-radius:18px;padding:14px 16px;display:flex;flex-direction:column;gap:6px;box-shadow:var(--shadow,none);border:1px solid var(--line,#E4E7EB)}.ad-top{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;color:var(--muted)}.ad-top b{color:var(--accent)}.ad-tag{font-size:12px;font-weight:700;background:var(--page,#EEF1F6);border-radius:999px;padding:2px 8px}.ad-tm{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.ad-tm b{font-size:32px;line-height:1}.ad-tm span{font-weight:700}.ad-card .sub{margin:0;font-size:13px}.ad-f{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}.ad-f span{font-size:12px;font-weight:600;border:1px solid var(--line-2,#CFD4DA);border-radius:999px;padding:3px 9px;color:var(--muted)}
 .clubs.adc{gap:8px;margin-top:8px}.clubs.adc .clubs-l{font-size:18px;color:var(--ink);font-weight:800;margin:0}.clubs.adc .clubs-b{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.clubs.adc .clubq{border-radius:12px;min-height:48px;padding:6px 8px;border-color:var(--line-2,#8A93A0)}.qbig-l.qad{font-size:14px;color:var(--muted);font-weight:600}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .pk-ok{background:#16351F;color:#A7E3B6}}:root[data-theme="dark"] .pk-ok{background:#16351F;color:#A7E3B6}
@@ -1303,7 +1303,10 @@ function shareCard(){
     <div class="pk-box"><b>גם שאר ההורים בקבוצה ירצו את זה</b><span class="sub">שלחו להם קישור. הם נכנסים, והקבוצה כבר נבחרה אצלם. בלי הרשמה.</span>
     <a class="pk-wa" href="${waTeam(t,'pick')}" target="_blank" rel="noopener" data-ev="share_pick">${ic.share}שליחה לקבוצת ההורים בוואטסאפ</a>
     <button class="linkbtn pk-copy" data-copypick="${esc(t.key)}">העתקת קישור</button></div>
-    ${connected()?'':`<div class="pk-cal">${calLink('📅 להכניס את המשחקים ליומן','added_cal')}</div>`}</div>`}
+    ${pkUpd()}</div>`}
+/* calendar / notifications right in the card; choosing one here skips the later "how to get updates?" sheet */
+function pkUpd(){const cal=!connected(),push=S.push!=='on'&&(PUSH_OK||(IOS&&!STANDALONE));if(!cal&&!push)return '';
+  return `<div class="pk-upd"><span class="sub">ואם רוצים לדעת מיד כשמשחק זז:</span><div class="pk-ub">${cal?calLink('ליומן','added_cal','data-pkdone="1"'):''}${push?`<button class="btn" data-pkpush="${IOS&&!STANDALONE?'ios':'on'}">התראות</button>`:''}</div></div>`}
 const APP_TEXT='🏀 טיפ-אוף: לוח משחקי הכדורסל של הילדים במקום אחד. המשחק הבא, ניווט לאולם, ויומן והתראות כשמשחק זז. חינם ובלי הרשמה.';
 const CAN_SHARE=typeof navigator.share==='function';
 function shareLinks(text,url,ev){
@@ -2038,7 +2041,7 @@ document.addEventListener('click',e=>{
   {const ng=e.target.closest('[data-ngdone]');if(ng){const id=ng.dataset.ngdone;NG.no[id]=true;saveNg();S.ngCur=null;S.ngHide=true;track('ng_'+id+'_go')}}
   {const ca=e.target.closest('a[data-ev="cal_sub"],a[data-ev="upd_cal"],a[data-ev="ng_upd_cal"],a[data-ev="added_cal"],a[data-ev="moved_cal"],a[data-ev="hero_cal"]');if(ca){store.set('tipoff.calTry',Date.now());setTimeout(render,400)}}
   {const mv=e.target.closest('[data-movedgo]');if(mv){S.movedHide=true;track('moved_ask_'+mv.dataset.movedgo)}}
-  const a=e.target.closest('a[data-ev]');if(a){track(a.dataset.ev);if(a.dataset.ngdone)setTimeout(render,300);if(a.dataset.upddone){S.pushAsk=false;setTimeout(()=>{render();toast('המשחקים בדרך ליומן שלכם')},400)}if(a.dataset.growdone){if(a.dataset.growdone==='prac')S.pshare=null;else S.chgSess=null;setTimeout(render,300)}return}
+  const a=e.target.closest('a[data-ev]');if(a){track(a.dataset.ev);if(a.dataset.pkdone){S.onb.nudged=true;saveOnb()}if(a.dataset.ngdone)setTimeout(render,300);if(a.dataset.upddone){S.pushAsk=false;setTimeout(()=>{render();toast('המשחקים בדרך ליומן שלכם')},400)}if(a.dataset.growdone){if(a.dataset.growdone==='prac')S.pshare=null;else S.chgSess=null;setTimeout(render,300)}return}
   if(e.target.closest('.scrim')&&S.ksPop){S.ksPop=false;store.set('tipoff.kspop',true);track('ks_new_no');render();return}
   if(e.target.closest('.scrim')&&(S.liveG!=null||S.newPop||S.plPick||S.plAsk||S.story||S.followAsk!=null||S.opp||S.repG!=null||S.menu||S.forgetAsk||S.howto||S.installed||S.edit||S.pushAsk||S.pracTeam||S.pracPick||S.promo||S.pday)){closeSmall();render();return}
   if(e.target.closest('.scrim')){if(S.invite)track('invite_dismiss');if(S.invite){S.invite=null;syncURL()}S.welcome=false;S.onb.welcomed=true;saveOnb();render();return}
@@ -2131,6 +2134,7 @@ document.addEventListener('click',e=>{
   if(d.edask){S.editConfirm=d.edask;render();return}
   if(d.edcancel){S.editConfirm=null;render();return}
   if(d.edrm){const k=d.edrm;S.editConfirm=null;removeTeam(k);if(!S.follows.length)closeSmall();render();return}
+  if(d.pkpush){S.onb.nudged=true;saveOnb();if(d.pkpush==='ios'){track('pick_push_ios');S.howto=true;S.howtoAuto=true;render();return}track('pick_push');enablePush();return}
   if(d.pushask){S.pushAsk=false;if(d.pushask==='no'){track('pushask_no');render();return}if(d.pushask==='ios'){track('upd_push_ios');S.howto=true;S.howtoAuto=true;track('howto_auto');render();return}track('upd_push')}
   if(d.ev&&b.tagName==='BUTTON')track(d.ev);
   if(d.homex){const hx=store.get('tipoff.homeX',{n:0,t:0});store.set('tipoff.homeX',{n:hx.n+1,t:Date.now()});track('home_x');render();return}
