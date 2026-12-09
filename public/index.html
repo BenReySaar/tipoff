@@ -474,6 +474,7 @@ body.locked{overflow:hidden}
 .wk-key{display:flex;align-items:center;gap:6px}.wk-key i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-inline-start:6px}
 .wk-key .key-g{background:var(--muted)}.wk-key .key-p{border:1.5px solid var(--muted)}
 .prow .vs{font-weight:500;color:var(--ink)}
+button.prow .pr-ch{font-size:13px;font-weight:600;color:var(--accent);text-decoration:underline;text-underline-offset:3px}.pr-ed{margin-inline-start:auto;flex:none;min-height:36px;font-size:13px;font-weight:600}
 button.prow{width:100%;background:none;border:0;border-bottom:1px solid var(--line);text-align:start;color:inherit;font:inherit;cursor:pointer}
 .wk-panel button.prow:last-child{border-bottom:0}
 .pr-r{flex-direction:row;align-items:center;gap:6px}
@@ -860,9 +861,10 @@ function hero(g,t){
    <div class="h-league">${esc(LEAGUES[g.lg].full)}</div></section>`}
 
 function pracFact(t){if(!(touched&&S.follows.includes(t.key)))return '';const n=nextPractice(t);
-  return n?`<div class="fact">${ic.run}<span><b>אימון הבא:</b> ${pracWhen(n.o,n.d)}</span></div>`:''}
+  return n?`<div class="fact">${ic.run}<span><b>אימון הבא:</b> ${pracWhen(n.o,n.d)}</span>${prEdit(n)}</div>`:''}
+const prEdit=n=>`<button class="linkbtn pr-ed" data-pdayopen="${n.o.p.id}" data-porig="${n.o.orig}" data-pdate="${isoD(n.d)}" data-ev="prac_edit_next" aria-label="שינוי האימון הבא">שינוי</button>`;
 function pracKit(t){if(!(touched&&S.follows.includes(t.key)))return '';const n=nextPractice(t);
-  return n?`<div class="nx-kit">${ic.run}אימון הבא: ${pracWhen(n.o,n.d)}</div>`:''}
+  return n?`<div class="nx-kit">${ic.run}<span>אימון הבא: ${pracWhen(n.o,n.d)}</span>${prEdit(n)}</div>`:''}
 /* ---------- ⋯ team menu button, details vs. the opponent, "something wrong?" ---------- */
 const menuBtn=t=>touched&&S.follows.includes(t.key)?`<button class="dots-btn" data-menu-open="${esc(t.key)}" aria-label="אפשרויות: ${esc(t.name)}" aria-haspopup="dialog">⋯</button>`:'';
 
@@ -1299,7 +1301,7 @@ function weekStrip(ts){
   const lvl=ovSel?['res l',ovSel]:cl.find(c=>c.lvl==='overlap')?['res l','שני משחקים חופפים בשעה, באולמות שונים']:cl.find(c=>c.lvl==='sameday')?['res p','שני משחקים באותו יום']:cl.length?['res w','שני משחקים באותו אולם']:null;
   const prRow=x=>`<button class="row prow${x.skip?' skipped':''}${multi?' tagged':''}"${multi?` style="--tc:${tcolor(x.t.key)}"`:''} data-pdayopen="${x.p.id}" data-porig="${x.orig}" data-pdate="${isoD(selDay)}" aria-label="אימון, יום ${DAYS[selDay.getDay()]} ${dm(selDay)} ב־${x.start}${x.skip?', בוטל':''}. לשינוי"><div class="date"><span class="dn">${DAYS[selDay.getDay()]}</span><span class="dd">${dm(selDay)}</span></div>
     <div class="mid">${multi?`<span class="who">${dot(x.t.key)}${esc(x.t.name)}</span>`:''}<span class="vs">אימון${x.skip?' <span class="pill-warn">בוטל</span>':''}</span>${x.place?`<span class="meta">${esc(x.place)}</span>`:''}</div>
-    <div class="right pr-r"><span class="tm">${x.start}</span>${ic.prev}</div></button>`;
+    <div class="right pr-r"><span class="tm">${x.start}</span><span class="pr-ch">שינוי</span></div></button>`;
   const panel=sel.length||selPr.length?`<div class="wk-panel">${lvl?`<div class="wk-warn"><span class="${lvl[0]}">${lvl[1]}</span></div>`:''}${sel.map(x=>row(x.g,x.t,multi)).join('')}${selPr.map(prRow).join('')}</div>`
     :games.length||anyPr?`<div class="wk-empty">אין משחק או אימון ביום הזה</div>`:`<div class="wk-empty">אין משחקים בשבוע הזה</div>`;
   return `<section class="wk" aria-label="לוח השבוע">
@@ -2156,7 +2158,7 @@ document.addEventListener('click',e=>{
     S.drafts.wronghelp={text:'',base:`${t.name} נגד ${o.name}, יום ${DAYS[g.date.getDay()]} ${dm(g.date)} ב־${hm(g.date)}, ${VEN[g.v].name}.`,contact:(S.drafts.wronghelp||{}).contact||''};S.wrongPick=[];S.fbMiss=false;
     render();const ch=document.querySelector('.wpick');if(ch){ch.closest('.topic').scrollIntoView({block:'start'});ch.focus()}return}
   if(d.wpick){const p=S.wrongPick||[];S.wrongPick=p.includes(d.wpick)?p.filter(x=>x!==d.wpick):[...p,d.wpick];S.fbMiss=false;const f=b.closest('form.fb');if(f)S.drafts.wronghelp={...S.drafts.wronghelp,text:f.elements.text.value,contact:f.elements.contact?.value||''};render();return}
-  if(d.pdayopen){S.pday={id:d.pdayopen,orig:d.porig,date:d.pdate};S.occ=null;S.pdayDel=false;render();return}
+  if(d.pdayopen){if(d.ev)track(d.ev);S.pday={id:d.pdayopen,orig:d.porig,date:d.pdate};S.occ=null;S.pdayDel=false;render();return}
   if(d.occedit){const o=occOf(S.pday.id,S.pday.orig);if(o){S.occ={date:o.date,start:o.start,end:o.end||'',place:o.place||''};S.pErr=''}render();return}
   if(d.occcancel){S.occ=null;S.pErr='';render();return}
   if(d.oncedel){S.prac=S.prac.filter(p=>p.id!==d.oncedel);delete S.pskips[d.oncedel];delete S.pmoves[d.oncedel];S.pday=null;savePrac();toast('האימון נמחק');render();return}
