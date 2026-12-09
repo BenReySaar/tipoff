@@ -120,7 +120,7 @@ export async function pracRead(env, b, isAdmin, today) {
   try {
     if (env.ANTHROPIC_API_KEY && !(isAdmin && b.model)) {   // Claude reads Hebrew right-to-left tables far better than the open models
       const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-        body: JSON.stringify({ model: env.PR_CLAUDE || 'claude-sonnet-5-5', max_tokens: 4000, temperature: 0, system: img ? SYS_GRID : SYS.replace('TODAY', today),
+        body: JSON.stringify({ model: env.PR_CLAUDE || 'claude-sonnet-5-5', max_tokens: 4000, system: img ? SYS_GRID : SYS.replace('TODAY', today),
           messages: [{ role: 'user', content: img ? [{ type: 'image', source: { type: 'base64', media_type: img.slice(5, img.indexOf(';')), data: img.slice(img.indexOf(',') + 1) } }, { type: 'text', text: 'Copy this calendar table.' }] : 'Read this schedule message:\n' + text }] }) });
       const j = await r.json(); if (!r.ok) throw new Error((j?.error?.message || r.status) + '');
       raw = extractJSON((j.content || []).map(c => c.text || '').join(''));
