@@ -31,4 +31,5 @@ crons = ["7,37 * * * *", "0 17,18 * * *", "*/15 * * * *"]
 [vars]
 SEASON = "2026"   # 2026 = season 2026/27. Change once a year.
 # One secret is set in the Cloudflare dashboard (not in this file): ADMIN_KEY, the password for /stats.
+# Optional secret ANTHROPIC_API_KEY: the schedule reader (src/pracread.js) then uses Claude instead of Workers AI.
 # Push keys are created by the server on first run and kept in KV.

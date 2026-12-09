@@ -114,12 +114,21 @@ export async function pracRead(env, b, isAdmin, today) {
   if (n >= 15 && !isAdmin) return { status: 429, error: 'limit' };
   await env.KV.put(rk, String(n + 1), { expirationTtl: 2 * 86400 });
 
-  const model = isAdmin && PR_MODELS.includes(b.model) ? b.model : PR_MODELS[0];
+  let model = isAdmin && PR_MODELS.includes(b.model) ? b.model : PR_MODELS[0];
   const user = img ? [{ type: 'text', text: 'Read this schedule.' }, { type: 'image_url', image_url: { url: img } }] : 'Read this schedule message:\n' + text;
   const dbgOn = isAdmin && b.debug, t0 = Date.now(); let raw = null, err = '';
   try {
+    if (env.ANTHROPIC_API_KEY && !(isAdmin && b.model)) {   // Claude reads Hebrew right-to-left tables far better than the open models
+      const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
+        body: JSON.stringify({ model: env.PR_CLAUDE || 'claude-sonnet-5-5', max_tokens: 4000, temperature: 0, system: img ? SYS_GRID : SYS.replace('TODAY', today),
+          messages: [{ role: 'user', content: img ? [{ type: 'image', source: { type: 'base64', media_type: img.slice(5, img.indexOf(';')), data: img.slice(img.indexOf(',') + 1) } }, { type: 'text', text: 'Copy this calendar table.' }] : 'Read this schedule message:\n' + text }] }) });
+      const j = await r.json(); if (!r.ok) throw new Error((j?.error?.message || r.status) + '');
+      raw = extractJSON((j.content || []).map(c => c.text || '').join(''));
+      model = 'claude:' + (env.PR_CLAUDE || 'claude-sonnet-5-5');
+    } else {
     const r = await env.AI.run(model, { messages: [{ role: 'system', content: img ? SYS_GRID : SYS.replace('TODAY', today) }, { role: 'user', content: img ? [{ type: 'text', text: 'Copy this calendar table.' }, user[1]] : user }], max_tokens: 3000, temperature: 0 });
     raw = extractJSON(r?.response ?? r?.choices?.[0]?.message?.content ?? r);
+    }
     if (raw && img) raw = Array.isArray(raw.weeks) ? { ...gridToItems(raw, today), grid: dbgOn ? raw : undefined } : raw;
     if (!raw) err = 'parse';
   } catch (e) { err = String(e?.message || e).slice(0, 120); }
