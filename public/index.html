@@ -967,6 +967,7 @@ function pimgSheet(){const P=S.pimg,t=TEAMS[KEY[P.team]];if(!t){S.pimg=null;retu
   return sheet(`${head}${P.title?`<p class="sub" style="margin:10px 0 -6px">בלו״ז כתוב: <b>${esc(P.title)}</b></p>`:''}<h2 tabindex="-1" data-autofocus>מצאנו ${P.rows.length} אימונים</h2><p class="sub">בודקים שזה נכון. אפשר לתקן או להסיר כל שורה.</p>
     <div class="pk-box"><label for="pimpl"><b>איפה מתאמנים?</b></label><span class="sub">חל על כל האימונים${P.place?'':'. בלו״ז לא כתוב מקום'}.</span><input id="pimpl" class="city-q" data-pi="place" maxlength="60" placeholder="למשל: אולם רבין" value="${esc(P.place||'')}" autocomplete="off"></div>
     <ul class="pim-l">${P.rows.map(row).join('')}${P.off.map(o=>`<li class="pim-r hol"><span class="pim-d">${pDate(o.date)}</span><span class="pim-m">${esc(o.label||'יום חופש')} · אין אימון</span></li>`).join('')}</ul>
+    <button class="linkbtn" data-pimnew="1">+ אימון שחסר ברשימה</button>
     ${mg.length?`<div class="pim-g"><b>מצאנו גם ${mg.length} משחקים עם שעת מפגש</b><span class="sub">נוסיף לכרטיס של כל אחד: "נפגשים ב-${mg[0].meet}".</span></div>`:''}
     ${P.img?`<label class="pim-k"><input type="checkbox" data-pikeep="1"${P.keep?' checked':''}> <span>לשמור את התמונה כדי לשפר את הקריאה</span></label>`:''}
     ${P.reported?'<p class="sub">תודה, נבדוק את הלו״ז.</p>':P.img?'<button class="linkbtn" data-pimrep="1">משהו לא נקרא נכון? שלחו לנו את הלו״ז</button>':''}
@@ -2277,6 +2278,7 @@ document.addEventListener('click',e=>{
   if(d.pimdone){const r=S.pimg.rows[+d.pimdone];if(r.start){r.ok=true}S.pimEdit=null;render();return}
   if(d.pimadd){if(S.pimEdit!=null)S.pimEdit=null;pimgAdd();return}
   if(d.pimrep){pimgReport();return}
+  if(d.pimnew){const P=S.pimg,l=P.rows[P.rows.length-1];P.rows.push({date:l?l.date:isoD(NOW),start:l?l.start:'',end:l?l.end:'',flags:[],on:true,edited:true,ok:true,added:true});S.pimEdit=P.rows.length-1;render();return}
   if(d.city){S.cityOpen=true;S.cityQ='';loadCities();track('leave_ask');render();return}
   if(d.cityclose){closeSmall();render();return}
   if(d.cityset){const c=CITIES&&cfind(d.cityset);if(c){store.set('tipoff.city',{n:c.n,la:c.la,lo:c.lo});track('leave_set')}closeSmall();render();return}

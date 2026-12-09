@@ -61,7 +61,7 @@ export function gridToItems(g, today) {
       const text = String(cells[i] || '').trim(); if (!text) continue;
       const dow = Number.isInteger(colDow[i]) && colDow[i] >= 0 ? colDow[i] : (hdr.length ? undefined : i);
       const meet = text.match(/נפגשים\s*ב[-\s]*:?\s*(\d{1,2}[:.]\d{2})/), tr = text.match(TR);
-      if (/משחק/.test(text)) items.push({ date, dow, type: 'game', meet: meet ? hmFix(meet[1]) : '', home: /בית/.test(text) ? true : /חוץ/.test(text) ? false : null, marked: col[i] === true });
+      if (/משחק/.test(text)) items.push({ date, dow, type: 'game', meet: meet ? hmFix(meet[1]) : '', home: /בית|(^|\s)בת(\s|$)/.test(text) ? true : /חוץ/.test(text) ? false : null, marked: col[i] === true });
       else if (tr) items.push({ date, dow, type: 'practice', start: hmFix(tr[1]), end: hmFix(tr[2]), marked: col[i] === true });
       else if (OFF.test(text)) items.push({ date, dow, type: 'off', label: text.slice(0, 30) });
       else { const one = text.match(/\d{1,2}[:.]\d{2}/); items.push({ date, dow, type: 'practice', start: one ? hmFix(one[0]) : '', end: '', marked: col[i] === true }); }
