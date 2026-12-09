@@ -21,6 +21,9 @@ database_id = "e4b65dfb-cc52-4479-b6db-fbf42579ff82"
 binding = "KV"
 id = "4aeaf53ead9f403497ea781d2c3bbd18"
 
+[ai]
+binding = "AI"   # Workers AI: reads practice schedules from a picture (see src/pracread.js)
+
 [triggers]
 # :07 every hour: sync from the association. 17:00+18:00 UTC: one of them is 20:00 in Israel (winter/summer) for the evening reminder.
 crons = ["7,37 * * * *", "0 17,18 * * *", "*/15 * * * *"]

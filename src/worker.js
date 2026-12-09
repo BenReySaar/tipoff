@@ -7,6 +7,7 @@ import { statsPage, groupClubs } from './stats.js';
 import { ensureSchema } from './schema.js';
 import { b64u } from './push.js';
 import { occOn } from './practice.js';
+import { pracRead, pracReadDone } from './pracread.js';
 
 const DAYS = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
 const DEVICE = /^[a-f0-9-]{36}$/;
@@ -411,7 +412,7 @@ export async function reportsFor(env, ids, device) {
 
 export function cleanPractices(list, skips, teams, moves) {
   const out = [];
-  for (const p of Array.isArray(list) ? list.slice(0, 40) : []) {
+  for (const p of Array.isArray(list) ? list.slice(0, 90) : []) {
     if (!p || !teams.has(p.team) || !HM.test(p.start || '')) continue;
     const once = DAY.test(p.once || '') ? p.once : '';
     const days = once ? [dowOf(once)] : [...new Set((Array.isArray(p.days) ? p.days : []).map(Number).filter(d => Number.isInteger(d) && d >= 0 && d <= 6))].sort();
@@ -674,6 +675,21 @@ export default {
       if (p === '/api/ks-announce' && req.method === 'POST') {
         if (!keyAllowed(env, url, req)) return json({ error: 'key' }, 403);
         return json(await ksAnnounce(env));
+      }
+      if (p === '/api/prac-read' && req.method === 'POST') {
+        const P = ilParts(); const r = await pracRead(env, await readJSON(req, 3.4e6), keyAllowed(env, url, req), `${P.year}-${P.month}-${P.day}`);
+        return json(r, r.status, { 'cache-control': 'no-store' });
+      }
+      if (p === '/api/prac-read-done' && req.method === 'POST') {
+        const r = await pracReadDone(env, await readJSON(req, 3.4e6));
+        return json(r, r.status);
+      }
+      if (p === '/api/pimg' && req.method === 'GET') { // a schedule picture a parent agreed to share, for the stats page only
+        if (!keyAllowed(env, url, req)) return json({ error: 'key' }, 403);
+        const v = await env.KV.get('pimg:' + (url.searchParams.get('id') || '').replace(/[^a-z0-9]/g, ''));
+        if (!v) return new Response('not found', { status: 404 });
+        const m = v.match(/^data:(image\/\w+);base64,(.*)$/s); if (!m) return new Response('bad', { status: 500 });
+        return new Response(Uint8Array.from(atob(m[2]), c => c.charCodeAt(0)), { headers: { 'content-type': m[1], 'cache-control': 'private, no-store' } });
       }
       if (p === '/api/live' && req.method === 'POST') {
         const r = await liveScore(env, await readJSON(req));
