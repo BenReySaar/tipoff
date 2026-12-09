@@ -31,11 +31,11 @@ function extractJSON(s) {
 }
 
 /** Clean what the model said into practices / games / days off, flagging anything the parent should look at. */
-export function normalize(raw, today) {
+export function normalize(raw, today, anyDate) {
   const out = { title: String(raw?.title || '').slice(0, 60), practices: [], games: [], off: [] }, seen = new Set();
   const lo = new Date(Date.parse(today) - 45 * 864e5).toISOString().slice(0, 10), hi = new Date(Date.parse(today) + 120 * 864e5).toISOString().slice(0, 10);
   for (const it of Array.isArray(raw?.items) ? raw.items.slice(0, 90) : []) {
-    const date = String(it?.date || ''); if (!DAY.test(date) || date < lo || date > hi) continue;
+    const date = String(it?.date || ''); if (!DAY.test(date) || (!anyDate && (date < lo || date > hi))) continue;
     const flags = [];
     if (Number.isInteger(it.dow) && it.dow >= 0 && it.dow <= 6 && it.dow !== dowOf(date)) flags.push('dow');
     if (it.marked === true) flags.push('marked');
@@ -75,14 +75,14 @@ export async function pracRead(env, b, isAdmin, today) {
     raw = extractJSON(r?.response ?? r?.choices?.[0]?.message?.content ?? r);
     if (!raw) err = 'parse';
   } catch (e) { err = String(e?.message || e).slice(0, 120); }
-  const res = raw ? normalize(raw, today) : null, ms = Date.now() - t0;
+  const dbg = isAdmin && b.debug, res = raw ? normalize(raw, today, dbg) : null, ms = Date.now() - t0;
   const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   const log = { id, ts: Date.now(), kind: img ? 'img' : 'text', model: model.split('/').pop(), ms, err,
     p: res?.practices.length || 0, g: res?.games.length || 0, o: res?.off.length || 0, f: res ? res.practices.filter(x => x.flags.length).length : 0, title: res?.title || '' };
   const list = JSON.parse(await env.KV.get('preads') || '[]'); list.push(log); await env.KV.put('preads', JSON.stringify(list.slice(-300)));
   if (img && (b.keep || b.report)) await env.KV.put('pimg:' + id, img, { expirationTtl: 60 * 86400, metadata: { report: !!b.report } });
   if (!res) return { status: 502, error: err || 'read', id };
-  return { status: 200, id, ...res, model: log.model, ms };
+  return { status: 200, id, ...res, model: log.model, ms, ...(dbg ? { raw } : {}) };
 }
 
 /** POST /api/prac-read-done  {id, added, edited, removed, keep, report, image?} — how the parent's review went, for learning. */
