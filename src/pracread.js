@@ -2,7 +2,7 @@
  * The parent always reviews the result before anything is saved, so this only has to be good, not perfect.
  * Every read is logged (counts only) so we can see, over time, which schedules read well and which don't. */
 
-export const PR_MODELS = ['@cf/meta/llama-4-scout-17b-16e-instruct', '@cf/google/gemma-3-12b-it', '@cf/mistralai/mistral-small-3.1-24b-instruct'];
+export const PR_MODELS = ['@cf/mistralai/mistral-small-3.1-24b-instruct', '@cf/meta/llama-4-scout-17b-16e-instruct', '@cf/meta/llama-3.2-11b-vision-instruct'];
 const HM = /^([01]?\d|2[0-3]):[0-5]\d$/;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const pad = t => t.length === 4 ? '0' + t : t;
@@ -22,6 +22,53 @@ Rules:
 - If the year is not written, use the year that makes the month the nearest one from today (today is TODAY).
 - For a text message with a weekly pattern and no dates (e.g. "אימונים בימי א׳ וה׳ 18:00-19:30"), return practice items for the next 4 weeks starting today.
 - Never invent items. Copy times exactly as written. Times are 24-hour HH:MM.`;
+
+
+const SYS_GRID = `You copy a monthly calendar table (a picture, in Hebrew, written right-to-left) into JSON, cell by cell. Do not interpret it, only copy.
+Return ONLY one JSON object, no prose:
+{"title":"the title text above the table, exactly","header":["the day names in the header row, in order from the RIGHT edge to the LEFT edge"],"weeks":[{"nums":["day numbers of this week's row, from RIGHT to LEFT, \"\" when a cell has no number"],"cells":["the text inside each cell under those numbers, from RIGHT to LEFT, \"\" when empty"],"colored":[false]}]}
+Rules:
+- Go from the RIGHT edge of the table to the LEFT edge. The first item of every list is the rightmost column.
+- Every list in a week has exactly one entry per column, the same number of entries as "header".
+- "cells" holds the text written under the day number in the same column (times like 15:00-16:30, words like משחק חוץ נפגשים ב 15:50, holiday names). Join lines with a space.
+- "colored": true when that cell has a background color (e.g. yellow or blue), else false.
+- Copy numbers and times exactly as written.`;
+
+const HEB_DOW = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
+const MONTHS = { 'ינו': 1, 'פבר': 2, 'מרץ': 3, 'מרס': 3, 'אפר': 4, 'מאי': 5, 'יונ': 6, 'יול': 7, 'אוג': 8, 'ספט': 9, 'אוק': 10, 'נוב': 11, 'דצמ': 12 };
+const TR = /(\d{1,2}[:.]\d{2})\s*[-–—]\s*(\d{1,2}[:.]\d{2})/;
+const OFF = /שבועות|חנוכה|פסח|סוכות|ראש השנה|כיפור|פורים|חופש|אין אימון|בוטל|חג/;
+const hmFix = t => pad(t.replace('.', ':'));
+/** Turn a copied grid into dated items ourselves: the day number in each cell decides the date, so the model never has to. */
+export function gridToItems(g, today) {
+  const title = String(g?.title || ''), hdr = Array.isArray(g?.header) ? g.header.map(String) : [];
+  let month = 0, year = 0; for (const [k, v] of Object.entries(MONTHS)) if (title.includes(k)) { month = v; break; }
+  const ym = title.match(/(?:^|\D)(20\d\d|\d\d)(?:\D|$)/); if (ym) year = ym[1].length === 2 ? 2000 + +ym[1] : +ym[1];
+  const [ty, tm] = today.split('-').map(Number);
+  if (!month) month = tm;
+  if (!year) year = month < tm - 2 ? ty + 1 : ty;
+  // which column is which weekday: from the header when it is there, else Hebrew order (rightmost = Sunday)
+  const colDow = hdr.map(h => HEB_DOW.findIndex(d => h.includes(d))), items = [];
+  let m = month, y = year, last = 0, started = false;
+  for (const w of Array.isArray(g?.weeks) ? g.weeks.slice(0, 8) : []) {
+    const nums = Array.isArray(w.nums) ? w.nums : [], cells = Array.isArray(w.cells) ? w.cells : [], col = Array.isArray(w.colored) ? w.colored : [];
+    for (let i = 0; i < nums.length; i++) {
+      const n = parseInt(String(nums[i]).replace(/\D/g, ''), 10); if (!(n >= 1 && n <= 31)) continue;
+      if (!started) { started = true; if (n > 20) { m = m === 1 ? 12 : m - 1; y = m === 12 ? y - 1 : y; } }   // a first row that starts in the previous month
+      else if (n < last - 20) { m = m === 12 ? 1 : m + 1; if (m === 1) y++; }
+      last = n;
+      const date = `${y}-${String(m).padStart(2, '0')}-${String(n).padStart(2, '0')}`;
+      const text = String(cells[i] || '').trim(); if (!text) continue;
+      const dow = Number.isInteger(colDow[i]) && colDow[i] >= 0 ? colDow[i] : (hdr.length ? undefined : i);
+      const meet = text.match(/נפגשים\s*ב[-\s]*:?\s*(\d{1,2}[:.]\d{2})/), tr = text.match(TR);
+      if (/משחק/.test(text)) items.push({ date, dow, type: 'game', meet: meet ? hmFix(meet[1]) : '', home: /בית/.test(text) ? true : /חוץ/.test(text) ? false : null, marked: col[i] === true });
+      else if (tr) items.push({ date, dow, type: 'practice', start: hmFix(tr[1]), end: hmFix(tr[2]), marked: col[i] === true });
+      else if (OFF.test(text)) items.push({ date, dow, type: 'off', label: text.slice(0, 30) });
+      else { const one = text.match(/\d{1,2}[:.]\d{2}/); items.push({ date, dow, type: 'practice', start: one ? hmFix(one[0]) : '', end: '', marked: col[i] === true }); }
+    }
+  }
+  return { title, items };
+}
 
 function extractJSON(s) {
   if (s && typeof s === 'object') return s;
@@ -69,10 +116,11 @@ export async function pracRead(env, b, isAdmin, today) {
 
   const model = isAdmin && PR_MODELS.includes(b.model) ? b.model : PR_MODELS[0];
   const user = img ? [{ type: 'text', text: 'Read this schedule.' }, { type: 'image_url', image_url: { url: img } }] : 'Read this schedule message:\n' + text;
-  const t0 = Date.now(); let raw = null, err = '';
+  const dbgOn = isAdmin && b.debug, t0 = Date.now(); let raw = null, err = '';
   try {
-    const r = await env.AI.run(model, { messages: [{ role: 'system', content: SYS.replace('TODAY', today) }, { role: 'user', content: user }], max_tokens: 3000, temperature: 0 });
+    const r = await env.AI.run(model, { messages: [{ role: 'system', content: img ? SYS_GRID : SYS.replace('TODAY', today) }, { role: 'user', content: img ? [{ type: 'text', text: 'Copy this calendar table.' }, user[1]] : user }], max_tokens: 3000, temperature: 0 });
     raw = extractJSON(r?.response ?? r?.choices?.[0]?.message?.content ?? r);
+    if (raw && img) raw = Array.isArray(raw.weeks) ? { ...gridToItems(raw, today), grid: dbgOn ? raw : undefined } : raw;
     if (!raw) err = 'parse';
   } catch (e) { err = String(e?.message || e).slice(0, 120); }
   const dbg = isAdmin && b.debug, res = raw ? normalize(raw, today, dbg) : null, ms = Date.now() - t0;
