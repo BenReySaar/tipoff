@@ -913,7 +913,7 @@ function rideBtn(g,t){if(isPast(g)||g.a!==t.i||g.date-NOW>10*864e5)return '';con
   return `<a class="ride" href="https://wa.me/?text=${encodeURIComponent(txt)}" target="_blank" rel="noopener" data-ev="ride_ask">${ic.share}הסעה? לשאול בקבוצת ההורים</a>`}
 
 /* ---- practices from a picture of the schedule, or a pasted message: read by AI on our server, always reviewed by the parent ---- */
-const PIMG_ON=()=>!!store.get('tipoff.beta',0);
+const PIMG_ON=()=>true; // on for everyone since 9.12 (was behind ?beta=pimg)
 const meets=()=>store.get('tipoff.meet',{});
 async function shrinkImg(file){const url=URL.createObjectURL(file);try{const im=new Image();await new Promise((ok,no)=>{im.onload=ok;im.onerror=no;im.src=url});
   const k=Math.min(1,1800/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);
