@@ -937,7 +937,7 @@ function pimgAdd(){const P=S.pimg,t=TEAMS[KEY[P.team]];if(!t)return;const today=
   let n=0;for(const r of rows){if(have.has(r.date+r.start))continue;n++;
     S.prac.push({id:Math.random().toString(36).slice(2,10),team:P.team,days:[fromIso(r.date).getDay()],once:r.date,start:r.start,end:r.end||'',place,remind:60,note:''})}
   const m=meets();for(const x of pimgMatchGames(P))m[x.g.id]=x.meet;store.set('tipoff.meet',m);
-  savePrac();track('pimg_add');
+  savePrac();track('pimg_add');store.set('tipoff.pimgUsed',1);
   const edited=P.rows.filter(r=>r.edited).length,removed=P.rows.filter(r=>!r.on).length;
   fetch('/api/prac-read-done',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({id:P.id,added:n,edited,removed,keep:P.keep,...(P.keep&&P.img?{image:P.img}:{})})}).catch(()=>{});
   P.step='done';P.added=n;render()}
@@ -1484,7 +1484,7 @@ function inviteBlock(ts){
 const params=new URLSearchParams(location.search);
 if(params.get('beta')==='pimg')store.set('tipoff.beta',1);
 // opened from a notification: count it per kind, then drop the mark from the address
-{const n=params.get('n');if(n&&/^[a-z_]{2,12}$/.test(n)){setTimeout(()=>track('push_open_'+n),0);try{const u=new URL(location.href);u.searchParams.delete('n');history.replaceState(null,'',u.pathname+u.search+u.hash)}catch(e){}}}
+{const n=params.get('n');if(n&&/^[a-z_]{2,12}$/.test(n)){setTimeout(()=>track('push_open_'+n),0);if(n==='pimg_new')S.openPimg=1;try{const u=new URL(location.href);u.searchParams.delete('n');history.replaceState(null,'',u.pathname+u.search+u.hash)}catch(e){}}}
 // arriving from a home-screen icon or a saved link: restore its teams
 /* a new phone: where it came from, once (which parent share, or Instagram/Facebook/Google) */
 S.src=(()=>{const k=params.get('s');if(/^[a-z]{2,8}$/.test(k||''))return 'sh_'+k;if(params.get('t')||/^\/team\/\d/.test(location.pathname))return 'sh_old';
@@ -1785,6 +1785,11 @@ function paCard(){
   const ios=S.push==='install';
   return `<aside class="pa" role="dialog" aria-labelledby="pah"><b id="pah">לדעת מיד כשמשחק זז?</b><span class="sub">${ios?'באייפון מפעילים התראות אחרי שמוסיפים את טיפ-אוף למסך הבית. זה לוקח חצי דקה.':'התראה כשמשחק זז או מחליף אולם, ותזכורת ערב לפני.'}</span>
     <div class="pa-b"><button class="btn" data-pa="${ios?'ios':'on'}">${ios?'איך מוסיפים':'הפעלה'}</button><button class="linkbtn" data-pa="x">לא עכשיו</button></div></aside>`}
+/* one-time card: practices can come from a picture now (gone after "try" or ✕, and for anyone who already used it) */
+function pimgNewCard(){if(S.team||!(touched&&S.follows.length)||store.get('tipoff.pimgNew',0)||store.get('tipoff.pimgUsed',0))return '';
+  if(!S.pimgNewSeen){S.pimgNewSeen=1;setTimeout(()=>track('pimg_card_seen'))}
+  return `<section class="hc" aria-labelledby="pnh"><div class="hc-h"><h2 id="pnh">חדש: אימונים מתמונה</h2><button class="hc-x" data-pimnewx="1" aria-label="סגירה">✕</button></div><p class="sub">שולחים צילום של לו״ז האימונים, והאימונים נכנסים לבד.</p><button class="btn wide" data-pimnewtry="1">לנסות</button></section>`}
+const openPrac=()=>{if(S.follows.length===1){S.pracTeam=S.follows[0];S.pracDraft=pracOf(S.pracTeam).length?null:newDraft();S.pdelAsk=null;S.pErr=''}else if(S.follows.length)S.pracPick=true};
 function homeCard(){
   if(STANDALONE||IN_SOCIAL||!(touched&&S.follows.length)||(S.paOn&&S.push==='install'))return '';
   const k=installKind();if(k==='done'||k==='desktop')return '';
@@ -1830,7 +1835,7 @@ function viewMy(){
      ${S.follows.map(k=>{const t=TEAMS[KEY[k]];return `<button class="chip" data-f="${esc(k)}" aria-pressed="${S.filter===k}">${dot(k)}${esc(t.name)}<small>${nickOf(k)?esc(nickOf(k)):ageLabel(t.lg)}</small></button>`}).join('')}</div>`:'';
   const up=upcomingOf(ts),past=[];ts.forEach(t=>t.games.forEach(g=>{if(isPast(g))past.push({g,t})}));past.sort((x,y)=>y.g.date-x.g.date);
   const demo=!touched?'<div class="banner">אלה שתי קבוצות לדוגמה מהלוח האמיתי. לחצו "+ קבוצה" כדי לבחור את שלכם.</div>':'';
-  const head=`${title}${inAppBar()}${plOpenBlock(ts)}<p class="summary">${summary(all)}</p>${demo}${chips}${(n=>n||homeCard())(nudgeCard(all,ts))}${weekStrip(ts)}`;
+  const head=`${title}${inAppBar()}${plOpenBlock(ts)}<p class="summary">${summary(all)}</p>${demo}${chips}${(n=>n||pimgNewCard()||homeCard())(nudgeCard(all,ts))}${weekStrip(ts)}`;
   const pastBlock=past.length?`<section class="sec"><h2>תוצאות אחרונות</h2><div class="list">${past.slice(0,4).map(x=>row(x.g,x.t,multi)).join('')}</div></section>`:'';
   if(multi){
     const nexts=ts.map(t=>({t,g:t.games.find(g=>!isPast(g))})).filter(x=>x.g).sort((a,b)=>a.g.date-b.g.date);
@@ -2146,6 +2151,7 @@ async function sendFeedback(form){
 
 function render(){
   window.__view=S.team?'team':S.view;
+  if(S.openPimg&&S.follows.length&&!overlayOpen()){S.openPimg=0;store.set('tipoff.pimgNew',1);openPrac()}
   if(S.ksWant&&!S.ksPop&&!overlayOpen()&&!S.view.startsWith('find')){S.ksWant=false;setTimeout(()=>{if(!overlayOpen()&&!store.get('tipoff.kspop',false)){S.ksPop=true;track('ks_pop');render()}},600)}
   const app=document.getElementById('app');
   const ae=document.activeElement,aid=ae&&ae.id&&(app.contains(ae)||/^(pf|of|rp)-/.test(ae.id))&&/^(fb|fbc|nick|pf|of|rp)-/.test(ae.id)?ae.id:null,sel=aid&&ae.selectionStart!=null?[ae.selectionStart,ae.selectionEnd]:null;
@@ -2240,6 +2246,8 @@ document.addEventListener('click',e=>{
   if(d.pkind&&S.pracDraft){S.pracDraft.once=d.pkind==='once'?(S.pracDraft.once||isoD(NOW)):'';render();return}
   if(d.pdayclose){S.pday=null;render();return}
   if(d.pdayedit){const p=S.prac.find(x=>x.id===d.pdayedit);S.pday=null;if(p){S.pracTeam=p.team;S.pracDraft={...p,days:[...p.days]};S.pErr=''}render();return}
+  if(d.pimnewx){store.set('tipoff.pimgNew',1);track('pimg_card_x');render();return}
+  if(d.pimnewtry){store.set('tipoff.pimgNew',1);track('pimg_card_try');openPrac();render();return}
   if(d.paddtop){track('practice_top');if(S.follows.length===1){S.pracTeam=S.follows[0];S.pracDraft=pracOf(S.pracTeam).length?null:newDraft();S.pdelAsk=null;S.pErr=''}else S.pracPick=true;render();return}
   if(d.pnew){S.pracPick=false;S.pracTeam=d.pnew;S.pracDraft=pracOf(d.pnew).length?null:newDraft();S.pdelAsk=null;S.pErr='';render();return}
   if(d.pickclose){S.pracPick=false;render();return}
@@ -2406,7 +2414,7 @@ document.addEventListener('input',e=>{if(e.target.id!=='st-t'||!S.story)return;S
 if(S.invite)track('invite_open');
 S.installed=STANDALONE&&!S.onb.installedSeen&&!S.invite; // first open from the home-screen icon
 S.onb.visits=(S.onb.visits||0)+1;saveOnb();
-S.promo=touched&&S.follows.length>0&&!S.prac.length&&!S.onb.promoPrac&&S.onb.visits>=2&&!S.invite&&!S.installed&&!S.welcome; // "new: practice reminders", once
+S.promo=touched&&S.follows.length>0&&!S.prac.length&&!S.onb.promoPrac&&S.onb.visits>=2&&!S.invite&&!S.installed&&!S.welcome&&!S.openPimg; // "new: practice reminders", once
 if(S.promo)track('promo_show');
 if(S.installed)track('installed_open');
 render();
