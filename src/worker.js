@@ -402,7 +402,7 @@ export async function pimgAnnounce(env) {
     body: 'קיבלתם לו״ז אימונים בוואטסאפ? שולחים צילום מסך, והאימונים נכנסים לבד ללו״ז.' }] });
   return { sent: per.size ? await deliver(env, per, 'pimg_new') : 0 };
 }
-const PIMG_ANNOUNCE_AT = '2026-12-10 19:30'; // agreed with the owner
+const PIMG_ANNOUNCE_AT = '2026-12-10 17:00'; // agreed with the owner
 
 /** The score most parents reported or confirmed for each game (earliest report breaks a tie). `ok` once two parents agree
  *  (a parent of the other team confirming counts the same). `alts` when the two most common scores are level: parents are asked
