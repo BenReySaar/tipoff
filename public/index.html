@@ -1005,7 +1005,7 @@ function details(g,t){
    with a default, kept to two lines and shrunk to fit so it always reads well. Score, teams and date come from the app. */
 const STORY_MAX=30,SF='"IBM Plex Sans Hebrew",Arial,sans-serif';
 const storyDefault=w=>w?'ניצחון 🏀':'משחק של אלופים',LINE_MAX=60;
-const STORY2=()=>!!store.get('tipoff.beta2',0); // story v2 (who shares, player voice, next game, table): only with ?beta=story for now
+const STORY2=()=>true; // story v2 (who shares, player voice, next game, table): on for everyone since 13.12
 const stKid=()=>STORY2()&&S.story&&S.story.who==='kid';
 const nickOnly=n=>STORY2()?String(n||'').trim().split(/\s+/)[0]:n; // on a story card: a nickname, never a full name
 const storyHead=d=>stKid()?(d.next?'המשחק הבא שלנו':d.table?'המקום שלנו בטבלה':d.season?'העונה שלי':d.pl?'המשחק שלי 🔥':d.w?'ניצחנו 🏀':'ממשיכים ביחד')
