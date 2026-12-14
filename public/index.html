@@ -312,7 +312,7 @@ tr.me td{font-weight:700;background:var(--fill)}
 .howto{margin:0;padding:0 22px 0 0;display:flex;flex-direction:column;gap:8px}
 
 /* tab bar */
-.pa{position:fixed;left:12px;right:12px;bottom:calc(72px + env(safe-area-inset-bottom,0px));z-index:21;max-width:480px;margin:0 auto;background:var(--card,#fff);border:1px solid var(--line-2);border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.2);padding:14px 16px;display:flex;flex-direction:column;gap:6px}.pa b{font-size:16px}.pa .sub{margin:0;font-size:14px}.pa-b{display:flex;align-items:center;gap:12px;margin-top:4px}.pa-b .btn{flex:1;min-height:46px}
+.pa{position:fixed;left:12px;right:12px;bottom:calc(72px + env(safe-area-inset-bottom,0px));z-index:21;max-width:480px;margin:0 auto;background:var(--card,#fff);border:1px solid var(--line-2);border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.2);padding:14px 16px;display:flex;flex-direction:column;gap:6px}.pa b{font-size:16px}.pa .sub{margin:0;font-size:14px}.pa-b{display:flex;align-items:center;gap:12px;margin-top:4px}.pa-b .btn{flex:1;min-height:46px;display:flex;align-items:center;justify-content:center;text-decoration:none}.pk-cal{display:flex;flex-direction:column;gap:8px;border:2px solid var(--navy,#1C3358);border-radius:16px;padding:14px;margin-top:4px}.pk-cal b{font-size:16px}.pk-cal .sub{margin:0;font-size:14px}.sharecard .pk-cal .btn{background:var(--navy,#1C3358);color:#fff;border:0;display:flex;align-items:center;justify-content:center;min-height:52px;font-size:17px;font-weight:700;text-decoration:none;margin:0}.pk-cal .linkbtn{align-self:center;font-size:13px;font-weight:600}
 .leave{display:flex;align-items:center;gap:10px;background:color-mix(in srgb,var(--accent) 10%,var(--card,#fff));border-radius:14px;padding:10px 12px;margin:6px 0;text-align:start;width:100%;box-sizing:border-box;border:0;font:inherit;color:inherit}.leave>svg{width:22px;height:22px;flex:none;color:var(--accent)}.leave>span{flex:1;display:flex;flex-direction:column}.leave b{font-size:16px}.leave .sub{margin:0;font-size:13px}.leave .linkbtn{flex:none;min-height:40px}.leave.ask{cursor:pointer}
 .hero .ride{display:flex;justify-content:center;margin:10px 0 0}.ride{display:inline-flex;align-items:center;gap:6px;margin-top:8px;margin-inline-start:14px;font-size:14px;font-weight:700;color:var(--accent);text-decoration:none}.ride svg{width:17px;height:17px}
 .city-g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}.city-c{min-height:46px;border-radius:12px;border:1px solid var(--line-2);background:var(--card,#fff);color:var(--ink);font:inherit;font-size:14px;font-weight:600;padding:4px 6px}.city-c.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}.city-l{display:block;font-size:13px;font-weight:600;color:var(--muted);margin-top:6px}.city-q{width:100%;box-sizing:border-box;min-height:48px;border:1px solid var(--line-2);border-radius:12px;padding:0 14px;font:inherit;margin-top:4px;background:var(--card,#fff);color:var(--ink)}
@@ -1075,8 +1075,8 @@ function storyDraw(cv,dark){const d=storyData(),c=cv.getContext('2d'),W=1080,X=9
     c.fillStyle='rgba(255,255,255,.14)';c.beginPath();c.roundRect(96,by,MW,bh,36);c.fill();c.fillStyle='#fff';
     q.lines.forEach((l,k)=>{c.font=`600 ${q.sz}px ${SF}`;c.fillText(l,X-40,by+35+lh*(k+1)-lh*.28)})}
   c.font=`400 40px ${SF}`;c.fillText('כל המשחקים והתוצאות',X,1805);
-  c.font=`700 40px ${SF}`;c.direction='ltr';c.textAlign='left';const uw=c.measureText('tipoff.co.il').width;
-  c.fillStyle='rgba(255,255,255,.16)';c.beginPath();c.roundRect(96,1748,uw+68,84,24);c.fill();c.fillStyle='#fff';c.fillText('tipoff.co.il',130,1805)}
+  c.font=`700 40px ${SF}`;c.direction='ltr';c.textAlign='left';const uw=c.measureText(location.host).width;
+  c.fillStyle='rgba(255,255,255,.16)';c.beginPath();c.roundRect(96,1748,uw+68,84,24);c.fill();c.fillStyle='#fff';c.fillText(location.host,130,1805)}
 function storyKinds(){const t=S.story.kind==='season'?TEAMS[KEY[tkOf(S.story.key)]]:TEAMS[S.story.ti];if(!t)return [];const out=[];
   const sk=S.story.seasonKey||kidsOf(t.key).find(pk=>plStats(pk).n),lg=t.games.filter(g=>isPast(g)&&scoreOf(g)).sort((a,b)=>b.date-a.date)[0];
   if(S.story.resG!=null||lg)out.push(['game','התוצאה']);
@@ -1453,12 +1453,16 @@ function shareCard(){
   return `<div class="sharecard pk"><button class="x" data-closeshare="1" aria-label="סגירה">✕</button>
     <span class="pk-ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>הקבוצה נוספה</span>
     <b class="pk-t">${esc(t.name)}</b>${nx?`<span class="sub">המשחק הבא: יום ${DAYS[nx.date.getDay()]} ${dm(nx.date)}, ${hm(nx.date)}${op?' נגד '+esc(op.name):''}</span>`:''}
-    <div class="pk-box"><b>גם שאר ההורים בקבוצה ירצו את זה</b><span class="sub">שלחו להם קישור. הם נכנסים, והקבוצה כבר נבחרה אצלם. בלי הרשמה.</span>
+    ${pkIos()}<div class="pk-box"><b>גם שאר ההורים בקבוצה ירצו את זה</b><span class="sub">שלחו להם קישור. הם נכנסים, והקבוצה כבר נבחרה אצלם. בלי הרשמה.</span>
     <a class="pk-wa" href="${waTeam(t,'pick')}" target="_blank" rel="noopener" data-ev="share_pick">${ic.share}שליחה לקבוצת ההורים בוואטסאפ</a>
     <button class="linkbtn pk-copy" data-copypick="${esc(t.key)}">העתקת קישור</button></div>
     ${pkUpd()}</div>`}
 /* calendar / notifications right in the card; choosing one here skips the later "how to get updates?" sheet */
-function pkUpd(){const cal=!connected(),push=S.push!=='on'&&(PUSH_OK||(IOS&&!STANDALONE));if(!cal&&!push)return '';
+/* iPhone in Safari: calendar is the main way to get updates (one tap); notifications need the home screen first */
+const IOS_CAL=()=>IOS&&!STANDALONE;
+function pkIos(){if(!IOS_CAL()||connected())return '';
+  return `<div class="pk-cal"><b>לדעת מיד כשמשחק זז</b><span class="sub">כל המשחקים נכנסים ליומן של הטלפון, ומתעדכנים לבד כשמשהו משתנה.</span>${calLink('הוספה ליומן','added_cal','data-pkdone="1"')}<button class="linkbtn" data-pkpush="ios">מעדיפים התראות? (צריך להוסיף למסך הבית)</button></div>`}
+function pkUpd(){if(IOS_CAL())return '';const cal=!connected(),push=S.push!=='on'&&(PUSH_OK||(IOS&&!STANDALONE));if(!cal&&!push)return '';
   return `<div class="pk-upd"><span class="sub">ואם רוצים לדעת מיד כשמשחק זז:</span><div class="pk-ub">${cal?calLink('ליומן','added_cal','data-pkdone="1"'):''}${push?`<button class="btn" data-pkpush="${IOS&&!STANDALONE?'ios':'on'}">התראות</button>`:''}</div></div>`}
 const APP_TEXT='🏀 טיפ-אוף: לוח משחקי הכדורסל של הילדים במקום אחד. המשחק הבא, ניווט לאולם, ויומן והתראות כשמשחק זז. חינם ובלי הרשמה.';
 const CAN_SHARE=typeof navigator.share==='function';
@@ -1818,9 +1822,12 @@ const IN_SOCIAL=/FBAN|FBAV|FB_IAB|FB4A|Instagram/i.test(navigator.userAgent||"")
 /* small notifications window on entering: parents with a team and no notifications; at most once a day, and never again after 3 "not now" */
 function paCard(){
   if(S.team||S.view!=='my'||IN_SOCIAL||S.paGone||S.paSkip||!(touched&&S.follows.length)||!['off','install'].includes(S.push))return '';
+  if(S.push==='install'&&!S.paOn&&connected())return '';
   if(!S.paOn){if(overlayOpen())return '';const pa=store.get('tipoff.pa',{d:'',n:0}),td=new Date().toDateString();if(pa.n>=3||pa.d===td)return '';
     S.paOn=1;store.set('tipoff.pa',{...pa,d:td});setTimeout(()=>track('pa_seen_'+(S.push==='install'?'ios':'on')))}
   const ios=S.push==='install';
+  if(ios)return `<aside class="pa" role="dialog" aria-labelledby="pah"><b id="pah">לדעת מיד כשמשחק זז?</b><span class="sub">כל המשחקים נכנסים ליומן של הטלפון ומתעדכנים לבד. לחיצה אחת.</span>
+    <div class="pa-b">${calLink('הוספה ליומן','pa_cal','data-pkdone="1" data-pagone="1"')}<button class="linkbtn" data-pa="x">לא עכשיו</button></div></aside>`;
   return `<aside class="pa" role="dialog" aria-labelledby="pah"><b id="pah">לדעת מיד כשמשחק זז?</b><span class="sub">${ios?'באייפון מפעילים התראות אחרי שמוסיפים את טיפ-אוף למסך הבית. זה לוקח חצי דקה.':'התראה כשמשחק זז או מחליף אולם, ותזכורת ערב לפני.'}</span>
     <div class="pa-b"><button class="btn" data-pa="${ios?'ios':'on'}">${ios?'איך מוסיפים':'הפעלה'}</button><button class="linkbtn" data-pa="x">לא עכשיו</button></div></aside>`}
 /* one-time card: practices can come from a picture now (gone after "try" or ✕, and for anyone who already used it) */
@@ -2212,7 +2219,7 @@ function render(){
 }
 document.addEventListener('click',e=>{
   {const ng=e.target.closest('[data-ngdone]');if(ng){const id=ng.dataset.ngdone;NG.no[id]=true;saveNg();S.ngCur=null;S.ngHide=true;track('ng_'+id+'_go')}}
-  {const ca=e.target.closest('a[data-ev="cal_sub"],a[data-ev="upd_cal"],a[data-ev="ng_upd_cal"],a[data-ev="added_cal"],a[data-ev="moved_cal"],a[data-ev="hero_cal"]');if(ca){store.set('tipoff.calTry',Date.now());setTimeout(render,400)}}
+  {const ca=e.target.closest('a[data-ev="cal_sub"],a[data-ev="upd_cal"],a[data-ev="ng_upd_cal"],a[data-ev="added_cal"],a[data-ev="moved_cal"],a[data-ev="hero_cal"],a[data-ev="pa_cal"]');if(ca){store.set('tipoff.calTry',Date.now());if(ca.dataset.pagone)S.paGone=1;setTimeout(render,400)}}
   {const mv=e.target.closest('[data-movedgo]');if(mv){S.movedHide=true;track('moved_ask_'+mv.dataset.movedgo)}}
   const a=e.target.closest('a[data-ev]');if(a){track(a.dataset.ev);if(a.dataset.pkdone){S.onb.nudged=true;saveOnb()}if(a.dataset.ngdone)setTimeout(render,300);if(a.dataset.upddone){S.pushAsk=false;setTimeout(()=>{render();toast('המשחקים בדרך ליומן שלכם')},400)}if(a.dataset.growdone){if(a.dataset.growdone==='prac')S.pshare=null;else S.chgSess=null;setTimeout(render,300)}return}
   if(e.target.closest('.scrim')&&S.ksPop){S.ksPop=false;store.set('tipoff.kspop',true);track('ks_new_no');render();return}
