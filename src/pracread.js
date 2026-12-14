@@ -48,7 +48,17 @@ export function gridToItems(g, today) {
   if (!month) month = tm;
   if (!year) year = month < tm - 2 ? ty + 1 : ty;
   // which column is which weekday: from the header when it is there, else Hebrew order (rightmost = Sunday)
-  const colDow = hdr.map(h => HEB_DOW.findIndex(d => h.includes(d))), items = [];
+  const colDow = hdr.map(h => HEB_DOW.findIndex(d => h.includes(d)));
+  // the year is a guess when the title has none (or is wrong): keep the one where the day numbers fall on the right weekdays
+  let best = null;
+  for (const yy of [year, year - 1, year + 1]) {
+    const items = build(yy), withDow = items.filter(x => Number.isInteger(x.dow)), ok = withDow.filter(x => dowOf(x.date) === x.dow).length;
+    if (!best || ok > best.ok) best = { items, ok };
+    if (ok === withDow.length) break;
+  }
+  return { title, items: best.items };
+  function build(year) {
+  const items = [];
   let m = month, y = year, last = 0, started = false;
   for (const w of Array.isArray(g?.weeks) ? g.weeks.slice(0, 8) : []) {
     const nums = Array.isArray(w.nums) ? w.nums : [], cells = Array.isArray(w.cells) ? w.cells : [], col = Array.isArray(w.colored) ? w.colored : [];
@@ -67,7 +77,8 @@ export function gridToItems(g, today) {
       else { const one = text.match(/\d{1,2}[:.]\d{2}/); items.push({ date, dow, type: 'practice', start: one ? hmFix(one[0]) : '', end: '', marked: col[i] === true }); }
     }
   }
-  return { title, items };
+  return items;
+  }
 }
 
 function extractJSON(s) {
@@ -97,6 +108,9 @@ export function normalize(raw, today, anyDate) {
     const k = date + start; if (seen.has(k)) continue; seen.add(k);
     out.practices.push({ date, start, end: end > start ? end : '', flags: [...new Set(flags)] });
   }
+  // a color only means something when it singles out a few practices; when (almost) all are colored, it's just the table's style
+  const mk = out.practices.filter(p => p.flags.includes('marked')).length;
+  if (mk && mk >= out.practices.length * 0.6) out.practices.forEach(p => { p.flags = p.flags.filter(f => f !== 'marked') });
   out.practices.sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start));
   out.games.sort((a, b) => a.date.localeCompare(b.date)); out.off.sort((a, b) => a.date.localeCompare(b.date));
   return out;
