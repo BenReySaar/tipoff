@@ -491,7 +491,7 @@ export async function cleanup(env, now = Date.now()) {
   await env.DB.batch([
     env.DB.prepare('DELETE FROM activity WHERE day < ?').bind(day(730)),            // usage log: 24 months
     env.DB.prepare('DELETE FROM feedback WHERE ts < ?').bind(now - 365 * 864e5),     // messages: 12 months
-    env.DB.prepare('DELETE FROM pushlog WHERE day < ?').bind(day(90)),               // sent-notification counts: 90 days
+    // pushlog (sent-notification counts per day and kind) is tiny: kept from launch, for the stats page
     env.DB.prepare('DELETE FROM changes WHERE ts < ?').bind(now - 365 * 864e5),
     env.DB.prepare('DELETE FROM pending WHERE ts < ?').bind(now - 2 * 864e5),
     env.DB.prepare('DELETE FROM follows WHERE device IN (SELECT id FROM devices WHERE last_seen < ?)').bind(yearAgo), // a phone unused for a year

@@ -44,110 +44,6 @@ const weekOf = s => addD(s, -new Date(Date.parse(s + 'T12:00:00Z')).getUTCDay())
 const dmy = s => `${+s.slice(8)}.${+s.slice(5, 7)}`;
 const share = (a, b) => b ? Math.round(a / b * 100) : null;
 
-/** The "what to improve" numbers, all from data already stored. Exported for tests. */
-export function insights({ today, newRows, openRows, evRows, follows, devices, practiced, pack, pushNow }) {
-  const opens = new Map();
-  for (const r of openRows) { if (!opens.has(r.device)) opens.set(r.device, new Set()); opens.get(r.device).add(r.day); }
-  const first = new Map();
-  for (const r of newRows) if (!first.has(r.device) || r.day < first.get(r.device)) first.set(r.device, r.day);
-  const ev = new Map(); // type -> Map(device -> Set(days))
-  for (const r of evRows) { if (!ev.has(r.type)) ev.set(r.type, new Map()); const m = ev.get(r.type); if (!m.has(r.device)) m.set(r.device, new Set()); m.get(r.device).add(r.day); }
-  const evDevs = t => ev.get(t) || new Map();
-
-  // 1) came back within 7 days of the first visit, by week of the first visit
-  const weeks = new Map();
-  for (const [dev, f] of first) {
-    const w = weekOf(f); if (!weeks.has(w)) weeks.set(w, { n: 0, measured: 0, back: 0 });
-    const x = weeks.get(w); x.n++;
-    if (addD(f, 7) > today) continue; // too early to tell
-    x.measured++;
-    const end = addD(f, 7);
-    if ([...(opens.get(dev) || [])].some(d => d > f && d <= end)) x.back++;
-  }
-  const cohorts = [...weeks].sort((a, b) => (a[0] < b[0] ? 1 : -1)).slice(0, 6).map(([w, x]) => ({ w, ...x }));
-  const meas = cohorts.reduce((a, c) => a + c.measured, 0), back = cohorts.reduce((a, c) => a + c.back, 0);
-
-  // 2) funnel for devices that arrived in the last 30 days
-  const d30 = addD(today, -29), since = Date.parse(d30 + 'T00:00:00+02:00');
-  const withTeam = new Set(follows.map(f => f.device));
-  const base = devices.filter(d => d.created >= since);
-  const funnel = [
-    ['נכנסו לאפליקציה', base.length],
-    ['בחרו קבוצה', base.filter(d => withTeam.has(d.id)).length],
-    ['הפעילו התראות', base.filter(d => d.p).length],
-    ['פתחו מהמסך הבית', base.filter(d => d.s).length],
-    ['הוסיפו אימון', base.filter(d => practiced.has(d.id)).length],
-  ];
-  // team picking, step by step (counted from 21.11.2026 evening, when new parents started landing straight on 'find a team')
-  const pickSince = Date.parse('2026-11-21T19:20:00+02:00'), pb = devices.filter(d => d.created >= pickSince), has = t => pb.filter(d => evDevs(t).has(d.id)).length;
-  const pick = [
-    ['נכנסו לאפליקציה', pb.length],
-    ['דילגו ("רק להסתכל קודם")', has('onboard_skip')],
-    ['הגיעו למסך מציאת קבוצה', has('find_view')],
-    ['חיפשו בשם', has('find_search')],
-    ['בחרו גיל', has('find_age')],
-    ['בחרו ליגה', has('find_league')],
-    ['בחרו קבוצה', pb.filter(d => withTeam.has(d.id)).length],
-  ];
-
-  // 3) game days: did the family open the app on a day their team played (last 14 days, up to today)
-  const d14 = addD(today, -13), created = new Map(devices.map(d => [d.id, d.created]));
-  const playDays = new Map(); // team key -> Set(days)
-  if (pack) {
-    const keyOf = ti => pack.lg[pack.tm[ti][1]][1] + '|' + pack.tm[ti][0];
-    for (const g of pack.g) {
-      const day = '20' + g[1].slice(0, 2) + '-' + g[1].slice(2, 4) + '-' + g[1].slice(4, 6);
-      if (day < d14 || day > today) continue;
-      for (const ti of [g[3], g[4]]) { const k = keyOf(ti); if (!playDays.has(k)) playDays.set(k, new Set()); playDays.get(k).add(day); }
-    }
-  }
-  const pairs = new Set();
-  for (const f of follows) for (const day of playDays.get(f.team) || []) {
-    const c = created.get(f.device); if (c && Date.parse(day + 'T23:59:59+02:00') < c) continue; // device did not exist yet
-    pairs.add(f.device + '|' + day);
-  }
-  let gOpen = 0, gGo = 0;
-  const navD = evDevs('nav'), calD = evDevs('calendar'), gmD = evDevs('gmaps');
-  for (const pr of pairs) {
-    const [dev, day] = pr.split('|');
-    if (opens.get(dev)?.has(day)) gOpen++;
-    if (navD.get(dev)?.has(day) || calD.get(dev)?.has(day) || gmD.get(dev)?.has(day)) gGo++;
-  }
-
-  // 4) turned notifications off (30 days)
-  const off = evDevs('push_off').size;
-
-  // 5) where new devices came from: a parent's team link on their first day
-  const new30 = [...first].filter(([, f]) => f >= d30);
-  const inv = evDevs('invite_open');
-  const viaLink = new30.filter(([dev, f]) => inv.get(dev)?.has(f)).length;
-  const joined = evDevs('invite_follow').size;
-
-  // new features
-  const adultSlugs = new Set((pack?.lg || []).filter(l => (pack.ages.find(a => a[0] === l[2]) || [])[3]).map(l => l[1]));
-  const adultDevs = new Set(follows.filter(f => adultSlugs.has(f.team.split('|')[0])).map(f => f.device)).size;
-
-  // the four numbers of the week (top card): pick a team, come back, connected to updates, came from a parent's link
-  const d7 = addD(today, -6), d14b = addD(today, -13), t7 = Date.parse(d7 + 'T00:00:00+02:00'), t14 = Date.parse(d14b + 'T00:00:00+02:00');
-  const new7 = devices.filter(d => d.created >= t7), newPrev = devices.filter(d => d.created >= t14 && d.created < t7);
-  const calRecent = new Set([...evDevs('cal_fetch')].filter(([, days]) => [...days].some(x => x >= d14b)).map(([dev]) => dev));
-  const teamDevs = devices.filter(d => withTeam.has(d.id));
-  const firstDay = new Map([...first]);
-  const linkShare = (from, to) => { const xs = [...firstDay].filter(([, f]) => f >= from && f <= to); return xs.length ? share(xs.filter(([dev, f]) => inv.get(dev)?.has(f)).length, xs.length) : null; };
-  const measured = cohorts.filter(c => c.measured > 0);
-  const kpi = {
-    pick: share(new7.filter(d => withTeam.has(d.id)).length, new7.length), pickPrev: share(newPrev.filter(d => withTeam.has(d.id)).length, newPrev.length), pickN: new7.length,
-    back: measured[0] ? share(measured[0].back, measured[0].measured) : null, backPrev: measured[1] ? share(measured[1].back, measured[1].measured) : null, backWeek: measured[0]?.w,
-    conn: share(teamDevs.filter(d => d.p || calRecent.has(d.id)).length, teamDevs.length),
-    link: linkShare(d7, today), linkPrev: linkShare(d14b, addD(d7, -1)),
-  };
-  return { kpi, cohorts, retention: share(back, meas), retMeasured: meas, funnel, pick,
-    game: { days: pairs.size, open: share(gOpen, pairs.size), go: share(gGo, pairs.size) },
-    push: { off, pct: share(off, pushNow + off) },
-    source: { n: new30.length, link: viaLink, pct: share(viaLink, new30.length), joined },
-    features: { adultDevs, clash: evDevs('clash_seen').size } };
-}
-
 const KS_AGES = new Set(['ks-a', 'ks-b', 'gks-a', 'gks-b']);
 /** קט-סל: are parents reporting? Played games without an official score, how many got a report, how many confirmed, disputes,
  *  how long until the first report, and the same per league. */
@@ -212,71 +108,100 @@ function ksList(rows) {
 }
 const dur = m => m == null ? '—' : m < 120 ? `${m} דק׳` : m < 48 * 60 ? `${Math.round(m / 60)} שעות` : `${Math.round(m / 1440)} ימים`;
 
-/* the four numbers of the week, with the change from last week and what to do when one is low */
-function kpiCard(k, prev) {
-  const conn0 = prev ? prev.conn : null;
-  const items = [
-    ['בוחרים קבוצה', k.pick, k.pickPrev, 50, `מהמכשירים החדשים ב־7 ימים (${fmt(k.pickN)})`, 'מסך הבחירה, וקישור ישיר לקבוצה מהמועדונים'],
-    ['חוזרים אחרי שבוע', k.back, k.backPrev, 30, k.backWeek ? `מי שהצטרף בשבוע ${k.backWeek.slice(8, 10)}.${k.backWeek.slice(5, 7)}` : 'עוד מוקדם', 'יותר הורים מחוברים ליומן או להתראות'],
-    ['מחוברים לעדכונים', k.conn, conn0, 30, 'מבין מי שבחר קבוצה: התראות או יומן', 'נוסח ותזמון ההצעה לחבר יומן'],
-    ['הגיעו מקישור של הורה', k.link, k.linkPrev, 20, 'מהמכשירים החדשים ב־7 ימים', 'להבליט את "שלחו לקבוצת ההורים"'],
-  ];
-  const cell = ([label, v, p, goal, sub, fix]) => {
-    const d = v != null && p != null ? v - p : null;
-    const arrow = d == null || d === 0 ? '' : `<span class="kd ${d > 0 ? 'up' : 'down'}">${d > 0 ? '▲' : '▼'} ${Math.abs(d)}</span>`;
-    const ok = v != null && v >= goal;
-    return `<div class="kpi${ok ? ' ok' : ''}"><div class="kl">${label}</div><div class="kv">${v == null ? '—' : v + '%'} ${arrow}</div>
-<div class="ks">${sub}${p != null ? ` · לפני שבוע ${p}%` : ''}</div><div class="kg">יעד ${goal}%${!ok && v != null ? ` · אם נמוך: ${fix}` : ''}</div></div>`;
-  };
-  return `<h2 style="margin:6px 0 -6px">4 המספרים של השבוע</h2><div class="kpis">${items.map(cell).join('')}</div>`;
-}
+/* features: label, event types (a device counts if it did any of them) */
+const FEATURES = [
+  ['ניווט לאולם (Waze / מפות)', ['nav', 'gmaps', 'hero_waze', 'hero_gmaps', 'today_waze', 'today_gmaps']],
+  ['שליחה לקבוצת ההורים (כל סוגי השיתוף)', ['share_team', 'share_team_native', 'ng_inv_wa', 'grow_chg_wa', 'share_game', 'hero_share', 'grow_prac_wa', 'team_share', 'round_share', 'share_pick', 'share_pick_copy', 'share_app', 'share_app_wa', 'share_app_native', 'share_app_copy']],
+  ['אימונים', ['practice_add', 'practice', 'tp_add']],
+  ['אימונים מתמונה', ['pimg_add']],
+  ['מתי לצאת', ['leave_set']],
+  ['הסעה: לשאול בקבוצה', ['ride_ask']],
+  ['שיתפו סטורי', ['story_orange', 'story_dark', 'story_season']],
+  ['דיווח תוצאות (קט-סל)', ['report', 'report_ok']],
+  ['השחקן שלי', ['pl_setup']],
+  ['עדכון LIVE מהאולם', ['live_send', 'live_final']],
+  ['הלו״ז של היריבה', ['opp_open']],
+  ['קפה ליד האולם', ['hero_cafe', 'today_cafe']],
+];
+/* where new phones came from: the first-visit source, grouped */
+const SRC_GROUP = s => s.startsWith('sh_') ? (s === 'sh_inapp' ? 'אינסטגרם / פייסבוק' : 'קישור מהורה') : ({ ig: 'אינסטגרם / פייסבוק', fb: 'אינסטגרם / פייסבוק', google: 'גוגל', web: 'אתר אחר', none: 'בלי מקור ידוע (קישור שהועתק, הקלדה)' }[s] || 'אחר');
+const PUSH_KIND = { change: 'שינוי במשחק', result: 'תוצאה', eve: 'תזכורת ערב', practice: 'תזכורת אימון', report: 'תוצאה מדיווח הורה', live: 'LIVE מהאולם', ks_ask: 'תזכורת לדווח (קט-סל)', ks_new: 'הודעה: דיווח תוצאות בקט-סל', pimg_new: 'הודעה: אימונים מתמונה', test: 'בדיקה' };
 
 export async function statsPage(env, pack) {
   const DB = env.DB;
-  const today = ilDay(), d7 = daysAgo(6), d30 = daysAgo(29);
+  const today = ilDay(), d7 = daysAgo(6);
   const one = (sql, ...b) => DB.prepare(sql).bind(...b).first();
   const all = (sql, ...b) => DB.prepare(sql).bind(...b).all().then(r => r.results);
   const now = Date.now();
 
-  const [dau, wau, mau, tot, withTeam, returning, series, newSeries, actions, topTeams, pushes, changes, allFollows, fb, fbCount] = await Promise.all([
+  const [dau, wau, tot, withTeam, actions, actions7, topTeams, pushes, changes, allFollows, fb, ever, firstDay, devRows, teamEverRows, openRows, calEverRows, calRecentRows, offRow] = await Promise.all([
     one("SELECT COUNT(DISTINCT device) c FROM activity WHERE day=? AND type='open'", today),
     one("SELECT COUNT(DISTINCT device) c FROM activity WHERE day>=? AND type='open'", d7),
-    one("SELECT COUNT(DISTINCT device) c FROM activity WHERE day>=? AND type='open'", d30),
-    one("SELECT COUNT(*) c, SUM(standalone) home, SUM(push IS NOT NULL) push, SUM(platform='ios') ios, SUM(platform='android') android FROM devices"),
+    one("SELECT COUNT(*) c, SUM(push IS NOT NULL) push FROM devices"),
     one("SELECT COUNT(DISTINCT device) c FROM follows WHERE kind='full'"),
-    one('SELECT COUNT(*) c FROM devices WHERE created < ? AND last_seen > ?', now - 7 * 864e5, now - 7 * 864e5),
-    all("SELECT day, COUNT(DISTINCT device) c FROM activity WHERE day>=? AND type='open' GROUP BY day ORDER BY day", d30),
-    all("SELECT day, COUNT(*) c FROM activity WHERE day>=? AND type='new' GROUP BY day ORDER BY day", d30),
-    all('SELECT type, COUNT(DISTINCT device) devices, SUM(n) times FROM activity WHERE day>=? GROUP BY type ORDER BY devices DESC', d30),
+    all('SELECT type, COUNT(DISTINCT device) devices, SUM(n) times FROM activity GROUP BY type ORDER BY devices DESC'),
+    all('SELECT type, COUNT(DISTINCT device) devices, SUM(n) times FROM activity WHERE day>=? GROUP BY type', d7),
     all("SELECT team, SUM(kind='full') c, SUM(kind='res') r FROM follows GROUP BY team ORDER BY c DESC, r DESC, team"),
-    all('SELECT kind, SUM(sent) sent, SUM(failed) failed FROM pushlog WHERE day>=? GROUP BY kind', d30),
+    all('SELECT kind, SUM(sent) sent, SUM(failed) failed, MIN(day) since FROM pushlog GROUP BY kind ORDER BY sent DESC'),
     all('SELECT kind, COUNT(*) c FROM changes WHERE ts>? GROUP BY kind', now - 7 * 864e5),
     all("SELECT team, kind FROM follows"),
     all('SELECT rowid id, ts, topic, source, text, contact, teams, platform, diag, done FROM feedback ORDER BY ts DESC LIMIT 60'),
-    one('SELECT COUNT(*) c FROM feedback WHERE ts>?', now - 30 * 864e5),
-  ]);
-  /* since launch: every device that ever opened, and every one that ever chose a team (still following, or changed its teams at some point) */
-  const [ever, everTeam, firstDay] = await Promise.all([
     one('SELECT COUNT(*) c FROM devices'),
-    one("SELECT COUNT(*) c FROM (SELECT device FROM follows UNION SELECT device FROM activity WHERE type='follow')"),
     one('SELECT MIN(day) d FROM activity'),
+    all('SELECT id, created, push IS NOT NULL p FROM devices'),
+    all("SELECT device FROM follows UNION SELECT device FROM activity WHERE type='follow'"),
+    all("SELECT DISTINCT day, device FROM activity WHERE type='open'"),
+    all("SELECT DISTINCT device FROM activity WHERE type='cal_fetch'"),
+    all("SELECT DISTINCT device FROM activity WHERE type='cal_fetch' AND day>=?", daysAgo(13)),
+    one("SELECT COUNT(DISTINCT device) c FROM activity WHERE type='push_off'"),
   ]);
-  const [newRows, openRows, evRows, followRows, devRows, pracRows] = await Promise.all([
-    all("SELECT day, device FROM activity WHERE type='new' AND day>=?", daysAgo(55)),
-    all("SELECT day, device FROM activity WHERE type='open' AND day>=?", daysAgo(55)),
-    all("SELECT day, device, type FROM activity WHERE day>=? AND type IN ('cal_fetch','invite_open','invite_follow','push_off','nav','calendar','gmaps','clash_seen','welcome_go','onboard_skip','find_view','find_search','find_age','find_league')", d30),
-    all("SELECT device, team FROM follows WHERE kind='full'"),
-    all('SELECT id, created, push IS NOT NULL p, standalone s FROM devices'),
-    all('SELECT device FROM practices'),
-  ]);
-  const I = insights({ today, newRows, openRows, evRows, follows: followRows, devices: devRows, practiced: new Set(pracRows.map(r => r.device)), pack, pushNow: tot?.push || 0 });
-  // keep one snapshot a day, to compare "connected to updates" with a week ago
-  const kpiPrev = JSON.parse(await env.KV.get('kpi:' + addD(today, -7)) || 'null');
-  if (!(await env.KV.get('kpi:' + today))) await env.KV.put('kpi:' + today, JSON.stringify(I.kpi), { expirationTtl: 60 * 864e2 });
+  const A = (t, list = actions) => list.find(x => x.type === t) || {};
+  const teamEver = new Set(teamEverRows.map(r => r.device)), calEver = new Set(calEverRows.map(r => r.device)), calNow = new Set(calRecentRows.map(r => r.device));
+  const opens = new Map(); for (const r of openRows) { if (!opens.has(r.device)) opens.set(r.device, new Set()); opens.get(r.device).add(r.day); }
+
+  // 2) week after week, from launch: new phones by the week they arrived
+  const weeks = new Map();
+  for (const d of devRows) {
+    const f = ilDay(new Date(d.created)), w = weekOf(f);
+    if (!weeks.has(w)) weeks.set(w, { n: 0, team: 0, meas: 0, back: 0, conn: 0 });
+    const x = weeks.get(w); x.n++;
+    if (teamEver.has(d.id)) { x.team++; if (d.p || calEver.has(d.id)) x.conn++; }
+    if (addD(f, 7) <= today) { x.meas++; const end = addD(f, 7); if ([...(opens.get(d.id) || [])].some(o => o > f && o <= end)) x.back++; }
+  }
+  const weekRows = [...weeks].sort((a, b) => (a[0] < b[0] ? 1 : -1)).map(([w, x]) => ({ w, ...x }));
+
+  // 3) where new phones came from (measured from 25.11)
+  const srcRows = await DB.prepare(`SELECT a.type src, COUNT(*) n,
+      SUM(EXISTS(SELECT 1 FROM follows f WHERE f.device=a.device) OR EXISTS(SELECT 1 FROM activity s WHERE s.device=a.device AND s.type='follow')) team,
+      SUM(EXISTS(SELECT 1 FROM devices d WHERE d.id=a.device AND d.push IS NOT NULL) OR EXISTS(SELECT 1 FROM activity c WHERE c.device=a.device AND c.type='cal_fetch')) conn,
+      SUM((SELECT COUNT(DISTINCT o.day) FROM activity o WHERE o.device=a.device AND o.type='open')>1) back,
+      SUM(EXISTS(SELECT 1 FROM activity s WHERE s.device=a.device AND s.type IN ('find_search','find_age','find_league','club_chip','pick_tap'))) started,
+      SUM(EXISTS(SELECT 1 FROM activity s WHERE s.device=a.device AND s.type='pick_tap')) tapped
+    FROM (SELECT DISTINCT device, type FROM activity WHERE type LIKE 'src!_%' ESCAPE '!') a GROUP BY a.type ORDER BY n DESC`).all().then(r => r.results).catch(() => []);
+  const adRows = await DB.prepare(`SELECT a.type src, COUNT(*) n,
+      SUM(EXISTS(SELECT 1 FROM follows f WHERE f.device=a.device) OR EXISTS(SELECT 1 FROM activity s WHERE s.device=a.device AND s.type='follow')) team,
+      SUM(EXISTS(SELECT 1 FROM devices d WHERE d.id=a.device AND d.push IS NOT NULL) OR EXISTS(SELECT 1 FROM activity c WHERE c.device=a.device AND c.type='cal_fetch')) conn,
+      SUM((SELECT COUNT(DISTINCT o.day) FROM activity o WHERE o.device=a.device AND o.type='open')>1) back,
+      SUM(EXISTS(SELECT 1 FROM activity s WHERE s.device=a.device AND s.type IN ('find_search','find_age','find_league','club_chip','pick_tap'))) started,
+      SUM(EXISTS(SELECT 1 FROM activity s WHERE s.device=a.device AND s.type='pick_tap')) tapped
+    FROM (SELECT DISTINCT device, type FROM activity WHERE type LIKE 'ad!_%' ESCAPE '!') a GROUP BY a.type ORDER BY n DESC`).all().then(r => r.results).catch(() => []);
+  const groups = new Map();
+  for (const r of srcRows) { const g = SRC_GROUP(r.src.slice(4)), x = groups.get(g) || { g, n: 0, team: 0, back: 0 }; x.n += r.n; x.team += r.team || 0; x.back += r.back || 0; groups.set(g, x); }
+  const srcGroups = [...groups.values()].sort((a, b) => b.n - a.n), srcTotal = srcGroups.reduce((s, x) => s + x.n, 0);
+  const ads = adRows.reduce((s, r) => ({ n: s.n + r.n, team: s.team + (r.team || 0), back: s.back + (r.back || 0) }), { n: 0, team: 0, back: 0 });
+  const SRC = { sh_team: 'קישור לקבוצה', sh_chg: 'עדכון על משחק שזז', sh_game: 'פרטי משחק', sh_story: 'כרטיס סטורי', sh_prac: 'לוח האימונים', sh_page: 'עמוד של קבוצה', sh_app: 'קישור לאפליקציה', sh_old: 'קישור של הורה (ישן, בלי סוג)', sh_inapp: 'עברו מאינסטגרם/פייסבוק לדפדפן', sh_round: 'סיכום מחזור', sh_pick: 'שליחה לקבוצת ההורים אחרי בחירה', sh_ride: 'שאלה על הסעה', ig: 'אינסטגרם', fb: 'פייסבוק', google: 'גוגל', web: 'אתר אחר', none: 'ישיר' };
+
+  // 4) connected to updates (of the phones that follow a team now)
+  const follDevs = new Set((await all("SELECT DISTINCT device FROM follows WHERE kind='full'")).map(r => r.device));
+  const pushSet = new Set(devRows.filter(d => d.p).map(d => d.id));
+  const cTeam = [...follDevs], cPush = cTeam.filter(d => pushSet.has(d)).length, cCal = cTeam.filter(d => calNow.has(d)).length, cAny = cTeam.filter(d => pushSet.has(d) || calNow.has(d)).length;
+
+  // 5) features: since launch and in the last 7 days
+  const feats = await Promise.all(FEATURES.map(([label, types]) => one(`SELECT COUNT(DISTINCT device) c, COUNT(DISTINCT CASE WHEN day>=? THEN device END) w, MIN(day) since FROM activity WHERE type IN (${types.map(() => '?').join(',')})`, d7, ...types).then(r => ({ label, ...r }))));
+
+  // folded details (unchanged sources)
   const sync = JSON.parse(await env.KV.get('sync:status') || 'null');
   const lastOk = JSON.parse(await env.KV.get('sync:last-ok') || 'null');
-
-  // by age group and by club, from the league slug in each team key
   const ageOfSlug = new Map((pack?.lg || []).map(l => [l[1], l[2]]));
   const ageName = new Map((pack?.ages || []).map(a => [a[0], a[1] + (a[2] === 'F' ? (a[3] ? ' (נשים)' : ' (בנות)') : '')]));
   const byAge = new Map(), names = new Map();
@@ -289,200 +214,117 @@ export async function statsPage(env, pack) {
   }
   const byClub = groupClubs(names);
   const leagueName = new Map((pack?.lg || []).map(l => [l[1], l[0]]));
-
-  // 30-day bars
-  const days = [...Array(30)].map((_, i) => daysAgo(29 - i));
-  const sMap = new Map(series.map(r => [r.day, r.c])), nMap = new Map(newSeries.map(r => [r.day, r.c]));
-  const max = Math.max(1, ...days.map(d => sMap.get(d) || 0));
-  const W = 600, H = 150, bw = W / 30;
-  const bars = days.map((d, i) => {
-    const v = sMap.get(d) || 0, nv = nMap.get(d) || 0, h = v / max * (H - 24), nh = nv / max * (H - 24);
-    return `<g><title>${d}: ${v} פעילים, ${nv} חדשים</title><rect x="${W - (i + 1) * bw + 2}" y="${H - 18 - h}" width="${bw - 4}" height="${h}" fill="var(--a)" rx="2"/>`
-      + `<rect x="${W - (i + 1) * bw + 2}" y="${H - 18 - nh}" width="${bw - 4}" height="${nh}" fill="var(--b)" rx="2"/>`
-      + ((29 - i) % 7 === 0 ? `<text x="${W - (i + 0.5) * bw}" y="${H - 4}" font-size="10" text-anchor="middle" fill="var(--m)">${+d.slice(8)}.${+d.slice(5, 7)}</text>` : '') + '</g>';
-  }).join('');
-
-  // where new phones came from (counted from 25.11): which parent share, or Instagram/Facebook/Google
-  const srcRows = await DB.prepare(`SELECT a.type src, COUNT(*) n,
-      SUM(EXISTS(SELECT 1 FROM follows f WHERE f.device=a.device)) team,
-      SUM(EXISTS(SELECT 1 FROM devices d WHERE d.id=a.device AND d.push IS NOT NULL) OR EXISTS(SELECT 1 FROM activity c WHERE c.device=a.device AND c.type='cal_fetch')) conn,
-      SUM((SELECT COUNT(DISTINCT o.day) FROM activity o WHERE o.device=a.device AND o.type='open')>1) back,
-      SUM(EXISTS(SELECT 1 FROM activity s WHERE s.device=a.device AND s.type IN ('find_search','find_age','find_league','club_chip','pick_tap'))) started,
-      SUM(EXISTS(SELECT 1 FROM activity s WHERE s.device=a.device AND s.type='pick_tap')) tapped
-    FROM (SELECT DISTINCT device, type FROM activity WHERE type LIKE 'src!_%' ESCAPE '!') a GROUP BY a.type ORDER BY n DESC`).all().then(r => r.results).catch(() => []);
-  // the same, per ad (utm_source + utm_content), from the first visit of a new phone
-  const adRows = await DB.prepare(`SELECT a.type src, COUNT(*) n,
-      SUM(EXISTS(SELECT 1 FROM follows f WHERE f.device=a.device)) team,
-      SUM(EXISTS(SELECT 1 FROM devices d WHERE d.id=a.device AND d.push IS NOT NULL) OR EXISTS(SELECT 1 FROM activity c WHERE c.device=a.device AND c.type='cal_fetch')) conn,
-      SUM((SELECT COUNT(DISTINCT o.day) FROM activity o WHERE o.device=a.device AND o.type='open')>1) back,
-      SUM(EXISTS(SELECT 1 FROM activity s WHERE s.device=a.device AND s.type IN ('find_search','find_age','find_league','club_chip','pick_tap'))) started,
-      SUM(EXISTS(SELECT 1 FROM activity s WHERE s.device=a.device AND s.type='pick_tap')) tapped
-    FROM (SELECT DISTINCT device, type FROM activity WHERE type LIKE 'ad!_%' ESCAPE '!') a GROUP BY a.type ORDER BY n DESC`).all().then(r => r.results).catch(() => []);
-  const SRC = { sh_team: 'קישור לקבוצה', sh_chg: 'עדכון על משחק שזז', sh_game: 'פרטי משחק', sh_story: 'כרטיס סטורי', sh_prac: 'לוח האימונים', sh_page: 'עמוד של קבוצה', sh_app: 'קישור לאפליקציה', sh_old: 'קישור של הורה (ישן, בלי סוג)', sh_inapp: 'עברו מאינסטגרם/פייסבוק לדפדפן', sh_round: 'סיכום מחזור', sh_pick: 'שליחה לקבוצת ההורים אחרי בחירה', sh_ride: 'שאלה על הסעה בקבוצת ההורים', ig: 'אינסטגרם', fb: 'פייסבוק', google: 'גוגל', web: 'אתר אחר', none: 'ללא מקור (כניסה ישירה או וואטסאפ)' };
-  const SHARED = { sh_team: ['share_team', 'share_team_native', 'ng_inv_wa'], sh_chg: ['grow_chg_wa'], sh_game: ['share_game', 'hero_share'], sh_story: ['story_orange', 'story_dark', 'story_season'], sh_prac: ['grow_prac_wa'], sh_page: ['team_share'], sh_round: ['round_share'], sh_pick: ['share_pick', 'share_pick_copy'], sh_ride: ['ride_ask'], sh_app: ['share_app', 'share_app_wa', 'share_app_fb', 'share_app_tg', 'share_app_native', 'share_app_copy'] };
-  // errors reported by parents' phones in the last 7 days, grouped (browser tag: ig / fb / web, ios / and / pc)
   const preads = JSON.parse(await env.KV.get('preads').catch(() => null) || '[]').reverse();
-  const prCard = (() => {
-    if (!preads.length) return '';
-    const ok = preads.filter(r => !r.err), done = ok.filter(r => r.added != null), pct = (a, b) => b ? Math.round(100 * a / b) + '%' : '–';
-    const when = ts => new Date(ts).toLocaleString('he-IL', { timeZone: 'Asia/Jerusalem', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' });
-    const rows = preads.slice(0, 20).map(r => `<tr><td>${when(r.ts)}</td><td>${r.kind === 'img' ? 'תמונה' : 'הודעה'}</td><td>${r.err ? '<span style="color:#B91C1C">לא נקרא</span>' : `${r.p} אימונים${r.g ? ' · ' + r.g + ' משחקים' : ''}${r.f ? ' · ' + r.f + ' לבדיקה' : ''}`}<div class="sub">${esc(r.title || '')} · ${esc(r.model || '')} · ${(r.ms / 1000).toFixed(1)} שנ׳</div></td><td>${r.added != null ? `נוספו ${r.added}${r.edited ? ' · תוקנו ' + r.edited : ''}${r.removed ? ' · הוסרו ' + r.removed : ''}` : '<span class="sub">לא הוסיפו</span>'}${r.report ? ' · <b>דיווחו שגיאה</b>' : ''}</td><td>${r.kept ? `<a href="/api/pimg?id=${r.id}&key=${encodeURIComponent(env.ADMIN_KEY || '')}" target="_blank" rel="noopener">תמונה</a>` : ''}</td></tr>`).join('');
-    return `<div class="card"><h2>לו״ז אימונים מתמונה</h2><p class="sub">${fmt(preads.length)} קריאות · נקראו ${pct(ok.length, preads.length)} · הוסיפו אחרי בדיקה ${pct(done.length, ok.length)} · תוקנה לפחות שורה אחת ב־${pct(done.filter(r => r.edited || r.removed).length, done.length)} מההוספות</p><div style="overflow-x:auto"><table>${rows}</table></div><p class="sub">תמונה נשמרת רק כשההורה הסכים או דיווח על שגיאה, ונמחקת אחרי 60 יום.</p></div>`;
-  })();
-  const storyCard = () => {
-    const A = t => (actions.find(x => x.type === t) || {}), tm = t => A(t).times || 0, dv = t => A(t).devices || 0;
-    const opens = tm('story_open') + tm('story_open_next'), shares = tm('story_orange') + tm('story_dark'), src = srcRows.find(r => r.src === 'src_sh_story');
-    if (!opens && !shares && !src) return '';
-    const by = [['story_by_kid', 'שחקנים'], ['story_by_parent', 'הורים']].filter(([t]) => tm(t)).map(([t, l]) => `${l}: ${fmt(tm(t))}`).join(' · ');
-    const kinds = [['story_share_game', 'תוצאה'], ['story_share_next', 'המשחק הבא'], ['story_share_table', 'הטבלה'], ['story_share_season', 'העונה']].filter(([t]) => tm(t)).map(([t, l]) => `${l} ${fmt(tm(t))}`).join(' · ');
-    return `<div class="card"><h2>סטורי (30 ימים)</h2><div class="tiles">${tile(opens, 'לחצו "לסטורי"', fmt(dv('story_open') + dv('story_open_next')) + ' מכשירים')}${tile(shares, 'שיתפו כרטיס')}${tile(src ? src.n : 0, 'נכנסו מקישור של סטורי', src ? `${fmt(src.team)} בחרו קבוצה` : 'מכשירים חדשים')}</div>
-      <p class="sub">${by ? 'מי שיתף: ' + by : 'מי שיתף (שחקן או הורה) יופיע אחרי שהגרסה החדשה תעלה'}${kinds ? '<br>איזה כרטיס: ' + kinds : ''}</p></div>`;
-  };
   const errs = JSON.parse(await env.KV.get('errs').catch(() => null) || '[]').filter(e => e.ts > Date.now() - 7 * 864e5);
   const errGroups = (() => { const m = new Map(); for (const e of errs) { const k = e.m + '|' + e.at; const g = m.get(k) || { m: e.m, at: e.at, n: 0, tags: {} }; g.n++; g.tags[e.tag] = (g.tags[e.tag] || 0) + 1; m.set(k, g); } return [...m.values()].sort((a, b) => b.n - a.n).slice(0, 12); })();
-  // referral codes from shared round summaries: who brought new phones (a code = the sharing phone, no name)
-  const refRows = await DB.prepare(`SELECT a.type ref, COUNT(*) n, SUM(EXISTS(SELECT 1 FROM follows f WHERE f.device=a.device)) team
-    FROM (SELECT DISTINCT device, type FROM activity WHERE type LIKE 'ref!_%' ESCAPE '!') a GROUP BY a.type ORDER BY n DESC LIMIT 15`).all().then(r => r.results).catch(() => []);
   const K = await ksStats(DB, pack).catch(() => null);
   const slow = await DB.prepare(`SELECT day, type, COUNT(DISTINCT device) d, SUM(n) n FROM activity WHERE type IN ('slow_open5','slow_open15','stale_open','stale_reload') AND day >= ? GROUP BY day, type ORDER BY day DESC`)
-    .bind(new Date(Date.now() - 14 * 864e5).toISOString().slice(0, 10)).all().then(r => r.results).catch(() => []);
-  const tile = (n, label, sub = '') => `<div class="t"><b>${fmt(n)}</b><span>${label}</span>${sub ? `<small>${sub}</small>` : ''}</div>`;
-  const opened = kind => (actions.find(x => x.type === 'push_open_' + kind) || {}).times || 0;
-  const table = (rows, cols) => `<table><tbody>${rows.map(r => `<tr>${cols.map(c => `<td>${c(r)}</td>`).join('')}</tr>`).join('') || '<tr><td>אין עדיין נתונים</td></tr>'}</tbody></table>`;
+    .bind(daysAgo(13)).all().then(r => r.results).catch(() => []);
+
+  const tile = (n, label, sub = '') => `<div class="t"><b>${typeof n === 'string' ? n : fmt(n)}</b><span>${label}</span>${sub ? `<small>${sub}</small>` : ''}</div>`;
+  const table = (rows, cols, head) => `<table>${head ? `<thead><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr></thead>` : ''}<tbody>${rows.map(r => `<tr>${cols.map(c => `<td>${c(r)}</td>`).join('')}</tr>`).join('') || '<tr><td>אין עדיין נתונים</td></tr>'}</tbody></table>`;
   const sortMap = m => [...m].sort((a, b) => b[1] - a[1]);
-  const pct = (a, b) => b ? Math.round(a / b * 100) + '%' : '—';
+  const pc = (a, b) => b ? Math.round(a / b * 100) + '%' : '—';
+  const fold = (title, body) => `<details class="card"><summary>${title}</summary><div class="fd">${body}</div></details>`;
+  const launch = firstDay?.d || '2026-11-01';
+
+  const prBody = (() => {
+    if (!preads.length) return '<p class="sub">עוד אין קריאות.</p>';
+    const ok = preads.filter(r => !r.err), done = ok.filter(r => r.added != null);
+    const rows = preads.slice(0, 20).map(r => `<tr><td>${when(r.ts)}</td><td>${r.kind === 'img' ? 'תמונה' : 'הודעה'}</td><td>${r.err ? '<span style="color:var(--bad)">לא נקרא</span>' : `${r.p} אימונים${r.g ? ' · ' + r.g + ' משחקים' : ''}${r.f ? ' · ' + r.f + ' לבדיקה' : ''}`}<div class="sub">${esc(r.title || '')} · ${esc(r.model || '')} · ${(r.ms / 1000).toFixed(1)} שנ׳</div></td><td>${r.added != null ? `נוספו ${r.added}${r.edited ? ' · תוקנו ' + r.edited : ''}${r.removed ? ' · הוסרו ' + r.removed : ''}` : '<span class="sub">לא הוסיפו</span>'}${r.report ? ' · <b>שלחו תמונה / דיווחו</b>' : ''}</td><td>${r.kept ? `<a href="/api/pimg?id=${r.id}&key=${encodeURIComponent(env.ADMIN_KEY || '')}" target="_blank" rel="noopener">תמונה</a>` : ''}</td></tr>`).join('');
+    return `<p class="sub">${fmt(preads.length)} קריאות · נקראו ${pc(ok.length, preads.length)} · הוסיפו אחרי בדיקה ${pc(done.length, ok.length)}</p><table>${rows}</table><p class="sub">תמונה נשמרת רק כשההורה הסכים או שלח אותה, ונמחקת אחרי 60 יום.</p>`;
+  })();
+  const storyBody = (() => {
+    const tm = t => A(t).times || 0;
+    const by = [['story_by_kid', 'שחקנים'], ['story_by_parent', 'הורים']].map(([t, l]) => `${l}: ${fmt(tm(t))}`).join(' · ');
+    const kinds = [['story_share_game', 'תוצאה'], ['story_share_next', 'המשחק הבא'], ['story_share_table', 'הטבלה'], ['story_share_season', 'העונה']].map(([t, l]) => `${l} ${fmt(tm(t))}`).join(' · ');
+    const src = srcRows.find(r => r.src === 'src_sh_story');
+    return `<div class="tiles">${tile(tm('story_open') + tm('story_open_next'), 'לחצו "לסטורי"')}${tile(tm('story_orange') + tm('story_dark') + tm('story_season'), 'שיתפו כרטיס')}${tile(src ? src.n : 0, 'נכנסו מקישור של סטורי')}</div><p class="sub">מי שיתף: ${by}<br>איזה כרטיס: ${kinds}</p>`;
+  })();
+  const srcDetail = `<h3>לפי סוג הקישור</h3>${table(srcRows, [r => esc(SRC[r.src.slice(4)] || r.src.slice(4)), r => fmt(r.n) + ' נכנסו', r => pc(r.team, r.n) + ' בחרו קבוצה', r => pc(r.back, r.n) + ' חזרו', r => (r.tapped || 0) > (r.team || 0) ? `⚠️ ${fmt(r.tapped - r.team)} לחצו על קבוצה והיא לא נשמרה` : ''])}
+<h3>לפי מודעה (מ־29.11)</h3>${table(adRows, [r => { const [, s, ...ct] = r.src.split('_'); return esc(s) + ' · מודעה ' + esc((ct.join('_') || '—').toUpperCase()); }, r => fmt(r.n) + ' נכנסו', r => pc(r.team, r.n) + ' בחרו קבוצה', r => pc(r.back, r.n) + ' חזרו'])}`;
+  const ksBody = K ? `<p class="sub">משחקי קט-סל ששוחקו העונה (האיגוד לא מפרסם להם תוצאה). "אושר" = שני הורים או יותר על אותה תוצאה.</p>
+<div class="tiles">${tile(K.played, 'משחקים ששוחקו')}${tile(K.reported, 'דווחו', pc(K.reported, K.played))}${tile(K.confirmed, 'אושרו', pc(K.confirmed, K.played))}${tile(dur(K.median), 'עד הדיווח הראשון', 'חציון')}${tile(K.followers, 'הורים שעוקבים')}</div>
+${K.list.length ? ksList(K.list.slice(0, 30)) : ''}` : '<p class="sub">אין נתונים.</p>';
+  const slowBody = slow.length ? (() => { const days = [...new Set(slow.map(r => r.day))]; const g = (d, t) => { const r = slow.find(x => x.day === d && x.type === t); return r ? `${r.n} (${r.d} מכשירים)` : '—'; };
+    return `<p class="sub">כמה פעמים האפליקציה לקחה יותר מ־5 שניות להיפתח. אם זה קורה לכולם באותו יום, הבעיה בשרת.</p><table><thead><tr><th>יום</th><th>5–15 שניות</th><th>יותר מ־15</th><th>נפתחה מהטלפון</th><th>התרעננה לבד</th></tr></thead><tbody>${days.map(d => `<tr><td>${dmy(d)}</td><td>${g(d, 'slow_open5')}</td><td>${g(d, 'slow_open15')}</td><td>${g(d, 'stale_open')}</td><td>${g(d, 'stale_reload')}</td></tr>`).join('')}</tbody></table>`; })() : '<p class="sub">לא היו פתיחות איטיות.</p>';
+  const syncBody = `${sync ? `<p><span class="st ${sync.ok ? 'ok' : 'bad'}">${sync.ok ? 'תקין' : 'נכשל'}</span> ריצה אחרונה ${when(sync.at)} (${esc(sync.source)})${sync.ok ? ` · ${fmt(sync.games)} משחקים · ${fmt(sync.changes)} שינויים · ${fmt(sync.pushed)} התראות` : `<br><span class="sub">${esc(sync.error)}</span>`}</p>` : '<p>עוד לא רץ סנכרון.</p>'}
+${sync?.histAt ? `<p class="sub">משחקים קודמים בעונה: ${fmt(sync.histRows)} שורות מ־${fmt(sync.histLeagues)} ליגות, עודכן ${when(sync.histAt)}${sync.histFailed ? ` · ${fmt(sync.histFailed)} ליגות לא נטענו` : ''}</p>` : ''}
+${lastOk && !sync?.ok ? `<p class="sub">סנכרון תקין אחרון: ${when(lastOk.at)}.</p>` : ''}
+<h3>שינויים שזוהו בלוח (7 ימים)</h3>${table(changes, [r => ({ moved: 'שעה או תאריך', venue: 'אולם', 'moved+venue': 'מועד ואולם', removed: 'ירד מהלוח', result: 'תוצאות שנכנסו' }[r.kind] || r.kind), r => fmt(r.c)])}`;
+  const teamsBody = (() => {
+    const cols = [r => esc(r.team.split('|')[1]) + `<div class="sub">${esc(leagueName.get(r.team.split('|')[0]) || '')}</div>`, r => fmt(r.c) + ' עוקבים'];
+    return `<p class="sub">${fmt(topTeams.filter(r => r.c >= 5).length)} קבוצות עם 5 הורים ומעלה · ${fmt(topTeams.filter(r => r.c >= 3).length)} עם 3 ומעלה</p>${table(topTeams, cols)}`;
+  })();
 
   return `<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
-<title>טיפ-אוף · נתוני שימוש</title><style>
+<title>טיפ-אוף · נתונים</title><style>
 :root{--bg:#EEF0F4;--s:#fff;--i:#141A2B;--m:#5A6276;--l:#D9DDE6;--a:#1C3358;--b:#DF5419;--ok:#1F8A4C;--bad:#B4372A}
 @media (prefers-color-scheme:dark){:root{--bg:#0D111A;--s:#161C29;--i:#E8EBF2;--m:#9AA2B5;--l:#283044;--a:#6E8FD0;--b:#F26B2F;--ok:#4CC17E;--bad:#EE6E5F}}
 body{margin:0;background:var(--bg);color:var(--i);font:15px/1.5 system-ui,"Segoe UI",Arial,sans-serif}
-main{max-width:900px;margin:0 auto;padding:20px max(16px,env(safe-area-inset-left)) 40px;display:flex;flex-direction:column;gap:18px}
-h1{margin:0;font-size:26px}h2{margin:0 0 8px;font-size:17px}
-.sub{color:var(--m);font-size:13px}.nf{display:flex;flex-direction:column;gap:2px;padding:6px 0;border-top:1px solid var(--l,#e5e7eb)}
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}.kpi{background:#fff;border:1px solid #e3e6ea;border-radius:14px;padding:14px;border-top:4px solid #d9822b}.kpi.ok{border-top-color:#2e9e5b}.kl{font-weight:700}.kv{font-size:30px;font-weight:800;margin:4px 0}.kd{font-size:14px;font-weight:700}.kd.up{color:#2e9e5b}.kd.down{color:#c0392b}.ks,.kg{font-size:13px;color:#667}.kg{margin-top:4px}
-.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
-.t{background:var(--s);border:1px solid var(--l);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column}
+main{max-width:900px;margin:0 auto;padding:20px max(16px,env(safe-area-inset-left)) 40px;display:flex;flex-direction:column;gap:14px}
+h1{margin:0;font-size:26px}h2{margin:0 0 4px;font-size:18px}h3{margin:14px 0 4px;font-size:15px}.q{color:var(--m);font-weight:600;font-size:13px;display:block}
+.sub{color:var(--m);font-size:13px}p{margin:4px 0}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:8px}
+.t{background:var(--bg);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column}
 .t b{font-size:28px;font-variant-numeric:tabular-nums}.t span{font-size:13px}.t small{color:var(--m);font-size:12px}
-.card{background:var(--s);border:1px solid var(--l);border-radius:14px;padding:14px;overflow-x:auto}
-table{width:100%;border-collapse:collapse;font-size:14px}td{padding:6px 8px;border-top:1px solid var(--l);font-variant-numeric:tabular-nums}tr:first-child td{border-top:0}
-td:not(:first-child){text-align:left;white-space:nowrap}
-.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.card{background:var(--s);border:1px solid var(--l);border-radius:14px;padding:16px;overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px;margin-top:6px}th{font-size:12px;color:var(--m);font-weight:600;text-align:right;padding:4px 8px}td{padding:7px 8px;border-top:1px solid var(--l);font-variant-numeric:tabular-nums}
+td:not(:first-child),th:not(:first-child){text-align:left;white-space:nowrap}td:first-child{min-width:120px}
 .st{display:inline-block;padding:2px 10px;border-radius:999px;font-weight:600;font-size:13px}.ok{background:color-mix(in srgb,var(--ok) 15%,transparent);color:var(--ok)}.bad{background:color-mix(in srgb,var(--bad) 15%,transparent);color:var(--bad)}
-.lg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-inline:8px 4px}
-svg{width:100%;height:auto;display:block}
-.ins{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
-.in b.big{font-size:30px;font-variant-numeric:tabular-nums;display:block;line-height:1.2}.in p{margin:4px 0}.in .fix{color:var(--m);font-size:13px;border-top:1px solid var(--l);margin-top:8px;padding-top:8px}
-.fn{display:flex;flex-direction:column;gap:6px}.fn div{display:grid;grid-template-columns:120px 1fr 70px;gap:8px;align-items:center;font-size:14px}.fn i{display:block;height:14px;border-radius:4px;background:var(--a);min-width:2px}.fn em{font-style:normal;text-align:left;font-variant-numeric:tabular-nums}
-details summary{cursor:pointer;font-weight:600}
+.bar{display:inline-block;height:8px;border-radius:4px;background:var(--a);vertical-align:middle;margin-inline-start:6px}
+details.card{padding:0}details.card summary{cursor:pointer;font-weight:600;padding:14px 16px}.fd{padding:0 16px 16px}
+.more{margin:10px 0 -4px;font-size:15px;color:var(--m)}
 .fbl{display:flex;flex-direction:column}.fbi.done{opacity:.55}.fbdone{font:inherit;font-size:13px;background:none;border:1px solid var(--l);border-radius:8px;padding:4px 10px;cursor:pointer;color:inherit;margin-top:6px}.fbi{border-top:1px solid var(--l);padding:12px 0}.fbi:first-child{border-top:0;padding-top:0}.fbh{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.fbi p{margin:6px 0;white-space:pre-wrap}
+@media (max-width:520px){table{font-size:13px}td,th{padding:6px 3px}.bar{display:none}td:first-child{min-width:90px}.ft td:nth-child(3),.ft th:nth-child(3){display:none}th{white-space:normal!important}.wk td:first-child{min-width:0}.card{padding:14px 12px}}
 </style></head><body><main>
-<div><h1>טיפ-אוף · נתוני שימוש</h1><div class="sub">עודכן ${when(now)}. "משתמש" = מכשיר אחד (טלפון או מחשב). הורה עם שני מכשירים נספר פעמיים. בסך הכל ${fmt(tot?.c)} מכשירים, ${fmt(withTeam?.c)} מהם עם קבוצה.</div></div>
+<div><h1>טיפ-אוף · נתונים</h1><div class="sub">עודכן ${when(now)} · הכול מאז שהאפליקציה עלתה (${dmy(launch)}.${launch.slice(0, 4)}), אלא אם כתוב אחרת. "הורה" = מכשיר אחד.</div></div>
 
-<h2 style="margin:0">מאז שהאפליקציה עלתה${firstDay?.d ? ` (${firstDay.d.split('-').reverse().slice(0, 2).map(Number).join('.')}.${firstDay.d.slice(0, 4)})` : ''}</h2>
-<div class="tiles">
-${tile(ever?.c, 'נכנסו לאפליקציה', 'מכשירים שונים')}${tile(everTeam?.c, 'בחרו קבוצה', ever?.c ? Math.round(100 * (everTeam?.c || 0) / ever.c) + '% מכל מי שנכנס' : '')}${tile(withTeam?.c, 'עדיין עם קבוצה', 'עוקבים היום אחרי קבוצה')}
-</div>
-<h2 style="margin:0">לאחרונה</h2>
-<div class="tiles">
-${tile(dau?.c, 'פעילים היום')}${tile(wau?.c, 'פעילים ב־7 ימים')}${tile(mau?.c, 'פעילים ב־30 ימים')}
-${tile(fbCount?.c, 'הודעות מהורים', '30 ימים אחרונים. הרשימה למטה')}
-</div>
+<section class="card"><h2>כמה הורים יש לנו?</h2>
+<div class="tiles">${tile(ever?.c, 'נכנסו לאפליקציה')}${tile(teamEver.size, 'בחרו קבוצה', pc(teamEver.size, ever?.c) + ' ממי שנכנס')}${tile(withTeam?.c, 'עוקבים היום אחרי קבוצה')}${tile(dau?.c, 'פעילים היום')}${tile(wau?.c, 'פעילים ב־7 ימים')}</div></section>
 
-${kpiCard(I.kpi, kpiPrev)}
+<section class="card"><h2>שבוע אחרי שבוע</h2>
+<p class="sub">הורים חדשים לפי השבוע שבו נכנסו לראשונה. ככה רואים אם שינוי שעשינו עזר.</p>
+<div class="wk">${table(weekRows, [r => dmy(r.w), r => fmt(r.n), r => pc(r.team, r.n), r => r.meas ? pc(r.back, r.meas) : '<span class="sub">מוקדם</span>', r => pc(r.conn, r.team)],
+  ['שבוע של', 'חדשים', 'בחרו קבוצה', 'חזרו תוך שבוע', 'חיברו עדכונים*'])}</div>
+<p class="sub">* יומן או התראות, מתוך מי שבחר קבוצה.</p></section>
 
-<h2 style="margin:6px 0 -6px">מה לשפר</h2>
-<div class="ins">
-<div class="card in"><h2>1. חוזרים אחרי שבוע</h2>
-<b class="big">${I.retention == null ? '—' : I.retention + '%'}</b>
-<p>מתוך ${fmt(I.retMeasured)} מכשירים שנכנסו לראשונה, חזרו תוך 7 ימים</p>
-${table(I.cohorts, [c => 'שבוע ' + dmy(c.w), c => fmt(c.n) + ' חדשים', c => c.measured ? `${fmt(c.back)} חזרו (${share(c.back, c.measured)}%)` : 'מוקדם למדוד'])}
-<div class="fix">אם נמוך: ההורה לא הבין מה הוא מרוויח בכניסה הראשונה, או שלא הפעיל התראות שיחזירו אותו.</div></div>
+<section class="card"><h2>מאיפה מגיעים?</h2>
+<p class="sub">הורים חדשים מאז 25.11 (מאז שזה נמדד), לפי איך שנכנסו בפעם הראשונה.</p>
+${table(srcGroups, [r => esc(r.g), r => fmt(r.n), r => pc(r.n, srcTotal), r => pc(r.team, r.n), r => pc(r.back, r.n)], ['', 'נכנסו', 'מהכלל', 'בחרו קבוצה', 'חזרו ביום אחר'])}
+<p class="sub" style="margin-top:8px">מתוכם הגיעו ממודעה (מ־29.11): <b>${fmt(ads.n)}</b> · בחרו קבוצה ${pc(ads.team, ads.n)} · חזרו ${pc(ads.back, ads.n)}</p></section>
 
-<div class="card in"><h2>2. איפה הורים חדשים נעצרים</h2>
-<p class="sub">מכשירים שנכנסו ב־30 הימים האחרונים</p>
-<div class="fn">${I.funnel.map(([l, n]) => `<div><span>${l}</span><i style="width:${I.funnel[0][1] ? Math.max(1, n / I.funnel[0][1] * 100) : 0}%"></i><em>${fmt(n)}${I.funnel[0][1] && n !== I.funnel[0][1] ? ` (${share(n, I.funnel[0][1])}%)` : ''}</em></div>`).join('')}</div>
-<h3 style="margin-top:16px">בחירת קבוצה, שלב אחרי שלב</h3><p class="sub">מכשירים חדשים מאז 21.11 בערב (מאז הורים חדשים נוחתים ישר במציאת קבוצה). מי שחיפש בשם לא חייב לבחור גיל וליגה.</p>
-<div class="fn">${I.pick.map(([l, n]) => `<div><span>${l}</span><i style="width:${I.pick[0][1] ? Math.max(1, n / I.pick[0][1] * 100) : 0}%"></i><em>${fmt(n)}${I.pick[0][1] && n !== I.pick[0][1] ? ` (${share(n, I.pick[0][1])}%)` : ''}</em></div>`).join('')}</div>
-<div class="fix">הירידה הגדולה ביותר בין שני שלבים היא המקום הראשון לשפר.</div></div>
+<section class="card"><h2>ההורים מחוברים לעדכונים?</h2>
+<p class="sub">מתוך ${fmt(cTeam.length)} הורים שעוקבים היום אחרי קבוצה</p>
+<div class="tiles">${tile(cAny, 'מחוברים לעדכונים', pc(cAny, cTeam.length) + ' · יומן או התראות')}${tile(cCal, 'יומן שמתעדכן', pc(cCal, cTeam.length) + ' · נקרא בשבועיים האחרונים')}${tile(cPush, 'התראות פעילות', pc(cPush, cTeam.length))}${tile(offRow?.c, 'כיבו התראות')}</div>
+<h3>התראות שנשלחו</h3>
+${table(pushes.filter(r => r.kind !== 'test'), [r => esc(PUSH_KIND[r.kind] || r.kind), r => fmt(r.sent) + ' נשלחו', r => { const o = A('push_open_' + r.kind).times || 0; return `${fmt(o)} נלחצו (${pc(o, r.sent)})`; }])}
+<p class="sub">לחיצות נספרות מ־22.11.</p></section>
 
-<div class="card in"><h2>3. ימי משחק</h2>
-<b class="big">${I.game.open == null ? '—' : I.game.open + '%'}</b>
-<p>מתוך ${fmt(I.game.days)} ימי משחק של קבוצות במעקב ב־14 הימים האחרונים, באלה המשפחה פתחה את האפליקציה</p>
-<p class="sub">באותם ימים לחצו ניווט או יומן: ${I.game.go == null ? '—' : I.game.go + '%'}</p>
-<div class="fix">אם נמוך: האפליקציה עוד לא הרגל ביום משחק. כדאי לבדוק את תזכורת הערב ואת ההתראות.</div></div>
+<section class="card"><h2>במה משתמשים?</h2>
+<p class="sub">כמה הורים השתמשו בכל אפשרות (מכשירים שונים)</p>
+<div class="ft">${table(feats.sort((a, b) => (b.c || 0) - (a.c || 0)), [r => esc(r.label) + (r.since ? `<div class="sub">מ־${dmy(r.since)}</div>` : ''), r => fmt(r.c) + `<span class="bar" style="width:${Math.round(60 * (r.c || 0) / Math.max(1, ...feats.map(f => f.c || 0)))}px"></span>`, r => pc(r.c, teamEver.size), r => fmt(r.w)],
+  ['', 'מאז שעלה', 'ממי שבחר קבוצה', 'ב־7 ימים'])}</div></section>
 
-<div class="card in"><h2>4. כיבו התראות</h2>
-<b class="big">${fmt(I.push.off)}</b>
-<p>מכשירים שכיבו התראות ב־30 ימים${I.push.pct != null ? ` (${I.push.pct}% ממי שהיו לו התראות)` : ''}. התראות פעילות עכשיו: ${fmt(tot?.push)} (${pct(tot?.push, withTeam?.c)} ממי שבחר קבוצה)</p>
-<div class="fix">אם עולה: ההתראות מעצבנות או מיותרות. כדאי לבדוק אילו נשלחות הכי הרבה (למטה).</div></div>
-
-<div class="card in"><h2>5. מאיפה מגיעים</h2>
-<b class="big">${I.source.pct == null ? '—' : I.source.pct + '%'}</b>
-<p>מהמכשירים החדשים ב־30 ימים (${fmt(I.source.n)}) הגיעו מקישור שהורה אחר שלח</p>
-<p class="sub">הצטרפו לקבוצה דרך קישור: ${fmt(I.source.joined)} מכשירים</p>
-<p class="sub" style="margin-top:12px"><b>ההודעה "פתחו בכרום/בספארי"</b> (בתוך אינסטגרם/פייסבוק, 30 ימים): ראו ${fmt((actions.find(x => x.type === 'inapp_seen') || {}).devices || 0)} · לחצו "פתיחה בכרום" ${fmt((actions.find(x => x.type === 'inapp_chrome') || {}).devices || 0)} · העתיקו קישור לספארי ${fmt((actions.find(x => x.type === 'inapp_copy') || {}).devices || 0)} · סגרו ${fmt((actions.find(x => x.type === 'inapp_x') || {}).devices || 0)}</p>
-<h3 style="margin-top:16px">מי הביא משתמשים (קודי הפניה מסיכום מחזור)</h3><p class="sub">כל קוד = טלפון ששיתף, בלי שם. נספר כל מכשיר חדש שנכנס מהקישור שלו.</p>
-${refRows.length ? table(refRows, [r => esc(r.ref.slice(4)), r => fmt(r.n) + ' מכשירים חדשים', r => `${share(r.team, r.n)}% בחרו קבוצה`]) : '<p class="sub">עוד אין נתונים.</p>'}
-<h3 style="margin-top:16px">לפי מודעה (UTM, מ־29.11)</h3><p class="sub">מכשירים חדשים שנכנסו מקישור עם utm_source. השורה = מקור · utm_content.</p>
-${adRows.length ? table(adRows, [r => { const [, src, ...ct] = r.src.split('_'); return esc(src) + ' · מודעה ' + esc((ct.join('_') || '—').toUpperCase()); }, r => fmt(r.n) + ' נכנסו', r => `${share(r.started, r.n)}% התחילו לבחור`, r => `${share(r.team, r.n)}% בחרו קבוצה`, r => { const left = Math.max(0, (r.started || 0) - (r.team || 0)); return left ? `${fmt(left)} התחילו ולא סיימו` : ''; }, r => (r.tapped || 0) > (r.team || 0) ? `⚠️ ${fmt(r.tapped - r.team)} לחצו על קבוצה והיא לא נשמרה` : '', r => `${share(r.conn, r.n)}% חיברו עדכונים`, r => `${share(r.back, r.n)}% חזרו ביום אחר`]) : '<p class="sub">עוד אין נתונים. יופיעו כשייכנסו מכשירים מהמודעות.</p>'}
-<h3 style="margin-top:16px">לפי סוג השיתוף (מ־25.11)</h3><p class="sub">כל מכשיר חדש נספר פעם אחת, לפי הקישור שדרכו נכנס. "שיתפו" = כמה פעמים הורים שלחו את סוג השיתוף הזה (30 ימים).</p>
-${srcRows.length ? table(srcRows, [r => esc(SRC[r.src.slice(4)] || r.src.slice(4)), r => { const ev = SHARED[r.src.slice(4)]; return ev ? fmt(ev.reduce((a, t) => a + ((actions.find(x => x.type === t) || {}).times || 0), 0)) + ' שיתפו' : ''; }, r => fmt(r.n) + ' נכנסו', r => `${share(r.started, r.n)}% התחילו לבחור`, r => `${share(r.team, r.n)}% בחרו קבוצה`, r => { const left = Math.max(0, (r.started || 0) - (r.team || 0)); return left ? `${fmt(left)} התחילו ולא סיימו` : ''; }, r => (r.tapped || 0) > (r.team || 0) ? `⚠️ ${fmt(r.tapped - r.team)} לחצו על קבוצה והיא לא נשמרה` : '', r => `${share(r.conn, r.n)}% חיברו עדכונים`, r => `${share(r.back, r.n)}% חזרו ביום אחר`]) : '<p class="sub">עוד אין נתונים. יופיעו כשייכנסו מכשירים חדשים.</p>'}
-<div class="fix">אם נמוך: הורים לא מעבירים את האפליקציה הלאה. ההזמנה צריכה להיות בולטת יותר, או שהשיווק עושה את רוב העבודה.</div></div>
-
-<div class="card in"><h2>פיצ'רים חדשים</h2>
-<p>עוקבים אחרי קבוצת בוגרים: <b>${fmt(I.features.adultDevs)}</b> מכשירים</p>
-<p>ראו אזהרה "באותה שעה" (30 ימים): <b>${fmt(I.features.clash)}</b> מכשירים</p></div>
-</div>
-
-${K ? `<div class="card"><h2>קט-סל: ההורים מדווחים תוצאות?</h2>
-<p class="sub">משחקי קט-סל ששוחקו העונה (האיגוד לא מפרסם להם תוצאה). "אושר" = שני הורים או יותר על אותה תוצאה.</p>
-<div class="tiles">${tile(K.played, 'משחקים ששוחקו')}${tile(K.reported, 'דווחו', pct(K.reported, K.played) + ' מהמשחקים')}${tile(K.confirmed, 'אושרו', pct(K.confirmed, K.played) + ' מהמשחקים')}${tile(K.disputes, 'מחלוקות', 'שתי תוצאות שונות, אותו מספר הורים')}
-<div class="t"><b>${dur(K.median)}</b><span>עד הדיווח הראשון</span><small>חציון, מתחילת המשחק</small></div>${tile(K.followers, 'הורים שעוקבים אחרי קט-סל')}</div>
-<p class="sub" style="margin-top:10px">בשאר הגילאים (האיגוד מפרסם תוצאות), ב־30 הימים האחרונים: ${fmt(K.other.games)} משחקים קיבלו דיווח הורה (${fmt(K.other.reports)} דיווחים ואישורים). אם המספר נשאר קרוב לאפס, אפשר להוריד שם את הכפתור.</p>
-${K.list.length ? `<h3 style="margin:16px 0 6px;font-size:15px">משחקים שדווחו</h3>${ksList(K.list.slice(0, 20))}${K.list.length > 20 ? `<details><summary>הצגת כל המשחקים (${K.list.length})</summary>${ksList(K.list.slice(20))}</details>` : ''}` : ''}
-${K.played ? `<details style="margin-top:12px"><summary>לפי ליגה (15 הליגות עם הכי הרבה דיווחים)</summary>${table([...K.leagues.values()].sort((a, b) => b.reported - a.reported || b.played - a.played).slice(0, 15), [r => esc(r.name), r => fmt(r.played) + ' שוחקו', r => fmt(r.reported) + ' דווחו (' + pct(r.reported, r.played) + ')', r => fmt(r.confirmed) + ' אושרו'])}</details>` : ''}</div>` : ''}
-
-<div class="card"><h2>פתיחות איטיות, 14 ימים</h2>
-<p class="sub">כמה פעמים האפליקציה לקחה יותר מ־5 שניות להיפתח. אם זה קורה לכולם באותו יום, הבעיה בשרת. אם להורה אחד, ברשת שלו. "נפתחה מהטלפון": לא הייתה תשובה מהאינטרנט תוך 4 שניות, והלו״ז נפתח מהעותק השמור והתעדכן אחר כך.</p>
-${slow.length ? (() => { const days = [...new Set(slow.map(r => r.day))]; const g = (d, t) => { const r = slow.find(x => x.day === d && x.type === t); return r ? `${r.n} (${r.d} מכשירים)` : '—'; };
-  return `<div style="overflow-x:auto"><table><thead><tr><th>יום</th><th>5–15 שניות</th><th>יותר מ־15 שניות</th><th>נפתחה מהטלפון</th><th>התרעננה לבד</th></tr></thead><tbody>${days.map(d => `<tr><td>${d.slice(8)}.${+d.slice(5, 7)}</td><td>${g(d, 'slow_open5')}</td><td>${g(d, 'slow_open15')}</td><td>${g(d, 'stale_open')}</td><td>${g(d, 'stale_reload')}</td></tr>`).join('')}</tbody></table></div>`; })() : '<p class="sub">לא היו פתיחות איטיות.</p>'}</div>
-
-<div class="card"><h2>פעילים בכל יום, 30 ימים</h2><div class="sub lg"><i style="background:var(--a)"></i>פעילים<i style="background:var(--b)"></i>חדשים</div>
-<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="פעילים יומיים">${bars}</svg></div>
-
-<div class="cols">
-${storyCard()}${prCard}<div class="card"><h2>שגיאות באפליקציה (7 ימים)</h2><p class="sub">תקלות שקרו בטלפונים של הורים. ig = בתוך אינסטגרם, fb = בתוך פייסבוק, web = דפדפן רגיל.</p>${errGroups.length ? table(errGroups, [g => fmt(g.n) + ' פעמים', g => esc(g.m), g => esc(g.at), g => esc(Object.entries(g.tags).map(([k, v]) => k + ' ' + v).join(' · '))]) : '<p class="sub">אין שגיאות.</p>'}</div>
-<div class="card"><details><summary>כל הפעולות באפליקציה (30 ימים)</summary>${table(actions, [r => esc(ACTIONS[r.type] || r.type), r => fmt(r.devices) + ' מכשירים', r => fmt(r.times) + ' פעמים'])}</details></div>
-<div class="card"><h2>התראות (30 ימים)</h2>${table(pushes, [r => ({ change: 'שינוי במשחק', result: 'תוצאה', eve: 'תזכורת ערב', practice: 'תזכורת אימון', report: 'תוצאה מדיווח הורה', live: 'LIVE מהאולם', ks_ask: 'תזכורת לדווח (קט-סל)', ks_new: 'הודעה: דיווח תוצאות בקט-סל', pimg_new: 'הודעה: אימונים מתמונה', test: 'בדיקה' }[r.kind] || r.kind), r => fmt(r.sent) + ' נשלחו', r => { const o = opened(r.kind); return o ? `${fmt(o)} נלחצו (${Math.round(100 * o / Math.max(1, r.sent))}%)` : '0 נלחצו'; }, r => r.failed ? fmt(r.failed) + ' נכשלו' : ''])}<p class="sub">לחיצות נספרות מ־22.11, כך שעד סוף החודש האחוז נמוך מהאמיתי.</p></div>
-</div>
-
-<div class="cols">
-<div class="card"><h2>הקבוצות שעוקבים אחריהן (${fmt(topTeams.length)})</h2>${(() => {
-  const anyRes = topTeams.some(r => r.r > 0);
-  const cols = [r => esc(r.team.split('|')[1]) + `<div class="sub">${esc(leagueName.get(r.team.split('|')[0]) || '')}</div>`, r => fmt(r.c) + ' עוקבים', ...(anyRes ? [r => r.r ? fmt(r.r) + ' רק תוצאות' : ''] : [])];
-  const n5 = topTeams.filter(r => r.c >= 5).length, n3 = topTeams.filter(r => r.c >= 3).length;
-  return `<div class="sub" style="margin:-4px 0 10px">${fmt(n5)} קבוצות עם 5 הורים ומעלה · ${fmt(n3)} עם 3 ומעלה. כשיש הרבה קבוצות עם 5+, אפשר לבנות הסעות מלאות.</div>` + table(topTeams.slice(0, 15), cols) + (topTeams.length > 15 ? `<details style="margin-top:8px"><summary>הצגת כל הקבוצות (${fmt(topTeams.length)})</summary>${table(topTeams.slice(15), cols)}</details>` : '');
-})()}</div>
-<div class="card"><h2>לפי מועדון</h2><p class="sub">שמות שונים של אותו מועדון נספרים יחד</p>${table(sortMap(byClub).slice(0, 12), [r => esc(r[0]), r => fmt(r[1])])}
-<h2 style="margin-top:14px">לפי גיל</h2>${table(sortMap(byAge), [r => esc(r[0]), r => fmt(r[1])])}</div>
-</div>
-
-<div class="card"><h2>מה ההורים כתבו</h2>
+<section class="card"><h2>מה ההורים כתבו</h2>
 ${fb.length ? `<div class="fbl">${fb.map(f => {
   const teams = JSON.parse(f.teams || '[]').map(k => k.split('|')[1]).join(', ');
   return `<div class="fbi${f.done ? ' done' : ''}"><div class="fbh"><span class="st ${f.topic === 'idea' ? 'ok' : 'bad'}">${esc(TOPIC[f.topic] || f.topic)}</span><span class="sub">${when(f.ts)}${f.source === 'my' ? ' · מתחתית "המשחקים שלי"' : ''} · ${esc(f.platform || '')}</span></div>
   <p>${esc(f.text)}</p>${f.contact ? `<div class="sub">לחזור אל: ${contactLink(f.contact)}</div>` : ''}<div class="sub"><button class="fbdone" data-id="${f.id}" data-on="${f.done ? 0 : 1}">${f.done ? `טופל ${when(f.done)} · לבטל` : 'לסמן שטופל'}</button></div>${teams ? `<div class="sub">עוקבים אחרי: ${esc(teams)}</div>` : ''}${f.diag ? `<div class="sub">פרטים טכניים: ${esc(Object.entries(JSON.parse(f.diag)).map(([k, v]) => (DIAG[k] || k) + ': ' + v).join(' · '))}</div>` : ''}</div>`;
 }).join('')}</div>` : '<p class="sub">עוד אין הודעות.</p>'}
-</div>
+</section>
 
-<div class="card"><h2>סנכרון מול אתר האיגוד</h2>
-${sync ? `<p><span class="st ${sync.ok ? 'ok' : 'bad'}">${sync.ok ? 'תקין' : 'נכשל'}</span> ריצה אחרונה ${when(sync.at)} (${esc(sync.source)})${sync.ok ? ` · ${fmt(sync.games)} משחקים · ${fmt(sync.changes)} שינויים · ${fmt(sync.pushed)} התראות` : `<br><span class="sub">${esc(sync.error)}</span>`}</p>` : '<p>עוד לא רץ סנכרון.</p>'}
-${sync?.histAt ? `<p class="sub">משחקים קודמים בעונה (מקבצי האקסל של האיגוד): ${fmt(sync.histRows)} שורות מ־${fmt(sync.histLeagues)} ליגות${sync.histEmpty ? ` (ועוד ${fmt(sync.histEmpty)} ליגות שעדיין אין בהן משחקים)` : ''}, עודכן ${when(sync.histAt)}${sync.histFailed ? ` · ${fmt(sync.histFailed)} ליגות לא נטענו` : ''}</p>` : ''}
-${sync?.histError ? `<p class="sub">${esc(sync.histError)}</p>` : ''}
-<h2 style="margin-top:14px">שינויים שזוהו בלוח (7 ימים)</h2>${table(changes, [r => ({ moved: 'שעה או תאריך', venue: 'אולם', 'moved+venue': 'מועד ואולם', removed: 'ירד מהלוח', result: 'תוצאות שנכנסו' }[r.kind] || r.kind), r => fmt(r.c)])}
-${lastOk && !sync?.ok ? `<p class="sub">סנכרון תקין אחרון: ${when(lastOk.at)}. האפליקציה ממשיכה להציג את הנתונים ממנו.</p>` : ''}
-</div>
+<h2 class="more">פירוט וכלים (לפתוח כשצריך)</h2>
+${fold('מקורות: לפי סוג קישור ולפי מודעה', srcDetail)}
+${fold('אימונים מתמונה: כל הקריאות', prBody)}
+${fold('סטורי: פירוט', storyBody)}
+${fold('קט-סל: דיווחי תוצאות', ksBody)}
+${fold(`סנכרון מול אתר האיגוד <span class="st ${sync?.ok ? 'ok' : 'bad'}">${sync?.ok ? 'תקין' : 'לבדוק'}</span>`, syncBody)}
+${fold(`שגיאות באפליקציה, 7 ימים (${fmt(errs.length)})`, errGroups.length ? table(errGroups, [g => fmt(g.n) + ' פעמים', g => esc(g.m), g => esc(g.at), g => esc(Object.entries(g.tags).map(([k, v]) => k + ' ' + v).join(' · '))]) : '<p class="sub">אין שגיאות.</p>')}
+${fold('פתיחות איטיות, 14 ימים', slowBody)}
+${fold(`הקבוצות שעוקבים אחריהן (${fmt(topTeams.length)})`, teamsBody)}
+${fold('לפי מועדון ולפי גיל', `<h3>לפי מועדון</h3><p class="sub">שמות שונים של אותו מועדון נספרים יחד</p>${table(sortMap(byClub).slice(0, 30), [r => esc(r[0]), r => fmt(r[1])])}<h3>לפי גיל</h3>${table(sortMap(byAge), [r => esc(r[0]), r => fmt(r[1])])}`)}
+${fold('כל הפעולות באפליקציה', table(actions, [r => esc(ACTIONS[r.type] || r.type), r => fmt(r.devices) + ' מכשירים', r => fmt(r.times) + ' פעמים', r => fmt(A(r.type, actions7).devices || 0) + ' ב־7 ימים'], ['', 'מאז שעלה', '', '']))}
 </main>
 <script>
 document.addEventListener('click', async e => {
