@@ -761,7 +761,7 @@ export default {
         const sck = new Request(url.origin + '/__stats');
         if (!url.searchParams.has('fresh')) { const hit = await caches.default.match(sck); if (hit) { const o = new Response(hit.body, hit); o.headers.set('cache-control', 'no-store'); return o; } }
         const html = await statsPage(env, await getPack(env));
-        ctx.waitUntil(caches.default.put(sck, new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, s-maxage=300' } })));
+        ctx.waitUntil(caches.default.put(sck, new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, s-maxage=900' } })));
         return new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8', 'x-robots-tag': 'noindex', 'cache-control': 'no-store' } });
       }
       if (p === '/api/sync' && req.method === 'POST') {

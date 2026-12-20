@@ -134,7 +134,7 @@ export async function statsPage(env, pack) {
   const all = (sql, ...b) => DB.prepare(sql).bind(...b).all().then(r => r.results);
   const now = Date.now();
 
-  const [dau, wau, tot, withTeam, actions, actions7, topTeams, pushes, changes, allFollows, fb, ever, firstDay, devRows, teamEverRows, openRows, calEverRows, calRecentRows, offRow] = await Promise.all([
+  const [dau, wau, tot, withTeam, actions, actions7, topTeams, pushes, changes, allFollows, fb, ever, firstDay, devRows, follNow, perDev, srcAdRows, calRecentRows, offRow] = await Promise.all([
     one("SELECT COUNT(DISTINCT device) c FROM activity WHERE day=? AND type='open'", today),
     one("SELECT COUNT(DISTINCT device) c FROM activity WHERE day>=? AND type='open'", d7),
     one("SELECT COUNT(*) c, SUM(push IS NOT NULL) push FROM devices"),
@@ -144,20 +144,25 @@ export async function statsPage(env, pack) {
     all("SELECT team, SUM(kind='full') c, SUM(kind='res') r FROM follows GROUP BY team ORDER BY c DESC, r DESC, team"),
     all('SELECT kind, SUM(sent) sent, SUM(failed) failed, MIN(day) since FROM pushlog GROUP BY kind ORDER BY sent DESC'),
     all('SELECT kind, COUNT(*) c FROM changes WHERE ts>? GROUP BY kind', now - 7 * 864e5),
-    all("SELECT team, kind FROM follows"),
+    all("SELECT device, team, kind FROM follows"),
     all('SELECT rowid id, ts, topic, source, text, contact, teams, platform, diag, done FROM feedback ORDER BY ts DESC LIMIT 60'),
     one('SELECT COUNT(*) c FROM devices'),
     one('SELECT MIN(day) d FROM activity'),
     all('SELECT id, created, push IS NOT NULL p FROM devices'),
-    all("SELECT device FROM follows UNION SELECT device FROM activity WHERE type='follow'"),
-    all("SELECT DISTINCT day, device FROM activity WHERE type='open'"),
-    all("SELECT DISTINCT device FROM activity WHERE type='cal_fetch'"),
+    all("SELECT DISTINCT device FROM follows"),
+    // one pass over all activity, per device (the page used to run a lookup per device, which overloaded the database)
+    all(`SELECT device, MAX(type='follow') f, MAX(type='cal_fetch') c, MAX(type='pick_tap') pt,
+      MAX(type IN ('find_search','find_age','find_league','club_chip','pick_tap')) st,
+      GROUP_CONCAT(CASE WHEN type='open' THEN day END) od FROM activity GROUP BY device`),
+    all("SELECT DISTINCT device, type FROM activity WHERE (type >= 'src_' AND type < 'src`') OR (type >= 'ad_' AND type < 'ad`')"),
     all("SELECT DISTINCT device FROM activity WHERE type='cal_fetch' AND day>=?", daysAgo(13)),
     one("SELECT COUNT(DISTINCT device) c FROM activity WHERE type='push_off'"),
   ]);
   const A = (t, list = actions) => list.find(x => x.type === t) || {};
-  const teamEver = new Set(teamEverRows.map(r => r.device)), calEver = new Set(calEverRows.map(r => r.device)), calNow = new Set(calRecentRows.map(r => r.device));
-  const opens = new Map(); for (const r of openRows) { if (!opens.has(r.device)) opens.set(r.device, new Set()); opens.get(r.device).add(r.day); }
+  const PD = new Map(perDev.map(r => [r.device, r]));
+  const teamEver = new Set([...follNow.map(r => r.device), ...perDev.filter(r => r.f).map(r => r.device)]);
+  const calEver = new Set(perDev.filter(r => r.c).map(r => r.device)), calNow = new Set(calRecentRows.map(r => r.device));
+  const opens = new Map(perDev.filter(r => r.od).map(r => [r.device, new Set(r.od.split(','))]));
 
   // 2) week after week, from launch: new phones by the week they arrived
   const weeks = new Map();
@@ -171,20 +176,14 @@ export async function statsPage(env, pack) {
   const weekRows = [...weeks].sort((a, b) => (a[0] < b[0] ? 1 : -1)).map(([w, x]) => ({ w, ...x }));
 
   // 3) where new phones came from (measured from 25.11)
-  const srcRows = await DB.prepare(`SELECT a.type src, COUNT(*) n,
-      SUM(EXISTS(SELECT 1 FROM follows f WHERE f.device=a.device) OR EXISTS(SELECT 1 FROM activity s WHERE s.device=a.device AND s.type='follow')) team,
-      SUM(EXISTS(SELECT 1 FROM devices d WHERE d.id=a.device AND d.push IS NOT NULL) OR EXISTS(SELECT 1 FROM activity c WHERE c.device=a.device AND c.type='cal_fetch')) conn,
-      SUM((SELECT COUNT(DISTINCT o.day) FROM activity o WHERE o.device=a.device AND o.type='open')>1) back,
-      SUM(EXISTS(SELECT 1 FROM activity s WHERE s.device=a.device AND s.type IN ('find_search','find_age','find_league','club_chip','pick_tap'))) started,
-      SUM(EXISTS(SELECT 1 FROM activity s WHERE s.device=a.device AND s.type='pick_tap')) tapped
-    FROM (SELECT DISTINCT device, type FROM activity WHERE type LIKE 'src!_%' ESCAPE '!') a GROUP BY a.type ORDER BY n DESC`).all().then(r => r.results).catch(() => []);
-  const adRows = await DB.prepare(`SELECT a.type src, COUNT(*) n,
-      SUM(EXISTS(SELECT 1 FROM follows f WHERE f.device=a.device) OR EXISTS(SELECT 1 FROM activity s WHERE s.device=a.device AND s.type='follow')) team,
-      SUM(EXISTS(SELECT 1 FROM devices d WHERE d.id=a.device AND d.push IS NOT NULL) OR EXISTS(SELECT 1 FROM activity c WHERE c.device=a.device AND c.type='cal_fetch')) conn,
-      SUM((SELECT COUNT(DISTINCT o.day) FROM activity o WHERE o.device=a.device AND o.type='open')>1) back,
-      SUM(EXISTS(SELECT 1 FROM activity s WHERE s.device=a.device AND s.type IN ('find_search','find_age','find_league','club_chip','pick_tap'))) started,
-      SUM(EXISTS(SELECT 1 FROM activity s WHERE s.device=a.device AND s.type='pick_tap')) tapped
-    FROM (SELECT DISTINCT device, type FROM activity WHERE type LIKE 'ad!_%' ESCAPE '!') a GROUP BY a.type ORDER BY n DESC`).all().then(r => r.results).catch(() => []);
+  const pushDev = new Set(devRows.filter(d => d.p).map(d => d.id));
+  const agg = prefix => { const m = new Map();
+    for (const r of srcAdRows) { if (!r.type.startsWith(prefix)) continue;
+      const x = m.get(r.type) || { src: r.type, n: 0, team: 0, conn: 0, back: 0, started: 0, tapped: 0 }, d = PD.get(r.device) || {};
+      x.n++; if (teamEver.has(r.device)) x.team++; if (pushDev.has(r.device) || d.c) x.conn++; if ((opens.get(r.device)?.size || 0) > 1) x.back++; if (d.st) x.started++; if (d.pt) x.tapped++;
+      m.set(r.type, x); }
+    return [...m.values()].sort((a, b) => b.n - a.n); };
+  const srcRows = agg('src_'), adRows = agg('ad_');
   const groups = new Map();
   for (const r of srcRows) { const g = SRC_GROUP(r.src.slice(4)), x = groups.get(g) || { g, n: 0, team: 0, back: 0 }; x.n += r.n; x.team += r.team || 0; x.back += r.back || 0; groups.set(g, x); }
   const srcGroups = [...groups.values()].sort((a, b) => b.n - a.n), srcTotal = srcGroups.reduce((s, x) => s + x.n, 0);
@@ -192,8 +191,8 @@ export async function statsPage(env, pack) {
   const SRC = { sh_team: 'קישור לקבוצה', sh_chg: 'עדכון על משחק שזז', sh_game: 'פרטי משחק', sh_story: 'כרטיס סטורי', sh_prac: 'לוח האימונים', sh_page: 'עמוד של קבוצה', sh_app: 'קישור לאפליקציה', sh_old: 'קישור של הורה (ישן, בלי סוג)', sh_inapp: 'עברו מאינסטגרם/פייסבוק לדפדפן', sh_round: 'סיכום מחזור', sh_pick: 'שליחה לקבוצת ההורים אחרי בחירה', sh_ride: 'שאלה על הסעה', ig: 'אינסטגרם', fb: 'פייסבוק', google: 'גוגל', web: 'אתר אחר', none: 'ישיר' };
 
   // 4) connected to updates (of the phones that follow a team now)
-  const follDevs = new Set((await all("SELECT DISTINCT device FROM follows WHERE kind='full'")).map(r => r.device));
-  const pushSet = new Set(devRows.filter(d => d.p).map(d => d.id));
+  const follDevs = new Set(allFollows.filter(f => f.kind === 'full').map(f => f.device));
+  const pushSet = pushDev;
   const cTeam = [...follDevs], cPush = cTeam.filter(d => pushSet.has(d)).length, cCal = cTeam.filter(d => calNow.has(d)).length, cAny = cTeam.filter(d => pushSet.has(d) || calNow.has(d)).length;
 
   // 5) features: since launch and in the last 7 days
