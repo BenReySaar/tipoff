@@ -1433,10 +1433,9 @@ function resultsBlock(){
     return `<div class="rr"><div class="rr-x"><div class="ttl">${esc(t.name)} <span class="sub">${ageLabel(t.lg)}</span></div>
       <div class="sm">${r}</div>${nx?`<div class="sm">הבא: ${DAYS[nx.date.getDay()]} ${dm(nx.date)} ${hm(nx.date)}</div>`:''}</div>
       <button class="rm" data-rres="${esc(t.key)}">הסרה</button></div>`}).join('');
+  if(!items)return ''; // 21.12: no "+ קבוצה למעקב תוצאות" on the main screen; results-only is offered on each team's page
   return `<section class="sec"><div class="sec-h"><h2>מעקב תוצאות</h2></div>
-    <p class="sub" style="margin:0">רק התוצאה הסופית. לקבוצה של חברים או של הנכדים.</p>
-    ${items?`<div class="list">${items}</div>`:''}
-    <button class="resbox" data-addres="1"><span class="plus">+</span><span><b>קבוצה למעקב תוצאות</b><span class="sub">גיל, ליגה וקבוצה</span></span></button></section>`}
+    <div class="list">${items}</div></section>`}
 
 /* ---------- sharing + social ---------- */
 const APP_URL=location.origin+'/?s=app';
@@ -1867,7 +1866,7 @@ function todayBlock(ts){const day=d=>d.toDateString(),seen=new Set(),list=[];
   return `<section class="sec tdy"><h2>המשחקים של היום</h2><p class="sub">${list.length} משחקים, כל הקבוצות שלכם במקום אחד</p>${list.filter(x=>played(x.g)).map(card).join('')}${warn}${open.map(card).join('')}</section>`}
 function viewMy(){
   const title=`<div class="ptitle"><h1>הקבוצות שלי</h1><div class="pt-btns">${touched&&S.follows.length?'<button class="addbtn ghost" data-edit="1">עריכה</button><button class="addbtn ghost" data-paddtop="1">'+(S.prac.some(p=>S.follows.includes(p.team))?'אימונים':'+ אימון')+'</button>':''}${plBtns(S.follows.map(k=>TEAMS[KEY[k]]).filter(Boolean))}<button class="addbtn" data-go="find">+ קבוצה</button></div></div>`;
-  if(!S.follows.length) return `${title}<div class="empty"><h2>עוד לא בחרתם קבוצה</h2><p class="sub">מחפשים את הקבוצה של הילד, והמשחק הבא מופיע כאן.</p><button class="btn" data-go="find">מציאת קבוצה</button></div>${resultsBlock()}${ideaBox()}${footer()}`;
+  if(!S.follows.length) return `${title}<div class="empty"><h2>עוד לא בחרתם קבוצה</h2><p class="sub">מחפשים את הקבוצה של הילד, והמשחק הבא מופיע כאן.</p><button class="btn" data-go="find">מציאת קבוצה</button></div>${resultsBlock()}`;
   const keys=S.filter==='all'?S.follows:[S.filter];const ts=keys.map(k=>TEAMS[KEY[k]]);
   const all=S.follows.map(k=>TEAMS[KEY[k]]);
   const multi=ts.length>1;
@@ -1884,13 +1883,13 @@ function viewMy(){
      <section class="sec"><h2>המשחק הבא של כל קבוצה</h2>${nexts.map(x=>nextCard(x.g,x.t)).join('')||'<p class="sub">אין משחקים קרובים.</p>'}</section>
      ${roundCards(ts)}${plAddLine(ts)}
      ${comingMonth(ts,new Set(nexts.map(x=>x.g.i)))}
-     ${pastBlock}${resultsBlock()}${touched?inviteBlock(ts):''}${ideaBox()}${footer()}`}
+     ${pastBlock}${resultsBlock()}${touched?inviteBlock(ts):''}`}
   const t=ts[0],next=up[0],rest=up.slice(1);
   return `${head}
    ${next?hero(next.g,next.t):`<div class="empty"><p>אין משחקים קרובים בלוח.</p>${touched?`<button class="linkbtn" data-menu-open="${esc(t.key)}">אפשרויות לקבוצה</button>`:''}</div>`}
    ${roundCards(ts)}${plAddLine(ts)}
    ${comingMonth(ts,new Set(next?[next.g.i]:[]))}
-   ${pastBlock}${standings(t.lg,t.i)}${resultsBlock()}${touched?inviteBlock(ts):''}${ideaBox()}${footer()}`}
+   ${pastBlock}${standings(t.lg,t.i)}${resultsBlock()}${touched?inviteBlock(ts):''}`}
 
 /* ---------- find a team: gender → age → league → team ---------- */
 // search that ignores spelling: נוה=נווה, קרית=קריית, quotes/dots/dashes, common abbreviations, any word order
@@ -2127,22 +2126,15 @@ function loadMe(){fetch('/api/me?device='+DEV).then(r=>r.ok?r.json():Promise.rej
 const diagInfo=()=>({os:OS,browser:BROWSER,home:STANDALONE?'כן':'לא',push:{on:'פעילות',off:'כבויות',denied:'חסומות',install:'צריך מסך הבית',unsupported:'לא נתמך',checking:'לא ידוע'}[S.push]||S.push,cal:S.me&&S.me.calDay?'מחובר':'לא מחובר',teams:String(touched?S.follows.length:0)});
 function diagBox(){
   const it=(cls,title,body='',act='')=>`<div class="dg ${cls}"><i aria-hidden="true">${cls==='ok'?'✓':cls==='warn'?'!':'i'}</i><div><b>${title}</b>${body?`<span class="sub">${body}</span>`:''}${act}</div></div>`;
-  const out=[it('info',`${OS} · ${BROWSER}`,IN_APP?`זה דפדפן שנפתח מתוך אפליקציה אחרת. כדי להתקין ולקבל התראות פותחים ב${IOS?'ספארי':'כרום'}: לוחצים על ⋯ ובוחרים "פתיחה בדפדפן".`:'')];
-  out.push(STANDALONE?it('ok','נפתחה מהמסך הבית'):IOS?it('warn','לא נוספה למסך הבית','באייפון זה נדרש כדי לקבל התראות.',`<button class="linkbtn" data-howto="1" data-fix="1">איך מוסיפים</button>`):it('info','נפתחה בדפדפן','באנדרואיד זה לא חובה. אפשר להוסיף למסך הבית מתפריט הדפדפן.'));
+  const out=[]; // 21.12: only the notifications line is shown (device, home screen, teams and calendar lines removed)
   const p=S.push;
   if(p==='on')out.push(S.me&&S.me.known&&!S.me.push?it('warn','ההתראות פעילות בטלפון, אבל לא רשומות אצלנו','כבו והפעילו אותן שוב בלשונית "התראות ויומן".',`<button class="linkbtn" data-go="alerts" data-fix="1">ללשונית התראות ויומן</button>`):it('ok','ההתראות פעילות','אפשר לשלוח התראת בדיקה מלשונית "התראות ויומן".'));
   else if(p==='denied')out.push(it('warn','ההתראות חסומות',IOS?'פותחים הגדרות ← התראות ← טיפ-אוף ← "לאפשר התראות".':'בכרום: לוחצים על הסמל שליד הכתובת ← הרשאות ← התראות ← "אפשר".'));
-  else if(p==='install')out.push(it('warn','אין עדיין התראות','באייפון מפעילים אותן אחרי ההוספה למסך הבית.'));
+  else if(p==='install')out.push(it('warn','אין עדיין התראות','באייפון מפעילים אותן אחרי ההוספה למסך הבית.',`<button class="linkbtn" data-howto="1" data-fix="1">איך מוסיפים</button>`));
   else if(p==='unsupported')out.push(it('warn','הדפדפן הזה לא תומך בהתראות',IOS?'פותחים בספארי.':'נסו בכרום.'));
   else if(p==='off')out.push(it('warn','ההתראות כבויות','נעדכן אתכם כשמשחק זז או מחליף אולם.',`<button class="btn" data-push="on" data-fix="1">הפעלת התראות</button>`));
   else out.push(it('info','בודקים את ההתראות…'));
-  const mine=touched&&S.follows.length;
-  out.push(mine?it('ok',`${S.follows.length===1?'קבוצה אחת':S.follows.length+' קבוצות'} במעקב`):it('warn','עוד לא בחרתם קבוצה','',`<button class="linkbtn" data-go="find" data-fix="1">מציאת קבוצה</button>`));
-  if(!S.me)out.push(it('info','בודקים את היומן…'));
-  else if(S.me.err)out.push(it('info','לא הצלחנו לבדוק את היומן','בדקו את החיבור לאינטרנט.'));
-  else if(S.me.calDay){const [y,m,d]=S.me.calDay.split('-');out.push(it('ok','היומן המתעדכן מחובר',`נקרא לאחרונה ב־${+d}.${+m}.`))}
-  else if(mine)out.push(it('info','היומן המתעדכן לא מחובר','לא חובה. כך כל המשחקים נכנסים ליומן של הטלפון.',`<button class="linkbtn" data-gocal="1" data-fix="1">לחיבור יומן</button>`));
-  return `<section class="sec"><h2>מה בדקנו בטלפון הזה</h2><div class="diag">${out.join('')}</div></section>`}
+  return `<section class="sec"><h2>ההתראות בטלפון הזה</h2><div class="diag">${out.join('')}</div></section>`}
 const WRONG=['השעה','התאריך','האולם','היריבה','זה לא המשחק של הילד שלי'];
 function fbForm(topic,{ph,contact=true,source='help'}){
   if(S.sent[topic+source])return `<div class="fb-done"><b>קיבלנו, תודה.</b><span class="sub">${contact?'אם השארתם פרטים, נחזור אליכם.':'כל רעיון נקרא.'}</span></div>`;
@@ -2160,7 +2152,7 @@ function fbForm(topic,{ph,contact=true,source='help'}){
   </form>`}
 function ideaBox(){
   return `<section class="sec idea"><h2>מה עוד הייתם רוצים בטיפ-אוף?</h2>
-    <p class="sub">כתבו בקצרה. אנחנו קוראים כל רעיון.</p>${fbForm('idea',{ph:'למשל: תזכורת לאימונים, תוצאות בזמן אמת…',source:'my'})}</section>`}
+    <p class="sub">כתבו בקצרה. אנחנו קוראים כל רעיון.</p>${fbForm('idea',{ph:'למשל: משהו שחסר לכם לפני משחק או אחריו…',source:'my'})}</section>`}
 function viewHelp(){
   const faq=FAQ.map(([q,a],i)=>`<details class="faq" id="faq-${i}"><summary>${q}</summary><div class="faq-a">${a}</div></details>`).join('');
   const topics=TOPICS.map(t=>{const open=S.helpOpen===t.id;
@@ -2170,6 +2162,7 @@ function viewHelp(){
    ${diagBox()}
    <section class="sec"><h2>שאלות נפוצות</h2><div class="faqs">${faq}</div></section>
    <section class="sec"><h2>במה אפשר לעזור?</h2><div class="topics">${topics}</div></section>
+   ${ideaBox()}
    <section class="sec"><h2>תצוגה</h2><div class="seg seg3" role="group" aria-label="תצוגה בהירה או כהה">${[['auto','לפי הטלפון'],['light','בהירה'],['dark','כהה']].map(([k,l])=>`<button data-theme-set="${k}" aria-pressed="${(store.get('tipoff.theme','auto')||'auto')===k}">${l}</button>`).join('')}</div></section>
    <section class="sec privacy-box"><h2>הפרטיות שלכם</h2><p class="sub">אין הרשמה. נשמרות רק הקבוצות וההגדרות, ואפשר למחוק הכול בלחיצה.</p>
      <button class="btn ghost danger-t" data-forget="ask">מחיקת המידע שלי</button>
