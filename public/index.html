@@ -758,7 +758,7 @@ async function loadTeamPrac(){if(!touched||!S.follows.length)return;
 /* קט-סל: the association never publishes scores, so parents' reports are the only score, kept and reportable all season */
 const KS=new Set(['ks-a','ks-b','gks-a','gks-b']);const isKs=g=>KS.has(LEAGUES[g.lg].age);
 const repTime=g=>NOW-g.date>=36e5&&(isKs(g)||NOW-g.date<36*36e5); /* from an hour after the start, about when a קט-סל game ends */
-const repOk=g=>touched&&!played(g)&&!S.rep[g.id]&&repTime(g);
+const repOk=g=>touched&&isKs(g)&&!played(g)&&!S.rep[g.id]&&repTime(g);
 /* a parent's report shows for everyone straight away; others can say "correct" / "not correct". Two parents agreeing = confirmed */
 const repOf=g=>{const r=S.rep[g.id];return r&&!played(g)?r:null};
 const repAsk=r=>touched&&!r.ok&&!r.my;
@@ -851,7 +851,7 @@ function hero(g,t){
    <div class="facts">
      <div class="fact">${ic.pin}<span><b>${esc(V.name)}</b>${V.addr?`<span class="sub">${esc(V.addr)}</span>`:''}</span></div>
      <div class="fact">${ic.shirt}<span><b>${kitText(g,t)}</b>. שימו לב לצבע הגופייה</span></div>
-     ${meetRow(g)}${leaveRow(g,t)}
+     ${meetRow(g)}
      ${pracFact(t)}
      ${repFact(g,t)}${plChip(g,t)}
      ${CH.has(g.id)?`<div class="fact warn">${ic.warn}<span>${chText(g)}</span></div>`:''}
@@ -863,7 +863,7 @@ function hero(g,t){
      ${connected()?'':`<a class="act" href="${IOS?CAL_WEBCAL:`https://calendar.google.com/calendar/r?cid=${encodeURIComponent(CAL_WEBCAL)}`}"${IOS?'':' target="_blank" rel="noopener"'} data-ev="hero_cal">${ic.cal}<span>ליומן</span></a>`}
      <a class="act" href="${wa(g,t)}" target="_blank" rel="noopener" data-ev="hero_share">${ic.share}<span>שיתוף</span></a>
    </div>
-   <a class="act cafe" href="${cafe(g)}" target="_blank" rel="noopener" data-ev="hero_cafe">${ic.cup}<span>קפה ליד האולם</span></a>${rideBtn(g,t)}${STORY2()?`<button class="st-btn st-nx" data-stnext="${g.i}" data-st="${t.i}">${ic.ishare}<span>המשחק הבא לסטורי</span></button>`:''}
+   <a class="act cafe" href="${cafe(g)}" target="_blank" rel="noopener" data-ev="hero_cafe">${ic.cup}<span>קפה ליד האולם</span></a>${STORY2()?`<button class="st-btn st-nx" data-stnext="${g.i}" data-st="${t.i}">${ic.ishare}<span>המשחק הבא לסטורי</span></button>`:''}
    ${moreRow(g,t)}
    <div class="h-league">${esc(LEAGUES[g.lg].full)}</div></section>`}
 
@@ -1362,9 +1362,9 @@ function nextCard(g,t){
    <div class="nx-b"><span class="nx-t">${hm(g.date)}</span><div class="nx-d">
      <div><b>יום ${DAYS[g.date.getDay()]}, ${dm(g.date)}</b>. נגד <button class="opp-link sm" data-opp="${o.i}" data-oppf="${t.i}" aria-label="הלו״ז של ${esc(o.name)}">${esc(o.name)}${ic.prev}</button>${isCup(g)?'<span class="cup">גביע</span>':''}</div>
      <div class="sub">${esc(V.name)}${V.addr?', '+esc(V.addr):''}</div>
-     ${meetRow(g)}${leaveRow(g,t)}<div class="nx-kit">${ic.shirt}${kitText(g,t)}. שימו לב לצבע הגופייה</div>${pracKit(t)}${repFact(g,t)}${CH.has(g.id)?`<div class="nx-kit warn">${ic.warn}${chText(g)}</div>`:''}</div></div>
+     ${meetRow(g)}<div class="nx-kit">${ic.shirt}${kitText(g,t)}. שימו לב לצבע הגופייה</div>${pracKit(t)}${repFact(g,t)}${CH.has(g.id)?`<div class="nx-kit warn">${ic.warn}${chText(g)}</div>`:''}</div></div>
    <div class="nx-a ${connected()?'three':'four'}"><a href="${waze(g)}" target="_blank" rel="noopener" data-ev="hero_waze" aria-label="ניווט ב-Waze">${ic.go}Waze</a><a href="${gmaps(g)}" target="_blank" rel="noopener" data-ev="hero_gmaps">גוגל מפות</a>${connected()?'':heroCal()}<a href="${wa(g,t)}" target="_blank" rel="noopener" data-ev="hero_share">${ic.share}שיתוף</a></div>
-   ${liveLine(g,t)}${liveBtn(g)}<a class="nx-cafe" href="${cafe(g)}" target="_blank" rel="noopener" data-ev="hero_cafe">${ic.cup}קפה ליד האולם</a>${rideBtn(g,t)}
+   ${liveLine(g,t)}${liveBtn(g)}<a class="nx-cafe" href="${cafe(g)}" target="_blank" rel="noopener" data-ev="hero_cafe">${ic.cup}קפה ליד האולם</a>
    ${moreRow(g,t)}
   </div>`}
 
@@ -1656,10 +1656,7 @@ function pushAskSheet(){
   return sheet(`<div class="sh-ball">${header().match(/<svg[\s\S]*?<\/svg>/)[0]}</div><h2 tabindex="-1" data-autofocus>איך לקבל עדכונים על המשחקים?</h2>
   <p class="sub">כשהאיגוד משנה שעה, תאריך או אולם, תדעו מיד. אפשר לבחור אחד או את שניהם.</p>
   ${IOS?cal+push:push+cal}<button class="linkbtn sh-skip" data-pushask="no">לא עכשיו</button>`,'איך לקבל עדכונים')}
-function afterFirstTeam(){
-  if(S.onb.nudged||!touched||!S.follows.length)return;
-  S.onb.nudged=true;saveOnb();
-  S.pushAsk=true;track('pushask_show')}
+function afterFirstTeam(){} // 21.12: the "איך לקבל עדכונים?" window after the first team was removed; the card after picking a team and the small window on entering offer the same
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 function demoVideo(){return `<figure class="demo"><video src="/media/practice-demo.mp4" poster="/media/practice-demo.jpg" muted loop playsinline ${RM?'controls':'autoplay'} aria-label="סרטון קצר: הוספת אימון קבוע ותזכורת לטלפון" width="540" height="960"></video>
   <figcaption><ol class="demo-steps"><li>לוחצים <b>"+ אימון"</b> בראש העמוד</li><li>בוחרים ימים ושעה, ושומרים</li><li>מקבלים תזכורת לטלפון לפני כל אימון</li></ol></figcaption></figure>`}
@@ -1792,7 +1789,6 @@ const NG0=store.get('tipoff.nudge',null),NG=NG0||{opens:0,first:Date.now(),seen:
 const saveNg=()=>store.set('tipoff.nudge',NG);
 const firstSec=h=>{const i=h.indexOf('</section>');return i<0?h:h.slice(0,i+10)};
 const NG_STEPS=[
-  ['home',()=>IOS&&!STANDALONE&&(Date.now()-NG.first)>7*864e5,()=>['פתיחה בלחיצה אחת','הוסיפו את טיפ-אוף למסך הבית.','<button class="btn" data-howto="1" data-ngdone="home">איך מוסיפים</button>']],
   ['inv',()=>(Date.now()-NG.first)>14*864e5&&!store.get('tipoff.growChg',0),()=>{const t=TEAMS[KEY[S.follows[0]]];return ['ההורים בקבוצה יודעים על טיפ-אוף?','שלחו להם קישור ללוח של הקבוצה.',`<a class="btn wa-btn" href="${waTeam(t)}" target="_blank" rel="noopener" data-ev="ng_inv_wa" data-ngdone="inv">שליחה בוואטסאפ</a>`]}],
   ['pl',()=>{if(S.follows.some(k=>kidsOf(k).length))return false;let n=0;for(const k of S.follows){const t=TEAMS[KEY[k]];if(t)n+=t.games.filter(g=>isPast(g)&&g.date>=NG.first).length}return n>=3},
     ()=>['השחקן שלי','כמה נקודות בכל משחק, ממוצע ושיא.',`<button class="btn" ${S.follows.length===1?`data-plsetup="${esc(S.follows[0])}"`:'data-plpick="1"'} data-ngdone="pl">להוסיף</button>`]],
