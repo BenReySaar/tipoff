@@ -1135,7 +1135,7 @@ function playerBlock(t,full,pk=t.key){if(!touched)return '';const P=S.players[pk
 /* near the top: a short line to add the player, or the season in one line that opens the full card */
 /* "my player" lives in the top button row: "+ השחקן שלי" until one is added, then a button per child that opens the season */
 function plBtns(ts){if(!touched||!S.follows.length)return '';const kids=ts.flatMap(t=>kidsOf(t.key));
-  if(!kids.length){const unset=ts.filter(t=>!kidsOf(t.key).length);return `<button class="addbtn ghost pl-btn" ${unset.length===1?`data-plsetup="${esc(unset[0].key)}"`:'data-plpick="1"'}>+ השחקן שלי</button>`}
+  if(!kids.length)return ''; // until a player is added, the row under the next game offers it
   return kids.map(pk=>`<button class="addbtn ghost pl-btn${S.plOpen===pk?' on':''}" data-plopen="${esc(pk)}" aria-expanded="${S.plOpen===pk}">🏀 ${esc(plName(pk))}</button>`).join('')}
 /* until a parent adds a child, also explain what it is, under the next game */
 function plAddLine(ts){if(!touched||!S.follows.length||ts.some(t=>kidsOf(t.key).length))return '';
@@ -1875,17 +1875,16 @@ function todayBlock(ts){const day=d=>d.toDateString(),seen=new Set(),list=[];
 function viewMy(){
   const title=`<div class="ptitle"><h1>הקבוצות שלי</h1><div class="pt-btns">${touched&&S.follows.length?'<button class="addbtn ghost" data-edit="1">עריכה</button><button class="addbtn ghost" data-paddtop="1">'+(S.prac.some(p=>S.follows.includes(p.team))?'אימונים':'+ אימון')+'</button>':''}${plBtns(S.follows.map(k=>TEAMS[KEY[k]]).filter(Boolean))}<button class="addbtn" data-go="find">+ קבוצה</button></div></div>`;
   if(!S.follows.length) return `${title}<div class="empty"><h2>עוד לא בחרתם קבוצה</h2><p class="sub">מחפשים את הקבוצה של הילד, והמשחק הבא מופיע כאן.</p><button class="btn" data-go="find">מציאת קבוצה</button></div>${resultsBlock()}`;
+  if(S.follows.length>1&&!S.follows.includes(S.filter)){const nx=k=>{const t=TEAMS[KEY[k]],g=t&&t.games.find(g=>!isPast(g));return g?+g.date:Infinity};S.filter=[...S.follows].sort((a,b)=>nx(a)-nx(b))[0]}
   const keys=S.filter==='all'?S.follows:[S.filter];const ts=keys.map(k=>TEAMS[KEY[k]]);
   const all=S.follows.map(k=>TEAMS[KEY[k]]);
   const multi=ts.length>1;
-  const chips=S.follows.length>1?`<div class="chips" role="group" aria-label="הצגה לפי קבוצה"><span class="chips-l" aria-hidden="true">הצגה:</span>
-     <button class="chip" data-f="all" aria-pressed="${S.filter==='all'}">כל הקבוצות</button>
+  const chips=S.follows.length>1?`<div class="chips" role="group" aria-label="בחירת קבוצה">
      ${S.follows.map(k=>{const t=TEAMS[KEY[k]];return `<button class="chip" data-f="${esc(k)}" aria-pressed="${S.filter===k}">${dot(k)}${esc(t.name)}<small>${nickOf(k)?esc(nickOf(k)):ageLabel(t.lg)}</small></button>`}).join('')}</div>`:'';
   const up=upcomingOf(ts),past=[];ts.forEach(t=>t.games.forEach(g=>{if(isPast(g))past.push({g,t})}));past.sort((x,y)=>y.g.date-x.g.date);
   const demo=!touched?'<div class="banner">אלה שתי קבוצות לדוגמה מהלוח האמיתי. לחצו "+ קבוצה" כדי לבחור את שלכם.</div>':'';
-  const head=`${title}${inAppBar()}${plOpenBlock(ts)}<p class="summary">${summary(all)}</p>${demo}${chips}${(n=>n||pimgNewCard()||homeCard())(nudgeCard(all,ts))}${weekStrip(ts)}`;
-  const pl1=past.length&&touched&&S.follows.includes(past[0].t.key)&&!kidsOf(past[0].t.key).length?`<button class="linkbtn pl-res" data-plsetup="${esc(past[0].t.key)}">+ כמה נקודות קלע השחקן שלכם?</button>`:'';
-  const pastBlock=past.length?`<section class="sec"><h2>תוצאות אחרונות</h2><div class="list">${past.slice(0,4).map((x,i)=>row(x.g,x.t,multi)+(i===0?pl1:'')).join('')}</div></section>`:'';
+  const head=`${title}${inAppBar()}${plOpenBlock(all)}<p class="summary">${summary(all)}</p>${demo}${chips}${(n=>n||pimgNewCard()||homeCard())(nudgeCard(all,ts))}${weekStrip(all)}`;
+  const pastBlock=past.length?`<section class="sec"><h2>תוצאות אחרונות</h2><div class="list">${past.slice(0,4).map((x,i)=>row(x.g,x.t,multi)).join('')}</div></section>`:'';
   if(multi){
     const nexts=ts.map(t=>({t,g:t.games.find(g=>!isPast(g))})).filter(x=>x.g).sort((a,b)=>a.g.date-b.g.date);
     return `${head}${todayBlock(ts)}
@@ -1896,7 +1895,7 @@ function viewMy(){
   const t=ts[0],next=up[0],rest=up.slice(1);
   return `${head}
    ${next?hero(next.g,next.t):`<div class="empty"><p>אין משחקים קרובים בלוח.</p>${touched?`<button class="linkbtn" data-menu-open="${esc(t.key)}">אפשרויות לקבוצה</button>`:''}</div>`}
-   ${roundCards(ts)}
+   ${plAddLine(ts)}${roundCards(ts)}
    ${comingMonth(ts,new Set(next?[next.g.i]:[]))}
    ${pastBlock}${standings(t.lg,t.i)}${resultsBlock()}${touched?inviteBlock(ts):''}`}
 
