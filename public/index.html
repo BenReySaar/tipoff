@@ -172,13 +172,13 @@ header.top{display:flex;align-items:center;justify-content:space-between;gap:12p
 .h-league{font-size:12.5px;color:var(--muted)}
 
 /* next game per team (several teams) */
-.nx{border-top:1px solid var(--line);padding:16px 0 4px;display:flex;flex-direction:column;gap:12px}
+.nx{border-top:1px solid var(--line);padding:12px 0 4px;display:flex;flex-direction:column;gap:8px}
 .nx:first-of-type{border-top:0;padding-top:0}
 .nx-h{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .nx-h b{font-size:16px}
 .nx-rel{margin-inline-start:auto;color:var(--accent);font-weight:700;font-size:14px}
-.nx-b{display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:start}
-.nx-t{font-size:36px;font-weight:600;line-height:1;letter-spacing:-.02em}
+.nx-b{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:start}
+.nx-t{font-size:30px;font-weight:600;line-height:1;letter-spacing:-.02em}
 .nx-d{min-width:0;display:flex;flex-direction:column;gap:3px;overflow-wrap:anywhere;font-size:14.5px}
 .nx-kit{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--muted)}
 .nx-kit svg{width:15px;height:15px}
@@ -305,7 +305,7 @@ tr.me td{font-weight:700;background:var(--fill)}
 .al{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid var(--line)}
 .sw{width:46px;height:28px;border-radius:999px;background:var(--line-2);position:relative;border:0;flex:none}
 .sw::after{content:"";position:absolute;top:3px;right:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:right .15s}
-.sw[aria-checked="true"]{background:var(--ink)}
+.sw[aria-checked="true"]{background:var(--accent)}.alert-card.dim .sw{opacity:.45}
 .sw[aria-checked="true"]::after{right:21px}
 .calbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .calurl{width:100%;font:inherit;font-size:13px;padding:9px;border:1px solid var(--line-2);border-radius:10px;background:var(--bg);color:var(--ink);direction:ltr}
@@ -1180,7 +1180,7 @@ const tlink=(t,from)=>!t.id?esc(t.name):`<button class="opp-link sm" data-opp="$
 function oppRow(g,o,mine){const op=TEAMS[g.h===o.i?g.a:g.h],home=g.h===o.i,ours=mine!=null&&(g.h===mine||g.a===mine);
   let right;const x=NOW>=g.date&&scoreOf(g);if(x){const my=home?x.hs:x.as,them=home?x.as:x.hs;right=`<span class="res ${my>them?'w':'l'}">${my>them?'ניצחון':'הפסד'}</span> <span class="score">${my}–${them}</span>${x.rep?' '+repInfo(g,S.rep[g.id]):''}`}
   else right=isPast(g)?(isKs(g)?'':'<span class="res p">טרם עודכן</span>'):`<span class="op-t">${hm(g.date)}</span>`;
-  if(x)right=right+stBtn(g,o);
+  if(x&&((touched&&S.follows.includes(o.key))||S.res.includes(o.key)))right=right+stBtn(g,o);
   return `<li class="op-row${ours?' ours':''}"><span class="op-d">${dm(g.date)}</span><span class="op-n">נגד ${tlink(op,mine)}${ours?' <span class="rep-tag">המשחק שלכם</span>':''}</span><span class="op-r">${right}</span></li>`}
 /* A team's own page: /team/<association id>. Shareable, opens straight from a link, back goes to the previous team.
    Visiting never changes the parent's teams or alerts; only the follow buttons do. */
@@ -1202,7 +1202,7 @@ function teamView(){const o=TEAMS[S.team.ti],from=S.team.from;
   const mineF=touched&&S.follows.includes(o.key),mineR=S.res.includes(o.key);
   const rows=tableRows(o.lg),pos=rows.findIndex(r=>r.id===o.i),pl=!ksLg(o.lg)&&rows[pos]&&rows[pos].p;
   const back=`<button class="back op-back" data-teamback="1">${ic.prev}<span>${S.teamDepth>0?'חזרה':'לטיפ-אוף'}</span></button>`;
-  const follow=mineF?'<p class="sub op-fol">הקבוצה שלכם · מופיעה ב"המשחקים שלי"</p>':mineR?`<p class="sub op-fol">במעקב תוצאות · <button class="linkbtn" data-teamfollow="${o.i}">שינוי</button></p>`:`<div class="op-fol"><button class="btn sm" data-teamfollow="${o.i}">+ לעקוב אחרי הקבוצה</button></div>`;
+  const follow=mineF?'<p class="sub op-fol">הקבוצה שלכם · מופיעה ב"המשחקים שלי"</p>':mineR?`<p class="sub op-fol">במעקב תוצאות · <button class="linkbtn" data-teamfollow="${o.i}">שינוי</button></p>`:`<div class="op-fol"><button class="rep-btn" data-teamfollow="${o.i}">+ לעקוב אחרי הקבוצה</button></div>`;
   let nxt='';
   if(nx){const op=TEAMS[nx.h===o.i?nx.a:nx.h],home=nx.h===o.i;
     nxt=`<section class="sec tnext"><h3 class="op-h">המשחק הבא</h3><p class="tn-when"><b>יום ${DAYS[nx.date.getDay()]}, ${dm(nx.date)}</b> · <span class="tn-t">${hm(nx.date)}</span></p>
@@ -1738,12 +1738,16 @@ function monthList(ts,skip,multi){
   const soonAll=allUp.filter(x=>x.g.date<until),later=allUp.filter(x=>x.g.date>=until&&!skip.has(x.g.i));
   const wk=d=>dkey(weekStart(d)),busy=new Set(soonAll.map(x=>wk(x.g.date)));
   const out=[];const thisW=weekStart(NOW);
+  /* empty weeks in a row become one line: "אין משחק עד <the next game's date>" */
+  let gap0=null,gap1=null;
+  const flush=nextD=>{if(!gap0)return;out.push(`<span class="gap">${nextD?'אין משחק עד '+dm(nextD):'אין משחק '+dm(gap0)+'–'+dm(addDays(gap1,6))}</span>`);gap0=gap1=null};
   for(let s=thisW;s<until;s=addDays(s,7)){
     const items=soonAll.filter(x=>wk(x.g.date)===dkey(s)&&!skip.has(x.g.i));
-    if(!busy.has(dkey(s))){const e=addDays(s,6);out.push(`<span class="gap">${s.getTime()===thisW.getTime()?'השבוע':'שבוע'} ${dm(s)}–${dm(e)} · אין משחק</span>`)}
-    else items.forEach(x=>out.push(row(x.g,x.t,multi)))}
+    if(!busy.has(dkey(s))){if(!gap0)gap0=s;gap1=s}
+    else{const first=soonAll.find(x=>wk(x.g.date)===dkey(s));flush(first&&first.g.date);items.forEach(x=>out.push(row(x.g,x.t,multi)))}}
+  flush(later.length?later[0].g.date:null);
   let body=out.length?`<div class="list">${out.join('')}</div>`:'';
-  if(!soonAll.some(x=>!skip.has(x.g.i))&&later.length)body+=`<p class="sub">המשחק הבא אחרי החודש הקרוב:</p><div class="list">${row(later[0].g,later[0].t,multi)}</div>`;
+  if(!soonAll.some(x=>!skip.has(x.g.i))&&later.length)body+=`<div class="list">${row(later[0].g,later[0].t,multi)}</div>`;
   if(!allUp.length)body=`<p class="sub">אין עוד משחקים בלוח העונה.</p>`;
   return {body,total:allUp.length}}
 function comingMonth(ts,skip){
@@ -2070,7 +2074,7 @@ function viewAlerts(){
   const mine=touched&&S.follows.length;
   return `<section class="sec"><h1>התראות ויומן</h1><p class="sub">הודעה לטלפון כשמשחק משתנה.</p></section>
    ${box}${S.pushMsg?`<div class="banner">${esc(S.pushMsg)}</div>`:''}
-   <section class="sec"><h2>על מה להתריע</h2><div class="alert-card">${sw('change','שינוי מועד או אולם','מיד כשהאיגוד מעדכן.')}${sw('eve','תזכורת ערב לפני','בשעה 20:00, עם השעה, האולם ובית או חוץ')}${sw('result','תוצאה סופית','גם לקבוצות שב"מעקב תוצאות"')}</div></section>
+   <section class="sec"><h2>על מה להתריע</h2><div class="alert-card${S.push==='on'?'':' dim'}">${sw('change','שינוי מועד או אולם','עד חצי שעה מהעדכון באיגוד.')}${sw('eve','תזכורת ערב לפני','בשעה 20:00, עם השעה, האולם ובית או חוץ')}${sw('result','תוצאה סופית','גם לקבוצות שב"מעקב תוצאות"')}</div></section>
    <section class="sec" id="cal"><h2>יומן שמתעדכן לבד</h2>
      <p class="sub">מחברים פעם אחת, והמשחקים נכנסים ליומן ומתעדכנים לבד.</p>
      ${mine?`<div class="calbtns"><a class="btn" href="${CAL_WEBCAL}" data-ev="cal_sub">יומן אייפון</a><a class="btn ghost" href="https://calendar.google.com/calendar/r?cid=${encodeURIComponent(CAL_WEBCAL)}" target="_blank" rel="noopener" data-ev="cal_sub">יומן גוגל</a></div>
@@ -2086,7 +2090,7 @@ function viewAlerts(){
 /* ---------- help: FAQ, "how can we help", ideas ---------- */
 const FAQ=[
  ['מאיפה מגיעים המשחקים?','מאתר איגוד הכדורסל. טיפ-אוף בודקת את הלוח כל חצי שעה ומתעדכנת לבד. טיפ-אוף אינה מטעם האיגוד, ובכל סתירה הקובע הוא האיגוד והמאמן.'],
- ['משחק זז. תוך כמה זמן אדע?','עד שעה מהרגע שהאיגוד מעדכן את האתר שלו. אם הפעלתם התראות, תקבלו הודעה לטלפון. בין 23:00 ל־08:00 לא שולחים התראות: מה שהשתנה בלילה מגיע בהודעה אחת בבוקר. שינוי שהמאמן הודיע עליו ועוד לא עודכן באתר האיגוד יופיע כאן רק אחרי העדכון שם.'],
+ ['משחק זז. תוך כמה זמן אדע?','עד חצי שעה מהרגע שהאיגוד מעדכן את האתר שלו. אם הפעלתם התראות, תקבלו הודעה לטלפון. בין 23:00 ל־08:00 לא שולחים התראות: מה שהשתנה בלילה מגיע בהודעה אחת בבוקר. שינוי שהמאמן הודיע עליו ועוד לא עודכן באתר האיגוד יופיע כאן רק אחרי העדכון שם.'],
  ['איך מוסיפים עוד ילד או עוד קבוצה?','ב"המשחקים שלי" לוחצים "+ קבוצה". אפשר לעקוב אחרי כמה קבוצות, ולכל אחת יש צבע משלה ברצועת השבוע.'],
  ['אפשר לקבל תזכורת לאימונים?','כן. לוחצים על ⋯ בכרטיס של הקבוצה ובוחרים "אימונים קבועים", או על "+ הוספת אימונים קבועים" בכרטיס. מוסיפים ימים, שעה ומקום, ובוחרים מתי לקבל תזכורת. האימונים נכנסים גם ליומן המתעדכן. הם לא מגיעים מהאיגוד, ולכן אם אימון בוטל, מסמנים "אין אימון השבוע" ברצועת השבוע.'],
  ['איך מבדילים בין הקבוצות של שני ילדים?','לוחצים על ⋯ בכרטיס של הקבוצה ונותנים לה כינוי, למשל "של דניאל". הכינוי מופיע בכרטיס, בהתראות וביומן, רק בטלפון שלכם. באותו תפריט אפשר גם להסיר קבוצה.'],
