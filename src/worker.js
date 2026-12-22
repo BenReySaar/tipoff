@@ -39,6 +39,25 @@ async function vapidOf(env) {
   vapidCache = stored;
   return { ...stored, subject };
 }
+// robots that fetch a page to draw a link preview (WhatsApp, Facebook/Instagram/iMessage, Telegram, X, Slack, Discord, LinkedIn, Google, ...)
+const PREVIEW_BOT = /whatsapp|facebookexternalhit|facebot|meta-externalagent|telegrambot|twitterbot|slackbot|discordbot|linkedinbot|skypeuripreview|pinterest|applebot|googlebot|google-inspectiontool|bingbot|embedly|iframely|vkshare|redditbot|bot\b|preview/i;
+// the app's page with one team's name in the title and link preview, and its next game in the preview text
+function teamMeta(html, pack, id, href) {
+  const ti = pack ? pack.tm.findIndex(x => x[2] === id) : -1;
+  if (ti < 0) return html;
+  const t = pack.tm[ti], L = pack.lg[t[1]], name = escAttr(t[0]), lg = escAttr(L[0]);
+  const now = ymd(new Date());
+  let nx = null;
+  for (const g of pack.g) if ((g[3] === ti || g[4] === ti) && g[1] >= now && (!nx || g[1] < nx[1])) nx = g;
+  const desc = nx
+    ? `המשחק הבא: ${dayDate(nx[1])} · ${fromD(nx[1]).hm} נגד ${escAttr(pack.tm[nx[3] === ti ? nx[4] : nx[3]][0])}. כל המשחקים בטיפ-אוף, בלי הרשמה.`
+    : `הלו״ז, התוצאות והמשחק הבא של ${name}. בטיפ-אוף, בלי הרשמה.`;
+  return html.replace(/<title>[^<]*<\/title>/, `<title>${name} · טיפ-אוף</title>`)
+    .replace(/(<meta property="og:title" content=")[^"]*/, `$1${name} · ${lg}`)
+    .replace(/(<meta property="og:description" content=")[^"]*/, `$1${desc}`)
+    .replace(/(<meta name="description" content=")[^"]*/, `$1${desc}`)
+    .replace(/(<meta property="og:url" content=")[^"]*/, `$1${escAttr(href)}`);
+}
 async function getPack(env) { const t = await env.KV.get('pack'); return t ? JSON.parse(t) : null; }
 async function track(env, device, type) {
   await env.DB.prepare('INSERT INTO activity(day,device,type,n) VALUES(?,?,?,1) ON CONFLICT(day,device,type) DO UPDATE SET n=n+1')
@@ -684,6 +703,17 @@ export default {
     try {
       if (p.startsWith('/api/') || p.startsWith('/cal/') || p === '/stats') await ensureSchema(env);
       // the most followed clubs, for ready buttons above the search ("c" = plays mostly in Dan / Sharon leagues, where the Meta campaign runs)
+      // how many parents follow a team (devices with a full follow), for "more than N parents" on the first screen; cached 6 hours
+      if (p === '/api/count' && req.method === 'GET') {
+        const ck = new Request(new URL('/__count', url));
+        const hit = await caches.default.match(ck);
+        if (hit) return hit;
+        const r = await env.DB.prepare(`SELECT COUNT(DISTINCT device) n FROM follows WHERE kind='full'`).first();
+        const res = json({ n: (r && r.n) || 0 });
+        res.headers.set('cache-control', 'public, max-age=21600');
+        await caches.default.put(ck, res.clone());
+        return res;
+      }
       if (p === '/api/popular' && req.method === 'GET') {
         const ck = new Request(new URL('/__popular', url));
         const hit = await caches.default.match(ck);
@@ -913,16 +943,21 @@ export default {
       const tm = p.match(/^\/team\/(\d+)\/?$/);
       if (tm && req.method === 'GET') {
         const page = await env.ASSETS.fetch(new Request(new URL('/', url), req));
-        let html = await page.text();
-        const pack = await getPack(env).catch(() => null);
-        const t = pack && pack.tm.find(x => x[2] === +tm[1]);
-        if (t) {
-          const L = pack.lg[t[1]], name = escAttr(t[0]), lg = escAttr(L[0]);
-          html = html.replace(/<title>[^<]*<\/title>/, `<title>${name} · טיפ-אוף</title>`)
-            .replace(/(<meta property="og:title" content=")[^"]*/, `$1${name} · ${lg}`)
-            .replace(/(<meta property="og:description" content=")[^"]*/, `$1הלו״ז, התוצאות והמשחק הבא של ${name}. בטיפ-אוף, בלי הרשמה.`);
-        }
+        const html = teamMeta(await page.text(), await getPack(env).catch(() => null), +tm[1], url.href);
         return new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' } });
+      }
+      // a team link shared from the app (/?t=<id>&s=…): link previews (WhatsApp and the like) get the team's name and next game.
+      // Only for link-preview robots, so a parent opening the link gets the plain app as fast as before.
+      if (p === '/' && req.method === 'GET') {
+        const tid = url.searchParams.get('t');
+        if (tid && /^\d+$/.test(tid) && PREVIEW_BOT.test(req.headers.get('user-agent') || '')) {
+          try {
+            const page = await env.ASSETS.fetch(req);
+            const html = teamMeta(await page.text(), await getPack(env).catch(() => null), +tid, url.href);
+            return new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' } });
+          } catch (e) { /* fall back to the plain app */ }
+        }
+        return env.ASSETS.fetch(req);
       }
       return env.ASSETS.fetch(req);
     } catch (e) {

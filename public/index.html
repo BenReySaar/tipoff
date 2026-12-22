@@ -316,7 +316,7 @@ tr.me td{font-weight:700;background:var(--fill)}
 /* tab bar */
 .pa{position:fixed;left:12px;right:12px;bottom:calc(72px + env(safe-area-inset-bottom,0px));z-index:21;max-width:480px;margin:0 auto;background:var(--card,#fff);border:1px solid var(--line-2);border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.2);padding:14px 16px;display:flex;flex-direction:column;gap:6px}.pa b{font-size:16px}.pa .sub{margin:0;font-size:14px}.pa-b{display:flex;align-items:center;gap:12px;margin-top:4px}.pim-rep{display:flex;flex-direction:column;gap:6px;background:var(--bg-2,#F2F4F7);border-radius:14px;padding:12px 14px;margin:4px 0 10px}.pim-rep .sub{margin:0;font-size:13px}.pa-b .btn{flex:1;min-height:46px;display:flex;align-items:center;justify-content:center;text-decoration:none}.pk-cal{display:flex;flex-direction:column;gap:8px;border:2px solid var(--navy,#1C3358);border-radius:16px;padding:14px;margin-top:4px}.pk-cal b{font-size:16px}.pk-cal .sub{margin:0;font-size:14px}.sharecard .pk-cal .btn{background:var(--navy,#1C3358);color:#fff;border:0;display:flex;align-items:center;justify-content:center;min-height:52px;font-size:17px;font-weight:700;text-decoration:none;margin:0}.pk-cal .linkbtn{align-self:center;font-size:13px;font-weight:600}
 .pick-i{flex:1;min-width:0;display:flex;gap:10px;align-items:center;background:none;border:0;padding:0;font:inherit;color:inherit;text-align:start;cursor:pointer}.pick-tx{min-width:0;display:flex;flex-direction:column;gap:1px}
-.val{margin:2px 0 0;font-size:14px;font-weight:600;color:var(--ink)}.search{position:relative}.search input::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
+.val{margin:2px 0 0;font-size:14px;font-weight:600;color:var(--muted)}.trust{margin:2px 0 0;font-size:16px;font-weight:700;color:var(--ink)}.trust b{color:var(--accent);font-weight:800}.search{position:relative}.search input::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .q-x{flex:none;border:0;background:var(--fill);color:var(--ink);width:32px;height:32px;border-radius:50%;font-size:15px;cursor:pointer;display:grid;place-items:center}
 .age .grade{font-size:12.5px;color:var(--ink);font-weight:500}
 .nores{display:flex;flex-direction:column;gap:8px;align-items:flex-start;background:var(--card,var(--bg));border-radius:16px;padding:14px 16px}.nores p{margin:0}.nores .linkbtn{font-size:inherit;font-weight:700;min-height:32px}
@@ -1597,7 +1597,6 @@ const AD=(()=>{const g=k=>(params.get('utm_'+k)||'').toLowerCase().replace(/[^a-
   if(src){const a={s:src,m:g('medium'),c:g('campaign'),ct:g('content')};if(!store.get('tipoff.ad',null))store.set('tipoff.ad',a);return {...a,fresh:true}}
   return store.get('tipoff.ad',null)})();
 /* the find screen's heading, per ad (utm_content) */
-const AD_COPY={e:{h:'באיזו קבוצה משחקים אצלכם?',p:'בוחרים קבוצה, ומקבלים עדכון כשמשחק זז.'}};
 const myRefs=(params.get('my')||'').split(',').map(fromRef).filter(Boolean);
 if(myRefs.length&&!touched){touched=true;store.set('tipoff.touched',true);S.follows=myRefs.map(t=>t.key);store.set('tipoff.follows',S.follows)}
 S.invite=null;const inv=fromRef(params.get('t'));
@@ -2032,13 +2031,17 @@ function didYouMean(q){if(!VOCAB){VOCAB={};for(const t of TEAMS)for(const w of t
   return changed?out.join(' '):null}
 const AGEW=()=>new Set(AGES.flatMap(a=>normQ(a.name).split(' ')));
 const ageHead=id=>{const a=ageOf(id);return a.adult?a.name+(a.g==='F'?' נשים':' גברים'):a.name+(a.g==='F'&&id.startsWith('gks')?' בנות':'')+(GRADE[id]?' · '+GRADE[id]:'')};
-const VALUE_LINE='<p class="val">חינם · בלי הרשמה · מתריעים אם משחק זז או מתבטל</p>';
+// "more than N parents" under the search: N = devices following a team, from /api/count, rounded down to hundreds
+function parentsLine(){
+  if(S.pc===undefined){S.pc=null;fetch('/api/count').then(r=>r.json()).then(j=>{S.pc=+j.n||0;if(S.view==='find')render()}).catch(()=>{S.pc=0})}
+  const n=Math.floor((S.pc||0)/100)*100;return n>=100?`<p class="val">יותר מ-${n} הורים כבר עוקבים אחרי הקבוצות שלהם</p>`:''}
 function viewFind(){
   const q=S.q.trim();
   const root=!S.age&&q.length<2&&S.findMode!=='res';
   if(!S.fvT&&!(touched&&S.follows.length)&&S.findMode!=='res'){S.fvT=1;setTimeout(()=>track('find_view'))}
   const bigQ=!S.age&&S.findMode!=='res';
-  const search=bigQ?`${root?clubChips():''}<div class="qbig"><label for="q" class="qbig-l${adLand()&&S.popList&&S.popList.length?' qad':''}">${adLand()&&S.popList&&S.popList.length?'מועדון אחר? כתבו את השם':'כתבו שם מועדון וגיל'}</label><label class="search big">${ic.search}<input id="q" type="search" aria-label="${adLand()&&S.popList&&S.popList.length?'מועדון אחר? כתבו את השם':'כתבו שם מועדון וגיל'}" placeholder="למשל: טבעון ילדים ב׳" value="${esc(S.q)}" autocomplete="off">${S.q?'<button type="button" class="q-x" data-qclear="1" aria-label="ניקוי החיפוש">✕</button>':''}</label></div>${!(touched&&S.follows.length)&&!adLand()?VALUE_LINE:''}${root?'<h2 class="or-h">או לפי גיל וליגה</h2>':''}`
+  const noT=!(touched&&S.follows.length);
+  const search=bigQ?`${root&&!noT?clubChips():''}<div class="qbig"><label for="q" class="qbig-l">כתבו שם מועדון וגיל</label><label class="search big">${ic.search}<input id="q" type="search" aria-label="כתבו שם מועדון וגיל" placeholder="למשל: טבעון ילדים ב׳" value="${esc(S.q)}" autocomplete="off">${S.q?'<button type="button" class="q-x" data-qclear="1" aria-label="ניקוי החיפוש">✕</button>':''}</label></div>${noT?parentsLine():''}${root&&noT?clubChips():''}${root?'<h2 class="or-h">או לפי גיל וליגה</h2>':''}`
     :`<label class="search">${ic.search}<input id="q" type="search" aria-label="חיפוש קבוצה לפי שם או עיר" placeholder="חיפוש קבוצה, למשל: הפועל נס ציונה" value="${esc(S.q)}" autocomplete="off"></label>`;
   if(q.length>=2){const {sm,hits:all,near}=findHits(q);
     S.smartOn=!!sm;if(sm&&!S.smT){S.smT=1;setTimeout(()=>track('smart_search'))}
@@ -2091,10 +2094,9 @@ function adSample(){
 function findHead(){const RES=S.findMode==='res';const ia=RES?'':inAppBar();
   const adL=!RES&&adLand(),clubOn=!RES&&S.q&&S.qClub===S.q&&!(touched&&S.follows.length);
   const top=RES?`<section class="sec"><h1>קבוצה למעקב תוצאות</h1><p class="sub">רק תוצאה סופית, בלי לוח ובלי יומן. <button class="linkbtn" data-mode="full">לחיפוש רגיל</button></p></section>`
-    :adL?`<section class="sec ad-l"><h1>כל המשחקים של הקבוצה שלכם, במקום אחד</h1>${VALUE_LINE}${adSample()}</section>`
     :clubOn?`<section class="sec"><h1>${esc(S.q)}</h1><p class="sub">באיזו קבוצה? לוחצים "עקבו", וזהו.</p></section>`
-    :(S.newcomer&&!(touched&&S.follows.length)&&!S.age?(c=>`<section class="sec"><h1>${c.h}</h1><p class="sub">${c.p}</p></section>`)((AD&&AD_COPY[AD.ct])||{h:'באיזו קבוצה הילד משחק?',p:'בוחרים את הקבוצה של הילד, והמשחקים מופיעים מיד.'}):`<section class="sec"><h1>מציאת קבוצה</h1></section>`);
-  const back=S.newcomer&&!(touched&&S.follows.length)?(S.age?'':`<button class="linkbtn look-first" data-welcome="skip">רק להסתכל קודם ›</button>`):`<button class="back" data-go="my">${ic.prev}<span>המשחקים שלי</span></button>`;
+    :(!(touched&&S.follows.length)&&!S.age?`<section class="sec${adL?' ad-l':''}"><h1>כל המשחקים של הילד או הילדה, במקום אחד</h1><p class="sub">מתריעים לכם אם משחק זז, משנה אולם או מתבטל</p><p class="trust"><b>חינם</b> · <b>בלי הרשמה</b></p>${adL?adSample():''}</section>`:`<section class="sec"><h1>מציאת קבוצה</h1></section>`);
+  const back=!(touched&&S.follows.length)?'':`<button class="back" data-go="my">${ic.prev}<span>המשחקים שלי</span></button>`;
   const fr=S.fromRound!=null&&S.league===S.fromRound&&!RES?(R=>`<div class="rd-in"><span class="rd-k">שותף איתכם מקבוצת ההורים</span><b>${esc(LEAGUES[S.fromRound].full)}</b><span class="sub">כל המשחקים, התוצאות והטבלה. בלי הרשמה. בחרו את הקבוצה שלכם:</span>${R&&R.moves.length?R.moves.slice(0,2).map(m=>`<span class="rd-m"><span class="${m.d>0?'up':'dn'}" dir="ltr">${m.d>0?'▲':'▼'} ${Math.abs(m.d)}</span><span class="nm">${esc(TEAMS[m.id].name)}</span><span class="sub">מקום ${m.now}</span></span>`).join(''):''}</div>`)(roundOf(S.fromRound)):'';
   return ia+back+top+fr}
 
@@ -2288,6 +2290,7 @@ async function sendFeedback(form){
   render()}
 
 function render(){
+  if(S.view==='my'&&!S.team&&!S.follows.length&&!S.res.length)S.view='find';
   window.__view=S.team?'team':S.view;
   if(S.openPimg&&S.follows.length&&!overlayOpen()){S.openPimg=0;store.set('tipoff.pimgNew',1);openPrac()}
   if(S.ksWant&&!S.ksPop&&!overlayOpen()&&!S.view.startsWith('find')){S.ksWant=false;setTimeout(()=>{if(!overlayOpen()&&!store.get('tipoff.kspop',false)){S.ksPop=true;track('ks_pop');render()}},600)}
