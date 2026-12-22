@@ -2042,9 +2042,8 @@ function viewFind(){
     :`<label class="search">${ic.search}<input id="q" type="search" aria-label="חיפוש קבוצה לפי שם או עיר" placeholder="חיפוש קבוצה, למשל: הפועל נס ציונה" value="${esc(S.q)}" autocomplete="off"></label>`;
   if(q.length>=2){const {sm,hits:all,near}=findHits(q);
     S.smartOn=!!sm;if(sm&&!S.smT){S.smT=1;setTimeout(()=>track('smart_search'))}
-    // parents look for kids' teams: adults stay hidden unless asked for, or unless they are all there is
-    const isAd=t=>ageOf(LEAGUES[t.lg].age).adult,adN=all.filter(isAd).length,hideAd=!S.qAdults&&adN>0&&adN<all.length;
-    const hits=hideAd?all.filter(t=>!isAd(t)):all;
+    // adults' teams are always shown, as their own groups at the end (ages are sorted youngest first, adults last)
+    const hideAd=false,adN=0,hits=all;
     let body;
     if(hits.length){if(!S.fRes){S.fRes=1;setTimeout(()=>track('find_results'))}
       const multi=new Set(hits.map(t=>LEAGUES[t.lg].age)).size>1;let last=null,list='';
