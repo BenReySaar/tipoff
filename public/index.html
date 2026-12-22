@@ -860,6 +860,7 @@ function repSheet(){const g=GAMES[S.repG],H=TEAMS[g.h],A=TEAMS[g.a],v=k=>esc(S.r
       <label for="rp-a"><span>${esc(A.name)}</span><input id="rp-a" type="number" inputmode="numeric" min="0" max="250" data-rp="a" value="${v('a')}"></label></div>
       ${S.pErr?`<p class="fb-err" role="alert">${S.pErr}</p>`:''}
       <button class="btn wide" type="submit">שליחה</button></form>
+    ${own&&isKs(g)?`<a class="rep-ask" href="${repAskWa(g,own)}" target="_blank" rel="noopener" data-ev="rep_ask_share">לא יודעים? לשאול בקבוצת ההורים</a>`:''}
     <p class="sub">${isKs(g)?'ההורים בשתי הקבוצות יקבלו את התוצאה.':'ההורים בשתי הקבוצות יקבלו את התוצאה, עד שהאיגוד יפרסם את התוצאה הרשמית.'}</p>
     <button class="linkbtn sh-skip" data-repclose="1">${S.repDraft.prompt?'אחר כך':'ביטול'}</button>`,'איך נגמר?')}
 function toggleFollow(key){const was=S.follows.includes(key);
@@ -888,7 +889,7 @@ function hero(g,t){
      ${repFact(g,t)}${plChip(g,t)}
      ${CH.has(g.id)?`<div class="fact warn">${ic.warn}<span>${chText(g)}</span></div>`:''}
    </div>
-   ${liveLine(g,t)}${liveBtn(g)}
+   ${liveLine(g,t)}${liveBtn(g)}${rptRow(g,t)}
    <div class="actions ${connected()?'three':'four'}">
      <a class="act primary" href="${waze(g)}" target="_blank" rel="noopener" data-ev="hero_waze" aria-label="ניווט ב-Waze">${ic.go}<span>Waze</span></a>
      <a class="act" href="${gmaps(g)}" target="_blank" rel="noopener" data-ev="hero_gmaps">${ic.pin}<span>גוגל מפות</span></a>
