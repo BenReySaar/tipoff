@@ -1571,6 +1571,7 @@ function copyTeam(key,k='team'){const t=TEAMS[KEY[key]];if(!t)return;track(k==='
 /* keep the chosen teams in the address, so "add to home screen" carries them (an iPhone home-screen app starts with empty storage) */
 function syncURL(){if(S.team)return;try{const refs=(touched?S.follows:[]).map(k=>tref(TEAMS[KEY[k]])).join(',');
   let want=refs?'/?my='+refs:'/';
+  if(IN_SOCIAL)want+=(want.includes('?')?'&':'?')+'s=inapp&g=home';
   if(S.howto&&IOS&&!STANDALONE)want+=(want.includes('?')?'&':'?')+'d='+DEV; // while the guide is open: "add to home screen" copies this address
   if(location.pathname+location.search!==want)history.replaceState(null,'',want)}catch(e){}}
 function inviteBlock(ts){
@@ -1605,6 +1606,7 @@ S.invite=null;const inv=fromRef(params.get('t'));
 if(inv){if(touched&&S.follows.includes(inv.key))S.filter=inv.key;else S.invite=inv.key}
 S.onb=store.get('tipoff.onb',{});
 {const m=location.pathname.match(/^\/team\/(\d+)\/?$/);if(m){const t=TEAMS.find(x=>x.id===+m[1]);if(t){S.team={ti:t.i,from:null,all:false};S.teamDepth=0;try{history.replaceState({tp:1,ti:t.i,from:null},'',location.pathname)}catch(e){}S.teamLink=1}else{try{history.replaceState(null,'','/')}catch(e){}}}}
+if(params.get('g')==='home'&&!/FBAN|FBAV|FB_IAB|FB4A|Instagram/i.test(navigator.userAgent||'')&&!(matchMedia('(display-mode: standalone)').matches||navigator.standalone===true)&&!store.get('tipoff.hgAuto',0))store.set('tipoff.hgWant',1);
 S.welcome=false;S.newcomer=!S.team&&!S.invite&&!touched&&!S.onb.welcomed;if(S.newcomer){S.view='find';S.onb.welcomed=true;store.set('tipoff.onb',S.onb)}
 {const sl=params.get('l'),li=sl?LEAGUES.findIndex(L=>L.slug===sl):-1;if(li>=0&&!S.team&&!S.invite){S.view='find';S.findMode=null;S.age=LEAGUES[li].age;S.league=li;S.fromRound=li;S.newcomer=false;S.onb.welcomed=true;store.set('tipoff.onb',S.onb)}}
 {const rf=(params.get('ref')||'').toLowerCase();if(/^[a-f0-9]{6}$/.test(rf))S.refIn=rf}
@@ -1915,7 +1917,7 @@ function homeCard(){
   return `<section class="hc" aria-labelledby="hch"><div class="hc-h"><h2 id="hch">רוצים לדעת מיד כשמשחק זז?</h2>${x}</div><p class="sub">באייפון התראות מגיעות רק כשטיפ-אוף במסך הבית. זה לוקח חצי דקה:</p>
     <ol class="hc-s">${li(1,share)}${li(2,'בוחרים <b>הוספה למסך הבית</b>')}${li(3,'פותחים את טיפ-אוף <b>מהאייקון</b>, ומפעילים התראות')}</ol>
     <button class="btn wide" data-howto="1" data-ev="home_how">הראו לי איך</button></section>`}
-const inappURL=()=>{const u=new URL(location.href);[...u.searchParams.keys()].filter(k=>k.startsWith('utm_')).forEach(k=>u.searchParams.delete(k));u.searchParams.set('s','inapp');return u};
+const inappURL=()=>{const u=new URL(location.href);[...u.searchParams.keys()].filter(k=>k.startsWith('utm_')).forEach(k=>u.searchParams.delete(k));u.searchParams.set('s','inapp');u.searchParams.set('g','home');return u};
 const chromeIntent=u=>`intent://${u.host}${u.pathname}${u.search}#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent(u.href)};end`;
 function inappSheet(){
   if(!S.inShT){S.inShT=1;setTimeout(()=>track('inapp_sheet'))}
@@ -2310,6 +2312,8 @@ async function sendFeedback(form){
 
 function render(){
   if(S.view==='my'&&!S.team&&!S.follows.length&&!S.res.length)S.view='find';
+  if(store.get('tipoff.hgWant',0)&&!IN_SOCIAL&&touched&&S.follows.length&&!S.team&&!overlay()){store.set('tipoff.hgWant',0);const k=installKind();
+    if(k!=='done'&&k!=='desktop'){S.howto=true;S.howtoAuto=false;store.set('tipoff.hgAuto',1);setTimeout(()=>track('howto_inapp'))}}
   window.__view=S.team?'team':S.view;
   if(S.openPimg&&S.follows.length&&!overlayOpen()){S.openPimg=0;store.set('tipoff.pimgNew',1);openPrac()}
   if(S.ksWant&&!S.ksPop&&!overlayOpen()&&!S.view.startsWith('find')){S.ksWant=false;setTimeout(()=>{if(!overlayOpen()&&!store.get('tipoff.kspop',false)){S.ksPop=true;track('ks_pop');render()}},600)}
