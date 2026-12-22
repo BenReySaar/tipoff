@@ -154,6 +154,8 @@ export async function statsPage(env, pack) {
     all("SELECT DISTINCT device FROM follows"),
     // one pass over all activity, per device (the page used to run a lookup per device, which overloaded the database)
     all(`SELECT device, MAX(type='follow') f, MAX(type='cal_fetch') c, MAX(type='pick_tap') pt,
+      MAX(type='find_view') fv, MAX(type IN ('find_search','smart_search','club_chip','find_age')) fs, MAX(type='find_results') fr,
+      MAX(type IN ('added_cal','cal_sub','pa_cal','moved_cal','hero_cal','upd_cal','ng_upd_cal')) ca, MAX(type IN ('share_pick','share_pick_copy','share_team')) sp,
       MAX(type IN ('find_search','find_age','find_league','club_chip','pick_tap')) st,
       GROUP_CONCAT(CASE WHEN type='open' THEN day END) od FROM activity GROUP BY device`),
     all("SELECT DISTINCT device, type FROM activity WHERE (type >= 'src_' AND type < 'src`') OR (type >= 'ad_' AND type < 'ad`')"),
@@ -242,6 +244,16 @@ export async function statsPage(env, pack) {
     const src = srcRows.find(r => r.src === 'src_sh_story');
     return `<div class="tiles">${tile(tm('story_open') + tm('story_open_next'), 'לחצו "לסטורי"')}${tile(tm('story_orange') + tm('story_dark') + tm('story_season'), 'שיתפו כרטיס')}${tile(src ? src.n : 0, 'נכנסו מקישור של סטורי')}</div><p class="sub">מי שיתף: ${by}<br>איזה כרטיס: ${kinds}</p>`;
   })();
+  // the team-picking funnel, new phones of the last 14 days, by how they came in (steps "saw results" counted from 23.12)
+  const fromD = daysAgo(13), adDev = new Set(srcAdRows.filter(r => r.type.startsWith('ad_')).map(r => r.device)), srcOf = new Map();
+  for (const r of srcAdRows) if (r.type.startsWith('src_')) srcOf.set(r.device, r.type.slice(4));
+  const FG = ['מודעה', 'קישור מהורה', 'ישיר או אחר'], funnel = new Map(FG.map(g => [g, { g, n: 0, fv: 0, fs: 0, fr: 0, pt: 0, ca: 0, sp: 0 }]));
+  for (const d of devRows) {
+    if (ilDay(new Date(d.created)) < fromD) continue;
+    const s = srcOf.get(d.id) || 'none', g = adDev.has(d.id) ? FG[0] : SRC_GROUP(s) === 'קישור מהורה' ? FG[1] : FG[2], x = funnel.get(g), p = PD.get(d.id) || {};
+    x.n++; for (const k of ['fv', 'fs', 'fr', 'pt', 'ca', 'sp']) if (p[k]) x[k]++;
+  }
+  const funnelRows = [...funnel.values()].filter(r => r.n);
   const srcDetail = `<h3>לפי סוג הקישור</h3>${table(srcRows, [r => esc(SRC[r.src.slice(4)] || r.src.slice(4)), r => fmt(r.n) + ' נכנסו', r => pc(r.team, r.n) + ' בחרו קבוצה', r => pc(r.back, r.n) + ' חזרו', r => (r.tapped || 0) > (r.team || 0) ? `⚠️ ${fmt(r.tapped - r.team)} לחצו על קבוצה והיא לא נשמרה` : ''])}
 <h3>לפי מודעה (מ־29.11)</h3>${table(adRows, [r => { const [, s, ...ct] = r.src.split('_'); return esc(s) + ' · מודעה ' + esc((ct.join('_') || '—').toUpperCase()); }, r => fmt(r.n) + ' נכנסו', r => pc(r.team, r.n) + ' בחרו קבוצה', r => pc(r.back, r.n) + ' חזרו'])}`;
   const ksBody = K ? `<p class="sub">משחקי קט-סל ששוחקו העונה (האיגוד לא מפרסם להם תוצאה). "אושר" = שני הורים או יותר על אותה תוצאה.</p>
@@ -294,6 +306,11 @@ details.card{padding:0}details.card summary{cursor:pointer;font-weight:600;paddi
 <p class="sub">הורים חדשים מאז 25.11 (מאז שזה נמדד), לפי איך שנכנסו בפעם הראשונה.</p>
 ${table(srcGroups, [r => esc(r.g), r => fmt(r.n), r => pc(r.n, srcTotal), r => pc(r.team, r.n), r => pc(r.back, r.n)], ['', 'נכנסו', 'מהכלל', 'בחרו קבוצה', 'חזרו ביום אחר'])}
 <p class="sub" style="margin-top:8px">מתוכם הגיעו ממודעה (מ־29.11): <b>${fmt(ads.n)}</b> · בחרו קבוצה ${pc(ads.team, ads.n)} · חזרו ${pc(ads.back, ads.n)}</p></section>
+
+<section class="card"><h2>בחירת קבוצה, שלב אחרי שלב</h2>
+<p class="sub">הורים חדשים ב־14 הימים האחרונים, לפי איך שנכנסו. כל עמודה: כמה מהם הגיעו לשלב הזה. "ראו תוצאות" נמדד מ־23.12.</p>
+${table(funnelRows, [r => esc(r.g), r => fmt(r.n), r => pc(r.fv, r.n), r => pc(r.fs, r.n), r => pc(r.fr, r.n), r => pc(r.pt, r.n), r => pc(r.ca, r.n), r => pc(r.sp, r.n)], ['', 'נכנסו', 'מסך הבחירה', 'חיפשו', 'ראו תוצאות', 'לחצו עקבו', 'יומן', 'שיתפו'])}
+<p class="sub" style="margin-top:8px">מי שנכנס מקישור של הורה מקבל את הקבוצה מוכנה, ולכן הרבה מהם לא עוברים במסך הבחירה.</p></section>
 
 <section class="card"><h2>ההורים מחוברים לעדכונים?</h2>
 <p class="sub">מתוך ${fmt(cTeam.length)} הורים שעוקבים היום אחרי קבוצה</p>

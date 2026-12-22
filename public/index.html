@@ -315,6 +315,16 @@ tr.me td{font-weight:700;background:var(--fill)}
 
 /* tab bar */
 .pa{position:fixed;left:12px;right:12px;bottom:calc(72px + env(safe-area-inset-bottom,0px));z-index:21;max-width:480px;margin:0 auto;background:var(--card,#fff);border:1px solid var(--line-2);border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.2);padding:14px 16px;display:flex;flex-direction:column;gap:6px}.pa b{font-size:16px}.pa .sub{margin:0;font-size:14px}.pa-b{display:flex;align-items:center;gap:12px;margin-top:4px}.pim-rep{display:flex;flex-direction:column;gap:6px;background:var(--bg-2,#F2F4F7);border-radius:14px;padding:12px 14px;margin:4px 0 10px}.pim-rep .sub{margin:0;font-size:13px}.pa-b .btn{flex:1;min-height:46px;display:flex;align-items:center;justify-content:center;text-decoration:none}.pk-cal{display:flex;flex-direction:column;gap:8px;border:2px solid var(--navy,#1C3358);border-radius:16px;padding:14px;margin-top:4px}.pk-cal b{font-size:16px}.pk-cal .sub{margin:0;font-size:14px}.sharecard .pk-cal .btn{background:var(--navy,#1C3358);color:#fff;border:0;display:flex;align-items:center;justify-content:center;min-height:52px;font-size:17px;font-weight:700;text-decoration:none;margin:0}.pk-cal .linkbtn{align-self:center;font-size:13px;font-weight:600}
+.pick-i{flex:1;min-width:0;display:flex;gap:10px;align-items:center;background:none;border:0;padding:0;font:inherit;color:inherit;text-align:start;cursor:pointer}.pick-tx{min-width:0;display:flex;flex-direction:column;gap:1px}
+.val{margin:2px 0 0;font-size:14px;font-weight:600;color:var(--ink)}.search{position:relative}.search input::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
+.q-x{flex:none;border:0;background:var(--fill);color:var(--ink);width:32px;height:32px;border-radius:50%;font-size:15px;cursor:pointer;display:grid;place-items:center}
+.age .grade{font-size:12.5px;color:var(--ink);font-weight:500}
+.nores{display:flex;flex-direction:column;gap:8px;align-items:flex-start;background:var(--card,var(--bg));border-radius:16px;padding:14px 16px}.nores p{margin:0}.nores .linkbtn{font-size:inherit;font-weight:700;min-height:32px}
+.more-ad{align-self:center;min-height:40px;font-weight:600}
+.pk-main{display:flex;flex-direction:column;gap:8px;margin-top:4px}.pk-main .sub{margin:0;font-size:14px}.pk-main .btn{min-height:52px;font-size:17px;font-weight:700}.pk-main .linkbtn{align-self:center;font-size:13.5px;font-weight:600;min-height:32px}
+.pk-sh{display:flex;align-items:center;justify-content:center;gap:6px;min-height:48px;border-radius:12px;border:1.5px solid var(--accent);color:var(--accent);text-decoration:none;font-size:15.5px;font-weight:700;padding:6px 10px}.pk-sh svg{width:18px;height:18px;flex:none}
+.pk-my{min-height:44px}
+.tp-pick{min-width:140px;min-height:48px;font-size:17px;font-weight:700}.op-fol .tp-pick+.sub{margin:6px 0 0}
 .leave{display:flex;align-items:center;gap:10px;background:color-mix(in srgb,var(--accent) 10%,var(--card,#fff));border-radius:14px;padding:10px 12px;margin:6px 0;text-align:start;width:100%;box-sizing:border-box;border:0;font:inherit;color:inherit}.leave>svg{width:22px;height:22px;flex:none;color:var(--accent)}.leave>span{flex:1;display:flex;flex-direction:column}.leave b{font-size:16px}.leave .sub{margin:0;font-size:13px}.leave .linkbtn{flex:none;min-height:40px}.leave.ask{cursor:pointer}
 .hero .ride{display:flex;justify-content:center;margin:10px 0 0}.ride{display:inline-flex;align-items:center;gap:6px;margin-top:8px;margin-inline-start:14px;font-size:14px;font-weight:700;color:var(--accent);text-decoration:none}.ride svg{width:17px;height:17px}
 .city-g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}.city-c{min-height:46px;border-radius:12px;border:1px solid var(--line-2);background:var(--card,#fff);color:var(--ink);font:inherit;font-size:14px;font-weight:600;padding:4px 6px}.city-c.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}.city-l{display:block;font-size:13px;font-weight:600;color:var(--muted);margin-top:6px}.city-q{width:100%;box-sizing:border-box;min-height:48px;border:1px solid var(--line-2);border-radius:12px;padding:0 14px;font:inherit;margin-top:4px;background:var(--card,#fff);color:var(--ink)}
@@ -607,7 +617,18 @@ const GAMES=DATA.g.map(([id,d,lg,h,a,v,hs,as,rd],i)=>{
   const date=new Date(2000+ +d.slice(0,2),+d.slice(2,4)-1,+d.slice(4,6),+d.slice(6,8),+d.slice(8,10));
   const g={i,id,date,lg,h,a,v,hs:hs??null,as:as??null,rd:rd||null};TEAMS[h].games.push(g);TEAMS[a].games.push(g);return g});
 LEAGUES.forEach(l=>l.teams=[]);TEAMS.forEach(t=>LEAGUES[t.lg].teams.push(t.i));
+/* the association cuts long team names ("מכבי גני תקווה/תל אב"): a cut last word becomes the longer word it starts, as other names and leagues write it.
+   Shown name only; the key (follows, nicknames) keeps the original */
+const NAMEW={};for(const x of [...TEAMS.map(t=>t.name),...LEAGUES.map(l=>l.full)])for(const w of x.split(/[\s\/]+/))if(w)NAMEW[w]=(NAMEW[w]||0)+1;
+const fixCut=n=>{n=String(n);if(n.length<20)return n;const m=n.match(/([^\s\/"״׳'.]{2,})$/);if(!m||(NAMEW[m[1]]||0)>1)return n;
+  const best=Object.keys(NAMEW).filter(w=>w.length>m[1].length&&w.startsWith(m[1])).sort((a,b)=>NAMEW[b]-NAMEW[a])[0];return best?n.slice(0,-m[1].length)+best:n};
+TEAMS.forEach(t=>{t.name=fixCut(t.name)});
 LEAGUES.forEach(l=>l.teams.sort((x,y)=>TEAMS[x].name.localeCompare(TEAMS[y].name,'he')));
+/* school grade per age group, from the association's circular for 2026/27 (born 2016 = grade 5 = קט-סל ב׳; younger kids may play up) */
+const GRADE={'ks-b':'כיתה ה׳ ומטה','ks-a':'כיתה ו׳','yb':'כיתה ז׳','ya':'כיתה ח׳','nb':'כיתה ט׳','na':'כיתה י׳','nr':'כיתות י״א–י״ב',
+  'gks-b':'כיתה ה׳ ומטה','gks-a':'כיתה ו׳','gyb':'כיתה ז׳','gya':'כיתה ח׳','gnb':'כיתות ט׳–י׳','gna':'כיתות י״א–י״ב'};
+const nTeams=n=>n===1?'קבוצה אחת':n+' קבוצות';
+const nGames=n=>n===1?'משחק אחד':n+' משחקים';
 const NOW=new Date();
 let GEN=new Date(DATA.gen);{const c=window.__checked;if(c&&c>GEN)GEN=new Date(c)}
 fresh.then(()=>{const c=window.__checked;if(c&&c>GEN){GEN=new Date(c)}}).catch(()=>{});
@@ -694,7 +715,10 @@ const ic={ball:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strok
  next:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 6l-6 6 6 6"/></svg>'};
 
 function toast(msg){document.querySelectorAll('.toast').forEach(x=>x.remove());const t=document.createElement('div');t.className='toast';t.dir='rtl';t.setAttribute('role','status');t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),1800)}
-function setFollows(f){if(!S.follows.length&&f.length)S.paSkip=1;const ksBefore=ksTeams().length;if(f.length>S.follows.length||!touched)track('pick_tap');if(!touched){touched=true;store.set('tipoff.touched',true)}S.follows=f;store.set('tipoff.follows',f);syncState('follow').then(loadTeamPrac);syncURL();loadReports();if(!ksBefore&&ksTeams().length&&!store.get('tipoff.kspop',false))S.ksWant=true}
+const FOLLOW_AT=()=>store.get('tipoff.fAt',{});
+const freshTeam=k=>Date.now()-(FOLLOW_AT()[k]||0)<864e5;
+function setFollows(f){if(!S.follows.length&&f.length)S.paSkip=1;
+  {const at=FOLLOW_AT(),now=Date.now();f.filter(k=>!touched||!S.follows.includes(k)).forEach(k=>{at[k]=now});for(const k in at)if(!f.includes(k))delete at[k];store.set('tipoff.fAt',at)}const ksBefore=ksTeams().length;if(f.length>S.follows.length||!touched)track('pick_tap');if(!touched){touched=true;store.set('tipoff.touched',true)}S.follows=f;store.set('tipoff.follows',f);syncState('follow').then(loadTeamPrac);syncURL();loadReports();if(!ksBefore&&ksTeams().length&&!store.get('tipoff.kspop',false))S.ksWant=true}
 S.nicks=store.get('tipoff.nicks',{});S.prac=store.get('tipoff.practices',[]);S.pskips=store.get('tipoff.pskips',{});S.pmoves=store.get('tipoff.pmoves',{});S.invHidden=store.get('tipoff.invHidden',[]);
 S.pshare=null;S.opp=null;S.team=null;S.teamDepth=0;S.followAsk=null;S.tprac={};S.rep={};S.ktab={};S.repSeen=store.get('tipoff.repseen',{});S.repAsked=store.get('tipoff.repasked',{});S.ksPop=false;S.repG=null;S.repMode='form';S.repDraft={};S.tpseen=store.get('tipoff.tpseen',{});
 const nickOf=k=>S.nicks[k]||'';
@@ -866,7 +890,7 @@ function repSheet(){const g=GAMES[S.repG],H=TEAMS[g.h],A=TEAMS[g.a],v=k=>esc(S.r
 function toggleFollow(key){const was=S.follows.includes(key);
   const f=touched?(was?S.follows.filter(x=>x!==key):[...S.follows,key]):(was?S.follows.filter(x=>x!==key):[key]);
   setFollows(f);if(S.filter!=='all'&&!f.includes(S.filter))S.filter='all';S.justAdded=f.includes(key)?key:null;S.dayWeek=null;
-  toast(f.includes(key)?'נוספה למשחקים שלי':'הוסרה מהמשחקים שלי');render()}
+  if(!(f.includes(key)&&S.view==='find'))toast(f.includes(key)?'נוספה למשחקים שלי':'הוסרה מהמשחקים שלי');render()}
 function toggleRes(key){const on=S.res.includes(key);S.res=on?S.res.filter(x=>x!==key):[...S.res,key];store.set('tipoff.res',S.res);syncState('follow');loadReports();
   toast(on?'הוסרה ממעקב התוצאות':'נוספה למעקב תוצאות');render()}
 
@@ -1002,7 +1026,7 @@ function pimgSheet(){const P=S.pimg,t=TEAMS[KEY[P.team]];if(!t){S.pimg=null;retu
     <div class="pk-box"><label for="pimpl"><b>איפה מתאמנים?</b></label><span class="sub">חל על כל האימונים${P.place?'':'. בלו״ז לא כתוב מקום'}.</span><input id="pimpl" class="city-q" data-pi="place" maxlength="60" placeholder="למשל: אולם רבין" value="${esc(P.place||'')}" autocomplete="off"></div>
     <ul class="pim-l">${P.rows.map(row).join('')}${P.off.map(o=>`<li class="pim-r hol"><span class="pim-d">${pDate(o.date)}</span><span class="pim-m">${esc(o.label||'יום חופש')} · אין אימון</span></li>`).join('')}</ul>
     <button class="linkbtn" data-pimnew="1">+ אימון שחסר ברשימה</button>
-    ${mg.length?`<div class="pim-g"><b>מצאנו גם ${mg.length} משחקים עם שעת מפגש</b><span class="sub">נוסיף לכרטיס של כל אחד: "נפגשים ב-${mg[0].meet}".</span></div>`:''}
+    ${mg.length?`<div class="pim-g"><b>מצאנו גם ${nGames(mg.length)} עם שעת מפגש</b><span class="sub">נוסיף לכרטיס של כל אחד: "נפגשים ב-${mg[0].meet}".</span></div>`:''}
     ${P.img?`<label class="pim-k"><input type="checkbox" data-pikeep="1"${P.keep?' checked':''}> <span>לשמור את התמונה כדי לשפר את הקריאה</span></label>`:''}
     ${P.reported?'<p class="sub">תודה, נבדוק את הלו״ז.</p>':P.img?'<button class="linkbtn" data-pimrep="1">משהו לא נקרא נכון? שלחו לנו את הלו״ז</button>':''}
     ${need?`<p class="sub">${need===1?'שורה אחת חסרה שעה, והיא':need+' שורות חסרות שעה, והן'} לא ${need===1?'תתווסף':'יתווספו'} עד שמשלימים.</p>`:''}
@@ -1087,7 +1111,7 @@ function storyDraw(cv,dark){const d=storyData(),c=cv.getContext('2d'),W=1080,X=9
     y+=win.length*92}
   else if(d.season){c.direction='ltr';const av=String(d.avg);let ss=300;c.font=`700 ${ss}px ${SF}`;while(c.measureText(av).width>MW&&ss>140){ss-=10;c.font=`700 ${ss}px ${SF}`}
     y+=ss*.95;c.fillText(av,X,y);c.direction='rtl';c.font=`600 56px ${SF}`;y+=80;c.fillText('נקודות בממוצע למשחק',X,y);
-    c.globalAlpha=.85;c.font=`400 44px ${SF}`;y+=78;c.fillText([`${d.n} משחקים`,`שיא ${d.best}`,d.tp?`${d.tp} שלשות`:''].filter(Boolean).join(' · '),X,y);
+    c.globalAlpha=.85;c.font=`400 44px ${SF}`;y+=78;c.fillText([`${nGames(d.n)}`,`שיא ${d.best}`,d.tp?`${d.tp} שלשות`:''].filter(Boolean).join(' · '),X,y);
     if(d.rn||d.an){y+=64;c.fillText([d.rn?`${d.rAvg} ריבאונדים`:'',d.an?`${d.aAvg} אסיסטים`:''].filter(Boolean).join(' · ')+' למשחק',X,y)}c.globalAlpha=1}
   else if(d.pl){c.direction='ltr';let ss=320;c.font=`700 ${ss}px ${SF}`;y+=ss*.92;c.fillText(String(d.pl.p),X,y);c.direction='rtl';
     c.font=`600 60px ${SF}`;y+=86;c.fillText('נקודות',X,y);{const xs=plExtra(d.pl);if(xs){const ex=fitLines(c,xs,MW,2,46,34,400);ex.lines.forEach(l=>{y+=ex.sz*1.3;c.font=`400 ${ex.sz}px ${SF}`;c.fillText(l,X,y)})}}
@@ -1222,12 +1246,12 @@ function oppRow(g,o,mine){const op=TEAMS[g.h===o.i?g.a:g.h],home=g.h===o.i,ours=
 /* A team's own page: /team/<association id>. Shareable, opens straight from a link, back goes to the previous team.
    Visiting never changes the parent's teams or alerts; only the follow buttons do. */
 const pageURL=t=>location.origin+"/team/"+t.id;
-function openTeam(ti,from){const t=TEAMS[ti];if(!t)return;const hop=!!S.team;
-  S.team={ti,from:from!=null?from:(S.team?S.team.from:null),all:false};S.teamDepth=(S.teamDepth||0)+1;
-  try{if(t.id)history.pushState({tp:1,ti,from:S.team.from},'','/team/'+t.id)}catch(e){}
-  track(hop?'opp_hop':'opp_open');render();scrollTo(0,0);loadReports()}
+function openTeam(ti,from,pick){const t=TEAMS[ti];if(!t)return;const hop=!!S.team;
+  S.team={ti,from:from!=null?from:(S.team?S.team.from:null),all:false,pick:!!pick};S.teamDepth=(S.teamDepth||0)+1;
+  try{if(t.id)history.pushState({tp:1,ti,from:S.team.from,pick:!!pick},'','/team/'+t.id)}catch(e){}
+  track(pick?'find_card':hop?'opp_hop':'opp_open');render();scrollTo(0,0);loadReports()}
 function leaveTeam(){if(S.teamDepth>0&&history.state&&history.state.tp){history.back();return}S.team=null;S.teamDepth=0;try{history.replaceState(null,'','/')}catch(e){}syncURL();render();scrollTo(0,0)}
-addEventListener('popstate',e=>{const st=e.state;if(st&&st.tp&&TEAMS[st.ti]){S.team={ti:st.ti,from:st.from??null,all:false};S.teamDepth=Math.max(0,(S.teamDepth||1)-1);loadReports()}else{S.team=null;S.teamDepth=0;syncURL()}render();scrollTo(0,0)});
+addEventListener('popstate',e=>{const st=e.state;if(st&&st.tp&&TEAMS[st.ti]){S.team={ti:st.ti,from:st.from??null,all:false,pick:!!st.pick};S.teamDepth=Math.max(0,(S.teamDepth||1)-1);loadReports()}else{S.team=null;S.teamDepth=0;syncURL()}render();scrollTo(0,0)});
 /* one follow button on a team page; the choice comes only when tapping it */
 function followSheet(){const t=TEAMS[S.followAsk],r=S.res.includes(t.key);
   return sheet(`<h2 tabindex="-1" data-autofocus>לעקוב אחרי ${esc(t.name)}</h2>
@@ -1239,10 +1263,10 @@ function teamView(){const o=TEAMS[S.team.ti],from=S.team.from;
   const mineF=touched&&S.follows.includes(o.key),mineR=S.res.includes(o.key);
   const rows=tableRows(o.lg),pos=rows.findIndex(r=>r.id===o.i),pl=!ksLg(o.lg)&&rows[pos]&&rows[pos].p;
   const back=`<button class="back op-back" data-teamback="1">${ic.prev}<span>${S.teamDepth>0?'חזרה':'לטיפ-אוף'}</span></button>`;
-  const follow=mineF?'<p class="sub op-fol">הקבוצה שלכם · מופיעה ב"המשחקים שלי"</p>':mineR?`<p class="sub op-fol">במעקב תוצאות · <button class="linkbtn" data-teamfollow="${o.i}">שינוי</button></p>`:`<div class="op-fol"><button class="rep-btn" data-teamfollow="${o.i}">+ לעקוב אחרי הקבוצה</button></div>`;
+  const follow=mineF?'<p class="sub op-fol">הקבוצה שלכם · מופיעה ב"המשחקים שלי"</p>':S.team.pick&&S.findMode!=='res'?`<div class="op-fol"><button class="btn tp-pick" data-tpick="${o.i}">עקבו</button><p class="sub">זו הקבוצה? לוחצים "עקבו", והמשחקים שלה מופיעים אצלכם.</p></div>`:mineR?`<p class="sub op-fol">במעקב תוצאות · <button class="linkbtn" data-teamfollow="${o.i}">שינוי</button></p>`:`<div class="op-fol"><button class="rep-btn" data-teamfollow="${o.i}">+ לעקוב אחרי הקבוצה</button></div>`;
   let nxt='';
   if(nx){const op=TEAMS[nx.h===o.i?nx.a:nx.h],home=nx.h===o.i;
-    nxt=`<section class="sec tnext"><h3 class="op-h">המשחק הבא</h3><p class="tn-when"><b>יום ${DAYS[nx.date.getDay()]}, ${dm(nx.date)}</b> · <span class="tn-t">${hm(nx.date)}</span></p>
+    nxt=`<section class="sec tnext"><h3 class="op-h">המשחק הבא</h3><p class="tn-when"><b>${DAYS[nx.date.getDay()]} ${dm(nx.date)}</b> · <span class="tn-t">${hm(nx.date)}</span></p>
       <p>נגד ${tlink(op,from)} <span class="ha-badge">${home?'בית':'חוץ'}</span>${isCup(nx)?'<span class="cup">גביע</span>':''}</p>
       <p class="sub"><a href="${waze(nx)}" target="_blank" rel="noopener" data-ev="nav">${esc(VEN[nx.v].name)}</a></p></section>`}
   const all=`<ul class="op-list">${gs.map(g=>oppRow(g,o,from)).join('')}</ul>`;
@@ -1318,7 +1342,7 @@ function roundHead(R,mine){const t=mine!=null&&TEAMS[mine];if(!t)return null;con
   return {title,sub:`${my>op?'ניצחון':my<op?'הפסד':'תיקו'} ${my}–${op} ${my>op?'על':'מול'} ${o.name}${move?' · '+move:''}`,now}}
 function roundCard(R,mine){const L=LEAGUES[R.lg],h=roundHead(R,mine);
   const row=g=>{const hw=g.hs>g.as,aw=g.as>g.hs;return `<div class="rd-row"><div class="${hw?'w':''}"><span>${esc(TEAMS[g.h].name)}</span><b>${g.hs}</b></div><div class="${aw?'w':''}"><span>${esc(TEAMS[g.a].name)}</span><b>${g.as}</b></div></div>`};
-  return `<section class="rd" aria-label="סיכום מחזור"><div class="rd-h"><div><span class="rd-k">סיכום מחזור${R.rd?' '+R.rd:''} · ${rdDates(R)}</span><h2>${esc(L.full)}</h2></div><span class="rd-n">${R.games.length} משחקים</span></div>
+  return `<section class="rd" aria-label="סיכום מחזור"><div class="rd-h"><div><span class="rd-k">סיכום מחזור${R.rd?' '+R.rd:''} · ${rdDates(R)}</span><h2>${esc(L.full)}</h2></div><span class="rd-n">${nGames(R.games.length)}</span></div>
     ${h?`<div class="rd-me"><span class="rd-pos">${h.now||'•'}</span><div><b>${esc(h.title)}</b>${h.sub?`<span class="sub">${esc(h.sub)}</span>`:''}</div></div>`:''}
     <h3>התוצאות</h3><div class="rd-g">${R.games.map(row).join('')}</div>
     ${R.moves.length?`<h3>מי זז בטבלה</h3>${R.moves.slice(0,4).map(m=>`<div class="rd-m"><span class="${m.d>0?'up':'dn'}" dir="ltr">${m.d>0?'▲':'▼'} ${Math.abs(m.d)}</span><span class="nm">${esc(TEAMS[m.id].name)}</span><span class="sub">מקום ${m.now}</span></div>`).join('')}`:''}
@@ -1482,24 +1506,21 @@ function shareAppURL(t){
              :'🏀 טיפ-אוף: לוח משחקי הכדורסל של הילדים במקום אחד. המשחק הבא, ניווט לאולם והתראות כשמשהו משתנה. בלי הרשמה.';
   return 'https://wa.me/?text='+encodeURIComponent(txt+(APP_URL?'\n'+APP_URL:''))}
 const socialPills=()=>SOCIAL.map(([n,u])=>u?`<a class="soc" href="${u}" target="_blank" rel="noopener" data-ev="social">${n}</a>`:`<button class="soc" data-soon="${n}">${n}</button>`).join('');
+/* right after "עקבו": one panel. Main action: the calendar (on every phone); then sending the link to the other parents; then the games */
 function shareCard(){
   const t=TEAMS[KEY[S.justAdded]];if(!t)return '';
   if(S.shSeen!==t.key){S.shSeen=t.key;setTimeout(()=>track('pick_share_seen'))}
   const nx=t.games.find(g=>!isPast(g)),op=nx&&TEAMS[nx.h===t.i?nx.a:nx.h];
+  const cal=!connected(),push=cal&&S.push!=='on'&&(PUSH_OK||(IOS&&!STANDALONE));
   return `<div class="sharecard pk"><button class="x" data-closeshare="1" aria-label="סגירה">✕</button>
     <span class="pk-ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>הקבוצה נוספה</span>
-    <b class="pk-t">${esc(t.name)}</b>${nx?`<span class="sub">המשחק הבא: יום ${DAYS[nx.date.getDay()]} ${dm(nx.date)}, ${hm(nx.date)}${op?' נגד '+esc(op.name):''}</span>`:''}
-    ${pkIos()}<div class="pk-box"><b>גם שאר ההורים בקבוצה ירצו את זה</b><span class="sub">שלחו להם קישור. הם נכנסים, והקבוצה כבר נבחרה אצלם. בלי הרשמה.</span>
-    <a class="pk-wa" href="${waTeam(t,'pick')}" target="_blank" rel="noopener" data-ev="share_pick">${ic.share}שליחה לקבוצת ההורים בוואטסאפ</a>
-    <button class="linkbtn pk-copy" data-copypick="${esc(t.key)}">העתקת קישור</button></div>
-    ${pkUpd()}</div>`}
+    <b class="pk-t">${esc(t.name)}</b>${nx?`<span class="sub">המשחק הבא: ${when2(nx.date)}${op?' נגד '+esc(op.name):''}</span>`:''}
+    ${cal?`<div class="pk-main"><span class="sub">כל המשחקים נכנסים ליומן של הטלפון, ומתעדכנים לבד כשמשחק זז.</span>${calLink('הוספה ליומן','added_cal','data-pkdone="1"')}${push?`<button class="linkbtn" data-pkpush="${IOS&&!STANDALONE?'ios':'on'}">מעדיפים התראות לטלפון?</button>`:''}</div>`:''}
+    <a class="pk-sh" href="${waTeam(t,'pick')}" target="_blank" rel="noopener" data-ev="share_pick">${ic.share}שליחה להורים בקבוצה</a>
+    ${S.view==='find'?'<button class="btn ghost pk-my" data-go="my">למשחקים שלי</button>':''}</div>`}
 /* calendar / notifications right in the card; choosing one here skips the later "how to get updates?" sheet */
 /* iPhone in Safari: calendar is the main way to get updates (one tap); notifications need the home screen first */
 const IOS_CAL=()=>IOS&&!STANDALONE;
-function pkIos(){if(!IOS_CAL()||connected())return '';
-  return `<div class="pk-cal"><b>לדעת מיד כשמשחק זז</b><span class="sub">כל המשחקים נכנסים ליומן של הטלפון, ומתעדכנים לבד כשמשהו משתנה.</span>${calLink('הוספה ליומן','added_cal','data-pkdone="1"')}<button class="linkbtn" data-pkpush="ios">מעדיפים התראות? (צריך להוסיף למסך הבית)</button></div>`}
-function pkUpd(){if(IOS_CAL())return '';const cal=!connected(),push=S.push!=='on'&&(PUSH_OK||(IOS&&!STANDALONE));if(!cal&&!push)return '';
-  return `<div class="pk-upd"><span class="sub">ואם רוצים לדעת מיד כשמשחק זז:</span><div class="pk-ub">${cal?calLink('ליומן','added_cal','data-pkdone="1"'):''}${push?`<button class="btn" data-pkpush="${IOS&&!STANDALONE?'ios':'on'}">התראות</button>`:''}</div></div>`}
 const APP_TEXT='🏀 טיפ-אוף: לוח משחקי הכדורסל של הילדים במקום אחד. המשחק הבא, ניווט לאולם, ויומן והתראות כשמשחק זז. חינם ובלי הרשמה.';
 const CAN_SHARE=typeof navigator.share==='function';
 function shareLinks(text,url,ev){
@@ -1535,7 +1556,7 @@ function growCard(){if(!touched||S.justAdded)return '';
     <a class="wa" href="${waText(`🏀 הזנתי את האימונים של ${t.name} בטיפ-אוף. נכנסים ומוסיפים אותם אצלכם בלחיצה אחת, עם תזכורת לפני כל אימון:\n${teamURL(t,'prac')}`)}" target="_blank" rel="noopener" data-ev="grow_prac_wa" data-growdone="prac">שליחה בוואטסאפ</a>
     <button class="linkbtn" data-growx="prac">לא עכשיו</button></div>`}
   if(S.chgSess===undefined){S.chgSess=null; // a followed team's upcoming game moved: offer to update the parents' group, once per game, until 'not now' twice
-    const asked=store.get('tipoff.chgAsk',[]);if(store.get('tipoff.chgNo',0)<2)for(const k of S.follows){const t=TEAMS[KEY[k]];const g=t&&t.games.find(g=>!isPast(g)&&CH.has(g.id)&&!asked.includes(g.id));
+    const asked=store.get('tipoff.chgAsk',[]);if(store.get('tipoff.chgNo',0)<2)for(const k of S.follows){if(freshTeam(k))continue;const t=TEAMS[KEY[k]];const g=t&&t.games.find(g=>!isPast(g)&&CH.has(g.id)&&!asked.includes(g.id));
       if(g){S.chgSess={k,g:g.i};store.set('tipoff.chgAsk',[...asked,g.id].slice(-30));setTimeout(()=>track('grow_chg_seen'));break}}}
   if(S.chgSess){const t=TEAMS[KEY[S.chgSess.k]],g=GAMES[S.chgSess.g];if(t&&g){const m=chgMsg(t,g);return `<div class="sharecard"><button class="x" data-growx="chg" aria-label="סגירה">✕</button>
     <b>${esc(m.head)}</b><span class="sub">רוצים לעדכן את קבוצת ההורים?</span>
@@ -1811,7 +1832,7 @@ function viewSeason(){
   const left=all.filter(x=>!isPast(x.g)).length,nowM=NOW.getFullYear()*12+NOW.getMonth();
   const groups=[];all.forEach(x=>{const k=x.g.date.getFullYear()*12+x.g.date.getMonth();let gr=groups[groups.length-1];if(!gr||gr.k!==k){gr={k,items:[]};groups.push(gr)}gr.items.push(x)});
   const chips=S.follows.length>1?`<div class="chips stabs" role="group" aria-label="איזו קבוצה להציג">${S.follows.map(k=>{const t=TEAMS[KEY[k]];return `<button class="chip" data-sf="${esc(k)}" aria-pressed="${S.seasonF===k}">${dot(k)}${esc(t.name)}${nickOf(k)?`<small>${esc(nickOf(k))}</small>`:''}</button>`}).join('')}<button class="chip" data-sf="all" aria-pressed="${S.seasonF==='all'}">כל הקבוצות</button></div>`:'';
-  return `${back}<section class="sec"><h1>כל משחקי העונה</h1><p class="sub">${multi?ts.length+' קבוצות':esc(ts[0].name)+', '+esc(LEAGUES[ts[0].lg].full)}. ${all.length} משחקים, עוד ${left} לשחק.</p></section>${chips}
+  return `${back}<section class="sec"><h1>כל משחקי העונה</h1><p class="sub">${multi?ts.length+' קבוצות':esc(ts[0].name)+', '+esc(LEAGUES[ts[0].lg].full)}. ${nGames(all.length)}, עוד ${left} לשחק.</p></section>${chips}
    ${groups.map(gr=>`<section class="sec month${gr.k<nowM?' past':''}" id="m-${gr.k}"><div class="sec-h"><h2>${MONTHS[gr.k%12]} ${Math.floor(gr.k/12)}</h2><span class="sub">${gr.items.length} ${gr.items.length===1?'משחק':'משחקים'}</span></div>
      <div class="list">${gr.items.map(x=>row(x.g,x.t,multi)).join('')}</div></section>`).join('')}`}
 
@@ -1839,7 +1860,7 @@ const NG_STEPS=[
 ];
 /* a followed team's upcoming game moved and this family is not connected: the best moment to offer notifications (or the calendar on an iPhone browser) */
 function movedCard(){if(connected()||S.movedHide)return '';
-  if(S.movedSess===undefined){S.movedSess=null;const asked=store.get('tipoff.movedAsk',[]);if(asked.length<2)for(const k of S.follows){const t=TEAMS[KEY[k]];const g=t&&t.games.find(g=>!isPast(g)&&CH.has(g.id)&&!asked.includes(g.id));
+  if(S.movedSess===undefined){S.movedSess=null;const asked=store.get('tipoff.movedAsk',[]);if(asked.length<2)for(const k of S.follows){if(freshTeam(k))continue;const t=TEAMS[KEY[k]];const g=t&&t.games.find(g=>!isPast(g)&&CH.has(g.id)&&!asked.includes(g.id));
       if(g){S.movedSess={k,g:g.i};store.set('tipoff.movedAsk',[...asked,g.id]);setTimeout(()=>track('moved_ask_seen'));break}}}
   if(!S.movedSess)return '';const t=TEAMS[KEY[S.movedSess.k]],g=GAMES[S.movedSess.g];if(!t||!g)return '';
   const canPush=PUSH_OK&&(!IOS||STANDALONE);
@@ -1907,7 +1928,7 @@ function todayBlock(ts){const day=d=>d.toDateString(),seen=new Set(),list=[];
       <div class="td-d"><div class="td-h">${dot(t.key)}<span class="td-tag">${esc(name({t}))}</span><span class="sub">${home?'בית':'חוץ'}</span></div>
       <b>${esc(t.name)} נגד ${esc(o.name)}</b>${done?`<span class="td-res">${my>op?'ניצחון':my<op?'הפסד':'תיקו'} ${my}–${op}</span>`:`<span class="sub">${esc(V.name)}${V.addr?', '+esc(V.addr):''}</span>`}</div></div>
       ${done?'':`${liveLine(g,t)}${liveBtn(g)}<div class="td-a"><a class="pr" href="${waze(g)}" target="_blank" rel="noopener" data-ev="today_waze">${ic.go}Waze</a><a href="${gmaps(g)}" target="_blank" rel="noopener" data-ev="today_gmaps">${ic.pin}מפות</a><a href="${cafe(g)}" target="_blank" rel="noopener" data-ev="today_cafe">${ic.cup}קפה</a></div>`}</div>`};
-  return `<section class="sec tdy"><h2>המשחקים של היום</h2><p class="sub">${list.length} משחקים, כל הקבוצות שלכם במקום אחד</p>${list.filter(x=>played(x.g)).map(card).join('')}${warn}${open.map(card).join('')}</section>`}
+  return `<section class="sec tdy"><h2>המשחקים של היום</h2><p class="sub">${nGames(list.length)}, כל הקבוצות שלכם במקום אחד</p>${list.filter(x=>played(x.g)).map(card).join('')}${warn}${open.map(card).join('')}</section>`}
 function viewMy(){
   const title=`<div class="ptitle"><h1>הקבוצות שלי</h1><div class="pt-btns">${touched&&S.follows.length?'<button class="addbtn ghost" data-edit="1">עריכה</button><button class="addbtn ghost" data-paddtop="1">'+(S.prac.some(p=>S.follows.includes(p.team))?'אימונים':'+ אימון')+'</button>':''}${plBtns(S.follows.map(k=>TEAMS[KEY[k]]).filter(Boolean))}<button class="addbtn" data-go="find">+ קבוצה</button></div></div>`;
   if(!S.follows.length) return `${title}<div class="empty"><h2>עוד לא בחרתם קבוצה</h2><p class="sub">מחפשים את הקבוצה של הילד, והמשחק הבא מופיע כאן.</p><button class="btn" data-go="find">מציאת קבוצה</button></div>${resultsBlock()}`;
@@ -1941,10 +1962,15 @@ const ABBR={'פת':'פתח תקוה','תא':'תל אביב','ראשלצ':'ראש
 const normQ=x=>String(x).replace(/[\u0591-\u05C7]/g,'').replace(/י[\-–]ם/g,'ירושלים').replace(/[״"׳'`.,\-–—_/()]/g,c=>/["״׳'`]/.test(c)?'':' ').replace(/וו/g,'ו').replace(/יי/g,'י').replace(/\s+/g,' ').trim().split(' ').map(w=>ABBR[w]?normQ(ABBR[w]):w).join(' ');
 const genWord=t=>{const a=ageOf(LEAGUES[t.lg].age),F=a.g==='F';return a.adult?(F?'נשים':'גברים'):(F?'בנות':'בנים')};
 const genTag=t=>{const a=ageOf(LEAGUES[t.lg].age),F=a.g==='F';return `<span class="gtag${F?' f':''}">${a.adult?(F?'נשים':'גברים'):(F?'בנות':'בנים')}</span> `};
+/* the hall the team plays most of its home games in: tells apart two teams of one club in one league */
+const homeHall=t=>{if(t._hh===undefined){const c={};for(const g of t.games)if(g.h===t.i&&VEN[g.v]&&VEN[g.v].name!=='אולם לא ידוע')c[g.v]=(c[g.v]||0)+1;
+  const v=Object.keys(c).sort((a,b)=>c[b]-c[a])[0];t._hh=v!=null?VEN[v].name:''}return t._hh};
+const when2=d=>`${DAYS[d.getDay()]} ${dm(d)} · ${hm(d)}`;
 function teamPick(t,withLeague){const RES=S.findMode==='res';const on=RES?S.res.includes(t.key):S.follows.includes(t.key)&&touched;
-  const nx=t.games.find(g=>!isPast(g));
-  return `<div class="pick"><div style="display:flex;gap:10px;align-items:center;min-width:0">${crest(t)}<div style="min-width:0"><div class="ttl">${esc(t.name)}</div>
-   <div class="sm">${withLeague?genTag(t)+esc(LEAGUES[t.lg].full)+'. ':''}${nx?'הבא: יום '+DAYS[nx.date.getDay()]+' '+dm(nx.date)+' '+hm(nx.date):'אין משחקים קרובים'}</div></div></div>
+  const nx=t.games.find(g=>!isPast(g)),op=nx&&TEAMS[nx.h===t.i?nx.a:nx.h],hh=homeHall(t);
+  return `<div class="pick"><button class="pick-i" data-pv="${t.i}">${crest(t)}<span class="pick-tx"><span class="ttl">${esc(t.name)}</span>
+   <span class="sm">${withLeague?genTag(t)+esc(LEAGUES[t.lg].full):''}${hh?(withLeague?' · ':'')+'משחקי בית: '+esc(hh):''}</span>
+   <span class="sm">${nx?'הבא: '+when2(nx.date)+(op?' נגד '+esc(op.name):''):'אין משחקים קרובים'}</span></span></button>
    <button class="follow" ${RES?'data-res':'data-t'}="${esc(t.key)}" aria-pressed="${on}">${on?(RES?'בתוצאות ✓':'במעקב ✓'):(RES?'לתוצאות':'עקבו')}</button></div>`}
 
 
@@ -1976,33 +2002,65 @@ function smartQ(q){const w=normQ(q).replace(/(^| )קטסל(?= |$)/g,'$1קט סל
 
 /* the most followed clubs as ready buttons (ad visitors: clubs in Dan / Sharon first) */
 function clubChips(){
-  if(S.pop===undefined){S.pop=null;fetch('/api/popular').then(r=>r.json()).then(j=>{S.pop=Array.isArray(j)?j:[];if(S.view==='find')render()}).catch(()=>{S.pop=[]})}
+  if(S.pop===undefined){S.pop=null;fetch('/api/popular').then(r=>r.json()).then(j=>{S.pop=Array.isArray(j)?j.map(c=>({...c,q:fixCut(c.q)})):[];if(S.view==='find')render()}).catch(()=>{S.pop=[]})}
   if(!S.pop||!S.pop.length)return '';
   if(!S.popList){const has=c=>{const w=normQ(c.q).split(' ').filter(Boolean);return w.length&&TEAMS.some(t=>w.every(x=>(' '+normQ(t.name)+' ').includes(' '+x+' ')))};
     const ok=S.pop.filter(has),near=AD?ok.filter(c=>c.c):[];S.popList=[...near,...ok.filter(c=>!near.includes(c))].slice(0,8)}
   if(!S.popList.length)return '';
   const ad=adLand();
   return `<div class="clubs${ad?' adc':''}">${ad?'<h2 class="clubs-l">באיזה מועדון משחקים אצלכם?</h2>':'<span class="clubs-l">מועדונים נפוצים</span>'}<div class="clubs-b">${S.popList.slice(0,ad?6:8).map(c=>`<button class="clubq" data-clubq="${esc(c.q)}">${esc(c.q)}</button>`).join('')}</div></div>`}
+function findHits(q){const sm=S.qClub===q?null:smartQ(q);let hits,near=false;
+  if(sm){const tn=t=>t._qn||(t._qn=' '+normQ(t.name)+' ');
+    const find=ids=>{const inAge=TEAMS.filter(t=>ids.includes(LEAGUES[t.lg].age));const byName=inAge.filter(t=>sm.words.every(w=>tn(t).includes(w)));return byName.length?byName:inAge.filter(t=>sm.words.every(w=>tq(t).includes(w)))};
+    hits=find(sm.ids);if(!hits.length&&sm.near.length){hits=find(sm.near);near=hits.length>0}}
+  else{const qs=normQ(q).split(' ').filter(Boolean);const club=S.qClub===q;/* a club button: whole words of the team's name only */
+    const nm=t=>t._qg||(t._qg=' '+normQ(t.name+' '+genWord(t))+' ');
+    hits=TEAMS.filter(t=>qs.every(w=>(club?' '+normQ(t.name)+' ':nm(t)).includes(club?' '+w+' ':w)));
+    if(!hits.length&&!club)hits=TEAMS.filter(t=>qs.every(w=>tq(t).includes(w)))} // a place or region word: the league's name too
+  hits.sort((x,y)=>AGES.findIndex(a=>a.id===LEAGUES[x.lg].age)-AGES.findIndex(a=>a.id===LEAGUES[y.lg].age));
+  return {sm,hits,near}}
+/* "טיבעון" → "טבעון": a word no team has becomes the most common word that differs only by י/ו or by one letter */
+const loose=w=>w.replace(/[יו]/g,'');
+const ed1=(a,b)=>{const la=a.length,lb=b.length;if(Math.abs(la-lb)>1)return false;let i=0,j=0,d=0;while(i<la&&j<lb){if(a[i]===b[j]){i++;j++;continue}if(++d>1)return false;if(la>lb)i++;else if(lb>la)j++;else{i++;j++}}return d+(la-i)+(lb-j)<=1};
+let VOCAB=null;
+function didYouMean(q){if(!VOCAB){VOCAB={};for(const t of TEAMS)for(const w of tq(t).split(' '))if(w.length>=3)VOCAB[w]=(VOCAB[w]||0)+1}
+  let changed=false;const out=normQ(q).split(' ').filter(Boolean).map(w=>{if(w.length<3||VOCAB[w]||TEAMS.some(t=>tq(t).includes(w)))return w;
+    const lw=loose(w);let best=null,bn=0;for(const v in VOCAB){if(VOCAB[v]>bn&&(loose(v)===lw||(w.length>=4&&ed1(v,w)))){best=v;bn=VOCAB[v]}}
+    if(best){changed=true;return best}return w});
+  return changed?out.join(' '):null}
+const AGEW=()=>new Set(AGES.flatMap(a=>normQ(a.name).split(' ')));
+const ageHead=id=>{const a=ageOf(id);return a.adult?a.name+(a.g==='F'?' נשים':' גברים'):a.name+(a.g==='F'&&id.startsWith('gks')?' בנות':'')+(GRADE[id]?' · '+GRADE[id]:'')};
+const VALUE_LINE='<p class="val">חינם · בלי הרשמה · מתריעים אם משחק זז או מתבטל</p>';
 function viewFind(){
   const q=S.q.trim();
   const root=!S.age&&q.length<2&&S.findMode!=='res';
   if(!S.fvT&&!(touched&&S.follows.length)&&S.findMode!=='res'){S.fvT=1;setTimeout(()=>track('find_view'))}
   const bigQ=!S.age&&S.findMode!=='res';
-  const search=bigQ?`${root?clubChips():''}<div class="qbig"><label for="q" class="qbig-l${adLand()&&S.popList&&S.popList.length?' qad':''}">${adLand()&&S.popList&&S.popList.length?'מועדון אחר? כתבו את השם':'כתבו שם מועדון וגיל'}</label><label class="search big">${ic.search}<input id="q" type="search" placeholder="למשל: טבעון ילדים ב׳" value="${esc(S.q)}" autocomplete="off"></label></div>${root?'<h2 class="or-h">או לפי גיל וליגה</h2>':''}`
+  const search=bigQ?`${root?clubChips():''}<div class="qbig"><label for="q" class="qbig-l${adLand()&&S.popList&&S.popList.length?' qad':''}">${adLand()&&S.popList&&S.popList.length?'מועדון אחר? כתבו את השם':'כתבו שם מועדון וגיל'}</label><label class="search big">${ic.search}<input id="q" type="search" placeholder="למשל: טבעון ילדים ב׳" value="${esc(S.q)}" autocomplete="off">${S.q?'<button type="button" class="q-x" data-qclear="1" aria-label="ניקוי החיפוש">✕</button>':''}</label></div>${!(touched&&S.follows.length)&&!adLand()?VALUE_LINE:''}${root?'<h2 class="or-h">או לפי גיל וליגה</h2>':''}`
     :`<label class="search">${ic.search}<input id="q" type="search" aria-label="חיפוש קבוצה לפי שם או עיר" placeholder="חיפוש קבוצה, למשל: הפועל נס ציונה" value="${esc(S.q)}" autocomplete="off"></label>`;
-  if(q.length>=2){const sm=S.qClub===S.q?null:smartQ(q);let hits,near=false;
-    if(sm){const tn=t=>t._qn||(t._qn=' '+normQ(t.name)+' ');
-      const find=ids=>{const inAge=TEAMS.filter(t=>ids.includes(LEAGUES[t.lg].age));const byName=inAge.filter(t=>sm.words.every(w=>tn(t).includes(w)));return byName.length?byName:inAge.filter(t=>sm.words.every(w=>tq(t).includes(w)))};
-      hits=find(sm.ids);if(!hits.length&&sm.near.length){hits=find(sm.near);near=hits.length>0}
-      S.smartOn=true;if(!S.smT){S.smT=1;setTimeout(()=>track('smart_search'))}}
-    else{S.smartOn=false;const qs=normQ(q).split(' ').filter(Boolean);const club=S.qClub===S.q;/* a club button: match the team's name only, not its league */
-      hits=TEAMS.filter(t=>qs.every(w=>(club?' '+normQ(t.name)+' ':tq(t)).includes(club?' '+w+' ':w)))}
-    hits.sort((x,y)=>AGES.findIndex(a=>a.id===LEAGUES[x.lg].age)-AGES.findIndex(a=>a.id===LEAGUES[y.lg].age));
-    return `${findHead()}${S.findMode!=='res'&&S.justAdded?shareCard():''}${search}${sm?`<p class="smart">מחפשים: <b>${esc(sm.label)}</b>${near?' · גם גיל סמוך':''}</p>`:''}<p class="sub">${hits.length} קבוצות</p><div class="list">${hits.slice(0,60).map(t=>teamPick(t,true)).join('')||'<p class="note" style="padding:14px">לא נמצאה קבוצה. נסו רק את שם העיר או המועדון.</p>'}</div>`}
+  if(q.length>=2){const {sm,hits:all,near}=findHits(q);
+    S.smartOn=!!sm;if(sm&&!S.smT){S.smT=1;setTimeout(()=>track('smart_search'))}
+    // parents look for kids' teams: adults stay hidden unless asked for, or unless they are all there is
+    const isAd=t=>ageOf(LEAGUES[t.lg].age).adult,adN=all.filter(isAd).length,hideAd=!S.qAdults&&adN>0&&adN<all.length;
+    const hits=hideAd?all.filter(t=>!isAd(t)):all;
+    let body;
+    if(hits.length){if(!S.fRes){S.fRes=1;setTimeout(()=>track('find_results'))}
+      const multi=new Set(hits.map(t=>LEAGUES[t.lg].age)).size>1;let last=null,list='';
+      for(const t of hits.slice(0,60)){const a=LEAGUES[t.lg].age;if(multi&&a!==last){last=a;list+=`<h3 class="lg-grp">${esc(ageHead(a))}</h3>`}list+=teamPick(t,true)}
+      const twin=hits.some((t,i)=>hits.some((u,j)=>j>i&&u.lg===t.lg));
+      body=`<p class="sub">${nTeams(hits.length)}${hits.length>60?', מוצגות 60 הראשונות':''}${twin?'. לא בטוחים איזו? לחיצה על קבוצה מראה את המשחקים שלה':''}</p><div class="list">${list}</div>${hideAd?`<button class="linkbtn more-ad" data-qadults="1">להציג גם בוגרים (${adN})</button>`:''}`}
+    else{if(!S.fZero){S.fZero=1;setTimeout(()=>track('find_zero'))}
+      const dym=didYouMean(q),dh=dym&&findHits(dym).hits.length;
+      const AW=AGEW(),ws=normQ(q).split(' ').filter(w=>w.length>=3&&!FILLER.has(w)&&!AW.has(w)&&!MASC.has(w)&&!FEM.has(w));
+      const alts=!dh&&ws.length>0&&normQ(q).split(' ').length>1?ws.map(w=>[w,findHits(w).hits.length]).filter(x=>x[1]&&x[1]<=80).slice(0,3):[];
+      body=`<div class="nores"><p><b>לא נמצאה קבוצה</b></p>
+        ${dh?`<p>התכוונתם ל: <button class="linkbtn" data-qset="${esc(dym)}">${esc(dym)}</button>?</p>`:alts.length?`<p class="sub">אולי לחפש רק:</p><div class="clubs-b">${alts.map(([w,n])=>`<button class="clubq" data-qset="${esc(w)}">${esc(w)} · ${nTeams(n)}</button>`).join('')}</div>`:'<p class="sub">נסו רק את שם העיר או המועדון.</p>'}
+        <button class="btn ghost" data-qclear="1">ניקוי החיפוש</button></div>`}
+    return `${findHead()}${S.findMode!=='res'&&S.justAdded?shareCard():''}${search}${sm?`<p class="smart">מחפשים: <b>${esc(sm.label)}</b>${near?' · גם גיל סמוך':''}</p>`:''}${body}`}
   const crumbs=S.age?`<div class="steps"><button data-back="age">כל הגילאים</button> ‹ ${S.league!=null?`<button data-back="league">${ageOf(S.age).name}</button> ‹ <span>${esc(LEAGUES[S.league].full)}</span>`:'<span>'+ageOf(S.age).name+'</span>'}</div>`:'';
   let body;
   if(!S.age){const ages=AGES.filter(a=>a.g===S.gender&&!a.adult),adults=AGES.filter(a=>a.g===S.gender&&a.adult&&LEAGUES.some(l=>l.age===a.id&&!l.cup&&l.teams.length));
-    const ageBtn=a=>`<button class="age" data-age="${a.id}"><b>${a.name}</b><span>${LEAGUES.filter(l=>l.age===a.id&&!l.cup&&l.teams.length).length} ליגות</span></button>`;
+    const ageBtn=a=>`<button class="age" data-age="${a.id}"><b>${a.name}</b>${GRADE[a.id]?`<span class="grade">${GRADE[a.id]}</span>`:''}<span>${nTeams(TEAMS.filter(t=>LEAGUES[t.lg].age===a.id&&!LEAGUES[t.lg].cup).length)}</span></button>`;
     body=`<div class="seg" role="group" aria-label="בנים או בנות"><button data-gender="M" aria-pressed="${S.gender==='M'}">בנים</button><button data-gender="F" aria-pressed="${S.gender==='F'}">בנות</button></div>
     <div class="ages">${ages.map(ageBtn).join('')}</div>${adults.length?`<h2 class="ages-h">${S.gender==='F'?'בוגרות':'בוגרים'}</h2><div class="ages">${adults.map(ageBtn).join('')}</div>`:''}`}
   else if(S.league==null){
@@ -2012,12 +2070,12 @@ function viewFind(){
     const tier=l=>{const s=l.short;return s.startsWith('על')?0:s.startsWith('לאומית')?1:s.startsWith('ארצית')?2:s.startsWith('מחוזית')?3:4};
     const num=l=>parseInt(l.slug,10)||0;
     const ls=LEAGUES.filter(l=>l.age===S.age&&!l.cup&&l.teams.length).sort(TIERED?((x,y)=>tier(x)-tier(y)||num(x)-num(y)):((x,y)=>x.short.localeCompare(y.short,'he')));
-    const item=l=>`<button class="pick" data-lg="${l.i}"><span><span class="ttl">${esc(TIERS.includes(l.short)?l.full:l.short)}</span><br><span class="sm">${l.teams.length} קבוצות</span></span><span aria-hidden="true" style="color:var(--muted)">‹</span></button>`;
+    const item=l=>`<button class="pick" data-lg="${l.i}"><span><span class="ttl">${esc(TIERS.includes(l.short)?l.full:l.short)}</span><br><span class="sm">${nTeams(l.teams.length)}</span></span><span aria-hidden="true" style="color:var(--muted)">‹</span></button>`;
     let html='',last=-1;
     for(const l of ls){if(TIERED&&tier(l)!==last){last=tier(l);html+=`<h3 class="lg-grp">${TIERS[last]}</h3>`}html+=item(l)}
     body=`<h2>באיזו ליגה?</h2><div class="list">${html}</div>`}
-  else body=`<h2>איזו קבוצה?</h2><div class="list">${LEAGUES[S.league].teams.map(id=>teamPick(TEAMS[id],false)).join('')}</div>
-    ${(S.findMode==='res'?S.res.length:touched&&S.follows.length)?'<button class="btn" data-go="my" style="align-self:center">למשחקים שלי</button>':''}`;
+  else{if(!S.fRes){S.fRes=1;setTimeout(()=>track('find_results'))}body=`<h2>איזו קבוצה?</h2><div class="list">${LEAGUES[S.league].teams.map(id=>teamPick(TEAMS[id],false)).join('')}</div>
+    ${(S.findMode==='res'?S.res.length:touched&&S.follows.length)&&!S.justAdded?'<button class="btn" data-go="my" style="align-self:center">למשחקים שלי</button>':''}`}
   return `${findHead()}${S.findMode!=='res'&&S.justAdded?shareCard():''}${search}${crumbs}${body}`}
 /* ad visitors, before any choice: what you get first (a real upcoming game), then clubs as big buttons */
 const adLand=()=>!!AD&&S.newcomer&&!(touched&&S.follows.length)&&!S.age&&S.q.trim().length<2&&S.findMode!=='res';
@@ -2030,7 +2088,7 @@ function adSample(){
 function findHead(){const RES=S.findMode==='res';const ia=RES?'':inAppBar();
   const adL=!RES&&adLand(),clubOn=!RES&&S.q&&S.qClub===S.q&&!(touched&&S.follows.length);
   const top=RES?`<section class="sec"><h1>קבוצה למעקב תוצאות</h1><p class="sub">רק תוצאה סופית, בלי לוח ובלי יומן. <button class="linkbtn" data-mode="full">לחיפוש רגיל</button></p></section>`
-    :adL?`<section class="sec ad-l"><h1>כל המשחקים של הקבוצה שלכם, במקום אחד</h1><p class="sub">שעה, אולם, ניווט בלחיצה, ועדכון כשמשחק זז. בלי הרשמה.</p>${adSample()}</section>`
+    :adL?`<section class="sec ad-l"><h1>כל המשחקים של הקבוצה שלכם, במקום אחד</h1>${VALUE_LINE}${adSample()}</section>`
     :clubOn?`<section class="sec"><h1>${esc(S.q)}</h1><p class="sub">באיזו קבוצה? לוחצים "עקבו", וזהו.</p></section>`
     :(S.newcomer&&!(touched&&S.follows.length)&&!S.age?(c=>`<section class="sec"><h1>${c.h}</h1><p class="sub">${c.p}</p></section>`)((AD&&AD_COPY[AD.ct])||{h:'באיזו קבוצה הילד משחק?',p:'בוחרים את הקבוצה של הילד, והמשחקים מופיעים מיד.'}):`<section class="sec"><h1>מציאת קבוצה</h1></section>`);
   const back=S.newcomer&&!(touched&&S.follows.length)?(S.age?'':`<button class="linkbtn look-first" data-welcome="skip">רק להסתכל קודם ›</button>`):`<button class="back" data-go="my">${ic.prev}<span>המשחקים שלי</span></button>`;
@@ -2114,10 +2172,10 @@ function viewAlerts(){
   const mine=touched&&S.follows.length;
   return `<section class="sec"><h1>התראות ויומן</h1><p class="sub">הודעה לטלפון כשמשחק משתנה.</p></section>
    ${box}${S.pushMsg?`<div class="banner">${esc(S.pushMsg)}</div>`:''}
-   <section class="sec"><h2>על מה להתריע</h2><div class="alert-card${S.push==='on'?'':' dim'}">${sw('change','שינוי מועד או אולם','עד חצי שעה מהעדכון באיגוד.')}${sw('eve','תזכורת ערב לפני','בשעה 20:00, עם השעה, האולם ובית או חוץ')}${sw('result','תוצאה סופית','גם לקבוצות שב"מעקב תוצאות"')}</div></section>
+   <section class="sec"><h2>על מה להתריע</h2>${S.push==='on'?`<div class="alert-card">${sw('change','שינוי מועד או אולם','עד חצי שעה מהעדכון באיגוד.')}${sw('eve','תזכורת ערב לפני','בשעה 20:00, עם השעה, האולם ובית או חוץ')}${sw('result','תוצאה סופית','גם לקבוצות שב"מעקב תוצאות"')}</div>`:'<p class="sub">אחרי שמפעילים התראות, בוחרים כאן על מה להתריע: שינוי מועד או אולם, תזכורת ערב לפני ותוצאה סופית.</p>'}</section>
    <section class="sec" id="cal"><h2>יומן שמתעדכן לבד</h2>
      <p class="sub">מחברים פעם אחת, והמשחקים נכנסים ליומן ומתעדכנים לבד.</p>
-     ${mine?`<div class="calbtns"><a class="btn" href="${CAL_WEBCAL}" data-ev="cal_sub">יומן אייפון</a><a class="btn ghost" href="https://calendar.google.com/calendar/r?cid=${encodeURIComponent(CAL_WEBCAL)}" target="_blank" rel="noopener" data-ev="cal_sub">יומן גוגל</a></div>
+     ${mine?`<div class="calbtns">${(c=>IOS?c.reverse().join(''):c.join(''))([`<a class="btn${IOS?' ghost':''}" href="https://calendar.google.com/calendar/r?cid=${encodeURIComponent(CAL_WEBCAL)}" target="_blank" rel="noopener" data-ev="cal_sub">יומן גוגל</a>`,`<a class="btn${IOS?'':' ghost'}" href="${CAL_WEBCAL}" data-ev="cal_sub">יומן אייפון</a>`])}</div>
        <button class="linkbtn" data-copycal="1">העתקת הקישור ליומן</button>${S.showCal?`<input class="calurl" readonly value="${esc(CAL_HTTP)}" onfocus="this.select()">`:''}
        <p class="note">יומן גוגל מתעדכן כמה פעמים ביום, אז על שינוי של הרגע האחרון ההתראה תגיע קודם.</p>`
       :'<div class="banner">קודם בוחרים קבוצה, ואז מחברים יומן.</div>'}
@@ -2247,7 +2305,7 @@ function render(){
   const cq=document.getElementById('cq');
   if(cq)cq.addEventListener('input',e=>{S.cityQ=e.target.value;const pos=e.target.selectionStart;render();const n=document.getElementById('cq');if(n){n.focus();n.setSelectionRange(pos,pos)}});
   const q=document.getElementById('q');
-  if(q)q.addEventListener('input',e=>{S.q=e.target.value;if(!S.fT3&&S.q.trim().length>=2&&S.findMode!=='res'){S.fT3=1;track('find_search')}const pos=e.target.selectionStart;render();const n=document.getElementById('q');n.focus();n.setSelectionRange(pos,pos)});
+  if(q)q.addEventListener('input',e=>{S.q=e.target.value;S.qAdults=false;if(!S.fT3&&S.q.trim().length>=2&&S.findMode!=='res'){S.fT3=1;track('find_search')}const pos=e.target.selectionStart;render();const n=document.getElementById('q');n.focus();n.setSelectionRange(pos,pos)});
 }
 document.addEventListener('click',e=>{
   {const ng=e.target.closest('[data-ngdone]');if(ng){const id=ng.dataset.ngdone;NG.no[id]=true;saveNg();S.ngCur=null;S.ngHide=true;track('ng_'+id+'_go')}}
@@ -2263,6 +2321,11 @@ document.addEventListener('click',e=>{
   if(d.fix)track('diag_fix');
   if(d.growx){if(d.growx==='prac')S.pshare=null;else{S.chgSess=null;store.set('tipoff.chgNo',store.get('tipoff.chgNo',0)+1)}track('grow_'+d.growx+'_no');render();return}
   if(d.opp){openTeam(+d.opp,d.oppf!=null?+d.oppf:null);return}
+  if(d.pv){openTeam(+d.pv,null,true);return}
+  if(d.tpick){const t=TEAMS[+d.tpick];if(!t)return;if(S.smartOn)track('smart_pick');if(!(touched&&S.follows.includes(t.key)))toggleFollow(t.key);leaveTeam();return}
+  if(d.qclear){S.q='';S.qClub=null;S.qAdults=false;render();const n=document.getElementById('q');if(n)n.focus();return}
+  if(d.qset){S.q=d.qset;S.qClub=null;S.qAdults=false;track('find_suggest');render();return}
+  if(d.qadults){S.qAdults=true;track('find_adults');render();return}
   if(d.ksmiss){S.ksOpen=+d.ksmiss;S.ksMiss=S.ksMiss===+d.ksmiss?null:+d.ksmiss;track('ks_miss');render();return}
   if(d.story){const g=GAMES[+d.story];if(!g||!scoreOf(g))return;{const x=scoreOf(g),hm2=g.h===+d.st,w=(hm2?x.hs:x.as)>(hm2?x.as:x.hs);const kk=kidsOf(TEAMS[+d.st].key).filter(pk=>plGame(pk,g.id)),key=kk[0]||TEAMS[+d.st].key,pe=plGame(key,g.id);S.story={gi:+d.story,ti:+d.st,key,title:'',line:pe&&pe.m?pe.m:w||STORY2()?'':STORY_LINES.l[0],resG:+d.story,resKey:key,who:STORY2()?store.get('tipoff.stwho',''):''}}S.storyFiles=[];track('story_open');render();storyPaint();return}
   if(d.stshare!=null){storyShare(+d.stshare);return}
