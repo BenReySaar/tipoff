@@ -321,7 +321,7 @@ tr.me td{font-weight:700;background:var(--fill)}
 .age .grade{font-size:12.5px;color:var(--ink);font-weight:500}
 .nores{display:flex;flex-direction:column;gap:8px;align-items:flex-start;background:var(--card,var(--bg));border-radius:16px;padding:14px 16px}.nores p{margin:0}.nores .linkbtn{font-size:inherit;font-weight:700;min-height:32px}
 .more-ad{align-self:center;min-height:40px;font-weight:600}
-.pk-main{display:flex;flex-direction:column;gap:8px;margin-top:4px}.pk-main .sub{margin:0;font-size:14px}.pk-main .btn{min-height:52px;font-size:17px;font-weight:700}.pk-main .linkbtn{align-self:center;font-size:13.5px;font-weight:600;min-height:32px}
+.pk-main{display:flex;flex-direction:column;gap:12px;margin-top:4px}.pk-opt{display:flex;flex-direction:column;gap:6px}.pk-opt .btn{display:flex;align-items:center;justify-content:center;text-decoration:none;margin:0}.pk-sh2{align-self:center;font-size:14.5px;font-weight:600;color:var(--ink);text-decoration:underline;text-underline-offset:3px;padding:8px 4px}.pa-h{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}.pk-main .sub{margin:0;font-size:14px}.pk-main .btn{min-height:52px;font-size:17px;font-weight:700}.pk-main .linkbtn{align-self:center;font-size:13.5px;font-weight:600;min-height:32px}
 .pk-sh{display:flex;align-items:center;justify-content:center;gap:6px;min-height:48px;border-radius:12px;border:1.5px solid var(--accent);color:var(--accent);text-decoration:none;font-size:15.5px;font-weight:700;padding:6px 10px}.pk-sh svg{width:18px;height:18px;flex:none}
 .pk-my{min-height:44px}
 .tp-pick{min-width:140px;min-height:48px;font-size:17px;font-weight:700}.op-fol .tp-pick+.sub{margin:6px 0 0}
@@ -1512,12 +1512,14 @@ function shareCard(){
   const t=TEAMS[KEY[S.justAdded]];if(!t)return '';
   if(S.shSeen!==t.key){S.shSeen=t.key;setTimeout(()=>track('pick_share_seen'))}
   const nx=t.games.find(g=>!isPast(g)),op=nx&&TEAMS[nx.h===t.i?nx.a:nx.h];
-  const cal=!connected(),push=cal&&S.push!=='on'&&(PUSH_OK||(IOS&&!STANDALONE));
+  const cal=!connected(),push=S.push!=='on'&&(IN_SOCIAL||S.push!=='denied'&&(PUSH_OK||(IOS&&!STANDALONE)));
+  const pkPush=push?`<div class="pk-opt"><button class="btn" data-pkpush="${IN_SOCIAL?'inapp':IOS&&!STANDALONE?'ios':'on'}">הפעלת התראות</button><span class="sub">נודיע לכם אם המשחק זז או מתבטל, וערב לפני כל משחק.</span></div>`:'';
+  const pkCal=cal?`<div class="pk-opt">${calLink('הוספה ליומן','added_cal','data-pkdone="1"').replace('class="btn"',push?'class="btn ghost"':'class="btn"')}<span class="sub">כל המשחקים נכנסים ליומן ומתעדכנים לבד.</span></div>`:'';
   return `<div class="sharecard pk"><button class="x" data-closeshare="1" aria-label="סגירה">✕</button>
     <span class="pk-ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>הקבוצה נוספה</span>
     <b class="pk-t">${esc(t.name)}</b>${nx?`<span class="sub">המשחק הבא: ${when2(nx.date)}${op?' נגד '+esc(op.name):''}</span>`:''}
-    ${cal?`<div class="pk-main"><span class="sub">כל המשחקים נכנסים ליומן של הטלפון, ומתעדכנים לבד כשמשחק זז.</span>${calLink('הוספה ליומן','added_cal','data-pkdone="1"')}${push?`<button class="linkbtn" data-pkpush="${IOS&&!STANDALONE?'ios':'on'}">מעדיפים התראות לטלפון?</button>`:''}</div>`:''}
-    <a class="pk-sh" href="${waTeam(t,'pick')}" target="_blank" rel="noopener" data-ev="share_pick">${ic.share}שליחה להורים בקבוצה</a>
+    ${pkPush||pkCal?`<div class="pk-main">${pkPush}${pkCal}</div>`:''}
+    <a class="pk-sh2" href="${waTeam(t,'pick')}" target="_blank" rel="noopener" data-ev="share_pick">שליחה להורים בקבוצה</a>
     ${S.view==='find'?'<button class="btn ghost pk-my" data-go="my">למשחקים שלי</button>':''}</div>`}
 /* calendar / notifications right in the card; choosing one here skips the later "how to get updates?" sheet */
 /* iPhone in Safari: calendar is the main way to get updates (one tap); notifications need the home screen first */
@@ -1638,18 +1640,18 @@ function howtoSheet(){
   let title=S.howtoAuto?'עוד צעד אחד, ותקבלו התראות':'מוסיפים את טיפ-אוף למסך הבית',intro=S.howtoAuto?'באייפון התראות מגיעות רק מאפליקציה שבמסך הבית. מוסיפים פעם אחת, בחצי דקה:':'חצי דקה, פעם אחת. כך היא נפתחת כמו אפליקציה ויכולה לשלוח התראות.',steps='',after='',arrow=false;
   if(k==='done'){title='טיפ-אוף כבר במסך הבית ✓';intro='פתחתם אותה מהאייקון, אז הכול מוכן.'}
   else if(k==='ios26'){arrow=true;
-    steps=st(ic.dots,'לוחצים על ⋯','הכפתור עם שלוש הנקודות, ליד שורת הכתובת למטה')+st(ic.ishare,'בוחרים "שיתוף"')+
+    steps=st(ic.dots,'לוחצים על ⋯','הכפתור עם שלוש הנקודות, ליד שורת הכתובת')+st(ic.ishare,'בוחרים "שיתוף"')+
       st(ic.addhome,'גוללים ובוחרים "הוספה למסך הבית"')+st(ic.toggle,'משאירים את המתג דולק (ירוק)','המתג שמתחת לשם. כך היא נפתחת כאפליקציה ולא כאתר רגיל.')+st('<b class="hm">✓</b>','לוחצים "הוספה" למעלה')+done;
-    after='<p class="note">מופיע אצלכם כפתור השיתוף <span class="kbd">'+ic.ishare+'</span> ישר בשורה למטה? לוחצים עליו וממשיכים מ"הוספה למסך הבית".</p>'}
+    after='<p class="note">מופיע אצלכם כפתור השיתוף <span class="kbd">'+ic.ishare+'</span> ישר ליד שורת הכתובת? לוחצים עליו וממשיכים מ"הוספה למסך הבית".</p>'}
   else if(k==='ios'){arrow=true;
-    steps=st(ic.ishare,'לוחצים על כפתור השיתוף','הריבוע עם החץ למעלה, בשורה בתחתית ספארי')+st(ic.addhome,'גוללים ובוחרים "הוספה למסך הבית"')+st('<b class="hm">✓</b>','לוחצים "הוספה" למעלה')+done;
+    steps=st(ic.ishare,'לוחצים על כפתור השיתוף','הריבוע עם החץ למעלה, בסרגל הכפתורים של ספארי')+st(ic.addhome,'גוללים ובוחרים "הוספה למסך הבית"')+st('<b class="hm">✓</b>','לוחצים "הוספה" למעלה')+done;
     after='<p class="note">התראות באייפון דורשות iOS 16.4 ומעלה (הגדרות ← כללי ← אודות).</p>'}
   else if(k==='ios-other'){
     intro=`פתחתם את הקישור ב${esc(BROWSER)}. באייפון מוסיפים למסך הבית רק מספארי, אז קודם עוברים לספארי:`;
     steps=st(ic.copy,'מעתיקים את הקישור',`<button class="btn sm" data-copyinstall="1">${ic.copy}העתקת הקישור</button>`)+st(ic.safari,'פותחים את ספארי ומדביקים בשורת הכתובת','או: בתפריט של הדפדפן הנוכחי (⋯ או ⇱) בוחרים "פתיחה בספארי"')+st(ic.addhome,'בספארי פותחים את המדריך הזה שוב','בלשונית "התראות ויומן" או בכרטיס ההגדרה');
     after=S.showInstallLink?`<input class="calurl" readonly value="${esc(location.href)}" onfocus="this.select()" aria-label="הקישור לטיפ-אוף">`:''}
   else if(k==='android-prompt'){intro='בטלפון הזה זה לחיצה אחת:';
-    steps=`<li class="one"><button class="btn wide" data-install="1">התקנת טיפ-אוף</button></li>`+st(ic.addhome,'מאשרים "התקנה"')+done;
+    steps=`<li class="one"><button class="btn wide" data-install="1">הוספה למסך הבית</button></li>`+st(ic.addhome,'מאשרים "התקנה"')+done;
     after='<p class="note">לא נפתח חלון? בתפריט של כרום (⋮) בוחרים "הוספה למסך הבית" או "התקנת אפליקציה".</p>'}
   else if(k==='android'||k==='samsung'){
     steps=(k==='samsung'?st('<b class="hm">☰</b>','לוחצים על התפריט ☰ בתחתית המסך'):st(ic.kebab,'לוחצים על ⋮ למעלה','שלוש הנקודות בפינה של כרום'))+
@@ -1662,7 +1664,7 @@ function howtoSheet(){
   return sheet(`<h2 tabindex="-1" data-autofocus>${title}</h2><p class="sub">${intro}</p>${noTeam}
     ${steps?`<ol class="howto2">${steps}</ol>`:''}${after}
     <button class="${k==='done'?'btn wide':'linkbtn sh-skip'}" data-howto="close">${S.howtoAuto?'אחר כך':'סגירה'}</button>
-    ${arrow?`<div class="ios-arrow" aria-hidden="true"><span>הכפתורים של ספארי נמצאים כאן למטה</span>${ic.prev}</div>`:''}`,'הוספה למסך הבית')}
+`,'הוספה למסך הבית')}
 function installedSheet(){
   const canPush=S.push!=='on'&&S.push!=='unsupported'&&S.push!=='denied';
   return sheet(`<div class="sh-ball">${header().match(/<svg[\s\S]*?<\/svg>/)[0]}</div><h2 tabindex="-1" data-autofocus>הצלחתם! טיפ-אוף במסך הבית ✓</h2>
@@ -1670,6 +1672,10 @@ function installedSheet(){
     ${canPush?'<button class="btn wide" data-push="on" data-installed="push">הפעלת התראות</button>':''}
     ${!(touched&&S.follows.length)?'<button class="btn wide" data-installed="find">בחירת קבוצה</button>':''}
     <button class="linkbtn sh-skip" data-installed="close">${canPush?'אחר כך':'סגירה'}</button>`,'טיפ-אוף במסך הבית')}
+function pushDoneSheet(){const t=TEAMS[KEY[S.justAdded]]||TEAMS[KEY[S.follows[0]]];
+  return sheet(`<div class="sh-ball">${header().match(/<svg[\s\S]*?<\/svg>/)[0]}</div><h2 tabindex="-1" data-autofocus>מעולה, מעכשיו תדעו ראשונים אם משחק זז</h2>
+    ${t?`<a class="btn wide" href="${waTeam(t,'pick')}" target="_blank" rel="noopener" data-ev="share_pushdone" data-pushdone="1">שליחה להורים בקבוצה</a>`:''}
+    <button class="linkbtn sh-skip" data-pushdone="1">סגירה</button>`,'ההתראות פעילות')}
 function openHowto(){S.howto=true;track('howto_open');render()}
 function checklist(){
   if(!touched||!S.follows.length||S.onb.doneList)return '';
@@ -1679,7 +1685,7 @@ function checklist(){
   const stepHome=home?`<li class="ok"><b>נוסף למסך הבית</b></li>`:
     `<li class="cur"><b>מוסיפים למסך הבית</b>${IOS
       ?`<span>${iosSafari()?'חצי דקה, ובלי זה אייפון לא שולח התראות.':'באייפון מוסיפים רק מספארי. נראה לכם איך.'}</span><button class="btn sm" data-howto="1">איך מוסיפים</button>`
-      :(window.__bip?`<span>כך טיפ-אוף נפתחת כמו אפליקציה.</span><button class="btn sm" data-install="1">התקנה</button>`
+      :(window.__bip?`<span>כך טיפ-אוף נפתחת כמו אפליקציה.</span><button class="btn sm" data-install="1">הוספה</button>`
         :`<span>לא חובה, אבל נוח: טיפ-אוף נפתחת כמו אפליקציה.</span><button class="btn sm ghost" data-howto="1">איך מוסיפים</button>`)}</li>`;
   const pushReady=!(IOS&&!home);
   const stepPush=push?`<li class="ok"><b>ההתראות פעילות</b></li>`:
@@ -1780,8 +1786,8 @@ function forgetSheet(){return sheet(`<h2 tabindex="-1" data-autofocus>למחוק
   <p class="sub">נמחקים מהשרת: הקבוצות שבחרתם, הכינויים, האימונים, הגדרות והרשמת ההתראות, נתוני השימוש וההודעות ששלחתם. גם הנתונים בטלפון הזה יתאפסו.</p>
   <p class="sub">יומן שחיברתם יפסיק להתעדכן. אפשר להסיר אותו מאפליקציית היומן.</p>
   <button class="btn wide danger" data-forget="yes">מחיקה</button><button class="linkbtn sh-skip" data-forget="no">ביטול</button>`,'מחיקת המידע שלי')}
-function overlay(){return S.pimg?pimgSheet():S.cityOpen?citySheet():S.liveG!=null?liveSheet():S.newPop?newSheet():S.plPick?plPickSheet():S.plAsk?plSheet():S.story?storySheet():S.ksPop?ksPopSheet():S.followAsk!=null?followSheet():S.repG!=null?repSheet():S.forgetAsk?forgetSheet():S.pracTeam?practiceSheet():S.pday?pdaySheet():S.pracPick?pracPickSheet():S.menu?teamMenu():S.edit?editSheet():S.howto?howtoSheet():S.pushAsk?pushAskSheet():S.invite?inviteSheet():S.installed?installedSheet():S.promo&&S.view==='my'?promoSheet():S.welcome&&S.view==='my'?welcomeSheet():''}
-function closeSmall(){if(S.pimg){S.pimg=null;S.pimEdit=null;return}if(S.cityOpen){S.cityOpen=false;S.cityQ='';return}if(S.liveG!=null){S.liveG=null;return}if(S.newPop){S.newPop=false;store.set('tipoff.new2',true);return}if(S.plPick){S.plPick=false;return}if(S.plAsk){S.plAsk=null;S.plErr='';S.plDraft=null;S.plDelAsk=false;return}if(S.story){S.story=null;return}if(S.followAsk!=null){S.followAsk=null;return}if(S.repG!=null){S.repG=null;S.pErr='';return}if(S.occ){S.occ=null;S.pErr='';return}if(S.pday){S.pday=null;S.pdayDel=false;return}if(S.pracTeam){S.pracTeam=null;S.pracDraft=null;S.pdelAsk=null;S.pErr='';S.pdemo=false;return}if(S.pracPick){S.pracPick=false;return}if(S.promo){S.promo=false;S.onb.promoPrac=true;saveOnb();return}if(S.menu&&S.edit){S.menu=null;S.menuConfirm=false;return}S.menu=null;S.menuConfirm=false;S.forgetAsk=false;S.howto=false;S.howtoAuto=false;S.edit=false;S.editConfirm=null;S.pushAsk=false;if(S.installed){S.installed=false;S.onb.installedSeen=true;saveOnb()}}
+function overlay(){return S.pimg?pimgSheet():S.cityOpen?citySheet():S.liveG!=null?liveSheet():S.newPop?newSheet():S.plPick?plPickSheet():S.plAsk?plSheet():S.story?storySheet():S.ksPop?ksPopSheet():S.followAsk!=null?followSheet():S.repG!=null?repSheet():S.forgetAsk?forgetSheet():S.pracTeam?practiceSheet():S.pday?pdaySheet():S.pracPick?pracPickSheet():S.menu?teamMenu():S.edit?editSheet():S.pushDone?pushDoneSheet():S.inappSh?inappSheet():S.howto?howtoSheet():S.pushAsk?pushAskSheet():S.invite?inviteSheet():S.installed?installedSheet():S.promo&&S.view==='my'?promoSheet():S.welcome&&S.view==='my'?welcomeSheet():''}
+function closeSmall(){if(S.pimg){S.pimg=null;S.pimEdit=null;return}if(S.cityOpen){S.cityOpen=false;S.cityQ='';return}if(S.liveG!=null){S.liveG=null;return}if(S.newPop){S.newPop=false;store.set('tipoff.new2',true);return}if(S.plPick){S.plPick=false;return}if(S.plAsk){S.plAsk=null;S.plErr='';S.plDraft=null;S.plDelAsk=false;return}if(S.story){S.story=null;return}if(S.followAsk!=null){S.followAsk=null;return}if(S.repG!=null){S.repG=null;S.pErr='';return}if(S.occ){S.occ=null;S.pErr='';return}if(S.pday){S.pday=null;S.pdayDel=false;return}if(S.pracTeam){S.pracTeam=null;S.pracDraft=null;S.pdelAsk=null;S.pErr='';S.pdemo=false;return}if(S.pracPick){S.pracPick=false;return}if(S.promo){S.promo=false;S.onb.promoPrac=true;saveOnb();return}if(S.menu&&S.edit){S.menu=null;S.menuConfirm=false;return}S.menu=null;S.menuConfirm=false;S.forgetAsk=false;S.howto=false;S.howtoAuto=false;S.inappSh=false;S.pushDone=false;S.edit=false;S.editConfirm=null;S.pushAsk=false;if(S.installed){S.installed=false;S.onb.installedSeen=true;saveOnb()}}
 function saveNicks(){store.set('tipoff.nicks',S.nicks)}
 function removeTeam(key){const t=TEAMS[KEY[key]];delete S.nicks[key];saveNicks();if(S.filter===key)S.filter='all';
   setFollows(S.follows.filter(k=>k!==key));if(S.follows.length<2)S.filter='all';track('remove_team');toast((t?t.name:'הקבוצה')+' הוסרה')}
@@ -1883,13 +1889,14 @@ const IN_SOCIAL=/FBAN|FBAV|FB_IAB|FB4A|Instagram/i.test(navigator.userAgent||"")
 function paCard(){
   if(S.team||S.view!=='my'||IN_SOCIAL||S.paGone||S.paSkip||!(touched&&S.follows.length)||!['off','install'].includes(S.push))return '';
   if(S.push==='install'&&!S.paOn&&connected())return '';
-  if(!S.paOn){if(overlayOpen())return '';const pa=store.get('tipoff.pa',{d:'',n:0}),td=new Date().toDateString();if(pa.n>=3||pa.d===td)return '';
-    S.paOn=1;store.set('tipoff.pa',{...pa,d:td});setTimeout(()=>track('pa_seen_'+(S.push==='install'?'ios':'on')))}
+  if(!S.paOn){if(overlayOpen())return '';const pa=store.get('tipoff.pa',{d:'',n:0});if(pa.n>=3||pa.d===new Date().toDateString()||pa.t&&Date.now()-pa.t<7*864e5)return '';
+    S.paOn=1;store.set('tipoff.pa',{...pa,t:Date.now()});setTimeout(()=>track('pa_seen_'+(S.push==='install'?'ios':'on')))}
   const ios=S.push==='install';
-  if(ios)return `<aside class="pa" role="dialog" aria-labelledby="pah"><b id="pah">לדעת מיד כשמשחק זז?</b><span class="sub">כל המשחקים נכנסים ליומן של הטלפון ומתעדכנים לבד. לחיצה אחת.</span>
-    <div class="pa-b">${calLink('הוספה ליומן','pa_cal','data-pkdone="1" data-pagone="1"')}<button class="linkbtn" data-pa="x">לא עכשיו</button></div></aside>`;
-  return `<aside class="pa" role="dialog" aria-labelledby="pah"><b id="pah">לדעת מיד כשמשחק זז?</b><span class="sub">${ios?'באייפון מפעילים התראות אחרי שמוסיפים את טיפ-אוף למסך הבית. זה לוקח חצי דקה.':'התראה כשמשחק זז או מחליף אולם, ותזכורת ערב לפני.'}</span>
-    <div class="pa-b"><button class="btn" data-pa="${ios?'ios':'on'}">${ios?'איך מוסיפים':'הפעלה'}</button><button class="linkbtn" data-pa="x">לא עכשיו</button></div></aside>`}
+  const paH='<div class="pa-h"><b id="pah">רוצים לדעת אם משחק זז?</b><button class="hc-x" data-pa="x" aria-label="סגירה">✕</button></div>';
+  if(ios)return `<aside class="pa" role="dialog" aria-labelledby="pah">${paH}<span class="sub">כל המשחקים נכנסים ליומן של הטלפון ומתעדכנים לבד. לחיצה אחת.</span>
+    <div class="pa-b">${calLink('הוספה ליומן','pa_cal','data-pkdone="1" data-pagone="1"')}</div></aside>`;
+  return `<aside class="pa" role="dialog" aria-labelledby="pah">${paH}<span class="sub">${ios?'באייפון מפעילים התראות אחרי שמוסיפים את טיפ-אוף למסך הבית. זה לוקח חצי דקה.':'התראה כשמשחק זז או מחליף אולם, ותזכורת ערב לפני.'}</span>
+    <div class="pa-b"><button class="btn" data-pa="${ios?'ios':'on'}">${ios?'איך מוסיפים':'הפעלת התראות'}</button></div></aside>`}
 /* one-time card: practices can come from a picture now (gone after "try" or ✕, and for anyone who already used it) */
 function pimgNewCard(){if(S.team||!(touched&&S.follows.length)||store.get('tipoff.pimgNew',0)||store.get('tipoff.pimgUsed',0))return '';
   if(!S.pimgNewSeen){S.pimgNewSeen=1;setTimeout(()=>track('pimg_card_seen'))}
@@ -1901,19 +1908,31 @@ function homeCard(){
   const hx=store.get('tipoff.homeX',{n:0,t:0});if(hx.n>=3||Date.now()-hx.t<7*864e5)return '';
   if(!S.homeT){S.homeT=1;setTimeout(()=>track('home_seen_'+k.replace(/\W/g,'')))}
   const x='<button class="hc-x" data-homex="1" aria-label="לא עכשיו">✕</button>',li=(n,t)=>`<li><span class="hc-n" aria-hidden="true">${n}</span><span>${t}</span></li>`;
-  if(k==='android-prompt')return `<section class="hc" aria-labelledby="hch"><div class="hc-h"><h2 id="hch">טיפ-אוף כאפליקציה בטלפון</h2>${x}</div><p class="sub">נפתחת בלחיצה מהמסך הבית, ומתריעה כשמשחק זז או מחליף אולם.</p><button class="btn wide" data-install="1" data-ev="home_install">התקנה</button></section>`;
+  if(k==='android-prompt')return `<section class="hc" aria-labelledby="hch"><div class="hc-h"><h2 id="hch">טיפ-אוף כאפליקציה בטלפון</h2>${x}</div><p class="sub">נפתחת בלחיצה מהמסך הבית, ומתריעה כשמשחק זז או מחליף אולם.</p><button class="btn wide" data-install="1" data-ev="home_install">הוספה למסך הבית</button></section>`;
   if(k==='android'||k==='samsung')return `<section class="hc" aria-labelledby="hch"><div class="hc-h"><h2 id="hch">טיפ-אוף כאפליקציה בטלפון</h2>${x}</div><p class="sub">נפתחת בלחיצה מהמסך הבית: לוחצים <b>⋮</b> למעלה ובוחרים <b>הוספה למסך הבית</b>.</p><button class="btn wide ghost" data-howto="1" data-ev="home_how">הראו לי איך</button></section>`;
   if(k==='ios-other')return `<section class="hc" aria-labelledby="hch"><div class="hc-h"><h2 id="hch">רוצים לדעת מיד כשמשחק זז?</h2>${x}</div><p class="sub">באייפון התראות מגיעות רק כשטיפ-אוף במסך הבית, ומוסיפים אותה רק מספארי.</p><button class="btn wide" data-howto="1" data-ev="home_how">הראו לי איך</button></section>`;
-  const share=k==='ios26'?'לוחצים על <b>⋯</b> בתחתית ספארי, ואז <b>שיתוף</b>':`לוחצים על <b>שיתוף</b> ${ic.ishare} בתחתית ספארי`;
+  const share=k==='ios26'?'לוחצים על <b>⋯</b> ליד שורת הכתובת, ואז <b>שיתוף</b>':`לוחצים על <b>שיתוף</b> ${ic.ishare} בסרגל של ספארי`;
   return `<section class="hc" aria-labelledby="hch"><div class="hc-h"><h2 id="hch">רוצים לדעת מיד כשמשחק זז?</h2>${x}</div><p class="sub">באייפון התראות מגיעות רק כשטיפ-אוף במסך הבית. זה לוקח חצי דקה:</p>
     <ol class="hc-s">${li(1,share)}${li(2,'בוחרים <b>הוספה למסך הבית</b>')}${li(3,'פותחים את טיפ-אוף <b>מהאייקון</b>, ומפעילים התראות')}</ol>
     <button class="btn wide" data-howto="1" data-ev="home_how">הראו לי איך</button></section>`}
+const inappURL=()=>{const u=new URL(location.href);[...u.searchParams.keys()].filter(k=>k.startsWith('utm_')).forEach(k=>u.searchParams.delete(k));u.searchParams.set('s','inapp');return u};
+const chromeIntent=u=>`intent://${u.host}${u.pathname}${u.search}#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent(u.href)};end`;
+function inappSheet(){
+  if(!S.inShT){S.inShT=1;setTimeout(()=>track('inapp_sheet'))}
+  const u=inappURL(),app=/Instagram/i.test(UA)?'אינסטגרם':'פייסבוק',br=IOS?'ספארי':'כרום';
+  const st=(icon,b,sub='')=>`<li><span class="hi" aria-hidden="true">${icon}</span><span class="ht"><b>${b}</b>${sub?`<span class="sub">${sub}</span>`:''}</span></li>`;
+  return sheet(`<h2 tabindex="-1" data-autofocus>כדי לקבל התראות, פתחו את טיפ-אוף בדפדפן של הטלפון</h2>
+    <p class="sub">בתוך ${app} אי אפשר לקבל התראות. ב${br} הקבוצה שבחרתם כבר תחכה לכם${IOS?', ושם מוסיפים את טיפ-אוף למסך הבית':''}.</p>
+    <ol class="howto2">${st(IOS?ic.dots:ic.kebab,`לוחצים על ${IOS?'⋯':'⋮'} בפינה למעלה`,`שלוש הנקודות בחלון של ${app}`)+st(IOS?ic.safari:ic.addhome,`בוחרים "פתיחה ב${br}" או "פתיחה בדפדפן"`)}</ol>
+    ${IOS?'':`<a class="btn wide" href="${chromeIntent(u)}" data-ev="inapp_chrome">פתיחה בכרום</a>`}
+    <button class="btn wide ghost" data-inappcopy="${esc(u.href)}">העתקת הקישור</button>
+    <button class="linkbtn sh-skip" data-inappsh="close">אחר כך</button>`,'פתיחה בדפדפן')}
 function inAppBar(){
   if(!IN_SOCIAL||store.get('tipoff.inappX',0))return '';
   if(!S.inT){S.inT=1;setTimeout(()=>track('inapp_seen'))}
-  const u=new URL(location.href);[...u.searchParams.keys()].filter(k=>k.startsWith('utm_')).forEach(k=>u.searchParams.delete(k));u.searchParams.set('s','inapp');
+  const u=inappURL();
   const go=IOS?`<button class="go" data-inappcopy="${esc(u.href)}">העתקת קישור</button>`
-    :`<a class="go" href="intent://${u.host}${u.pathname}${u.search}#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent(u.href)};end" data-ev="inapp_chrome">פתיחה בכרום</a>`;
+    :`<a class="go" href="${chromeIntent(u)}" data-ev="inapp_chrome">פתיחה בכרום</a>`;
   return `<div class="inapp" role="note"><div><b>פתחו ב${IOS?'ספארי':'כרום'} כדי שהלו״ז יישאר אצלכם</b>${IOS?'<span class="sub">לוחצים על ⋯ למעלה ובוחרים "פתיחה בדפדפן"</span>':''}</div>${go}<button class="x" data-inappx="1" aria-label="סגירה">✕</button></div>`}
 /* all of today's games, for every chosen team, on one screen (shown when there are 2 or more) */
 function todayBlock(ts){const day=d=>d.toDateString(),seen=new Set(),list=[];
@@ -2149,7 +2168,7 @@ async function enablePush(){
     await syncState('open');
     const r=await fetch('/api/push',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({device:DEV,subscription:sub.toJSON()})});
     if(!r.ok)throw new Error('השרת לא שמר את ההרשמה');
-    S.push='on';toast('ההתראות הופעלו ✓');
+    S.push='on';if(!store.get('tipoff.pushDone',0)&&S.follows.length){store.set('tipoff.pushDone',1);S.installed=false;S.pushDone=true}else toast('ההתראות הופעלו ✓');
   }catch(e){S.pushMsg='משהו השתבש: '+(e&&e.message||e)}
   render()}
 async function disablePush(){
@@ -2319,9 +2338,9 @@ document.addEventListener('click',e=>{
   {const ng=e.target.closest('[data-ngdone]');if(ng){const id=ng.dataset.ngdone;NG.no[id]=true;saveNg();S.ngCur=null;S.ngHide=true;track('ng_'+id+'_go')}}
   {const ca=e.target.closest('a[data-ev="cal_sub"],a[data-ev="upd_cal"],a[data-ev="ng_upd_cal"],a[data-ev="added_cal"],a[data-ev="moved_cal"],a[data-ev="hero_cal"],a[data-ev="pa_cal"]');if(ca){store.set('tipoff.calTry',Date.now());if(ca.dataset.pagone)S.paGone=1;setTimeout(render,400)}}
   {const mv=e.target.closest('[data-movedgo]');if(mv){S.movedHide=true;track('moved_ask_'+mv.dataset.movedgo)}}
-  const a=e.target.closest('a[data-ev]');if(a){track(a.dataset.ev);if(a.dataset.pkdone){S.onb.nudged=true;saveOnb()}if(a.dataset.ngdone)setTimeout(render,300);if(a.dataset.upddone){S.pushAsk=false;setTimeout(()=>{render();toast('המשחקים בדרך ליומן שלכם')},400)}if(a.dataset.growdone){if(a.dataset.growdone==='prac')S.pshare=null;else S.chgSess=null;setTimeout(render,300)}return}
+  const a=e.target.closest('a[data-ev]');if(a){track(a.dataset.ev);if(a.dataset.pkdone){S.onb.nudged=true;saveOnb()}if(a.dataset.ngdone)setTimeout(render,300);if(a.dataset.pushdone){S.pushDone=false;setTimeout(render,300)}if(a.dataset.upddone){S.pushAsk=false;setTimeout(()=>{render();toast('המשחקים בדרך ליומן שלכם')},400)}if(a.dataset.growdone){if(a.dataset.growdone==='prac')S.pshare=null;else S.chgSess=null;setTimeout(render,300)}return}
   if(e.target.closest('.scrim')&&S.ksPop){S.ksPop=false;store.set('tipoff.kspop',true);track('ks_new_no');render();return}
-  if(e.target.closest('.scrim')&&(S.pimg||S.cityOpen||S.liveG!=null||S.newPop||S.plPick||S.plAsk||S.story||S.followAsk!=null||S.opp||S.repG!=null||S.menu||S.forgetAsk||S.howto||S.installed||S.edit||S.pushAsk||S.pracTeam||S.pracPick||S.promo||S.pday)){closeSmall();render();return}
+  if(e.target.closest('.scrim')&&(S.pimg||S.cityOpen||S.liveG!=null||S.newPop||S.plPick||S.plAsk||S.story||S.followAsk!=null||S.opp||S.repG!=null||S.menu||S.forgetAsk||S.howto||S.inappSh||S.pushDone||S.installed||S.edit||S.pushAsk||S.pracTeam||S.pracPick||S.promo||S.pday)){closeSmall();render();return}
   if(e.target.closest('.scrim')){if(S.invite)track('invite_dismiss');if(S.invite){S.invite=null;syncURL()}S.welcome=false;S.onb.welcomed=true;saveOnb();render();return}
   const b=e.target.closest('button');if(!b)return;
   if(b.closest('nav.tabs')){if(S.team){S.team=null;S.teamDepth=0;try{history.replaceState(null,'','/')}catch(e){}}S.view=b.dataset.v;S.findMode='full';if(S.view==='help')S.me=null;if(S.view==='my')afterFirstTeam();render();scrollTo(0,0);return}
@@ -2423,7 +2442,9 @@ document.addEventListener('click',e=>{
   if(d.edask){S.editConfirm=d.edask;render();return}
   if(d.edcancel){S.editConfirm=null;render();return}
   if(d.edrm){const k=d.edrm;S.editConfirm=null;removeTeam(k);if(!S.follows.length)closeSmall();render();return}
-  if(d.pkpush){S.onb.nudged=true;saveOnb();if(d.pkpush==='ios'){track('pick_push_ios');S.howto=true;S.howtoAuto=true;render();return}track('pick_push');enablePush();return}
+  if(d.inappsh){S.inappSh=false;render();return}
+  if(d.pushdone){S.pushDone=false;render();return}
+  if(d.pkpush){S.onb.nudged=true;saveOnb();if(d.pkpush==='inapp'){track('pick_push_inapp');S.inappSh=true;render();return}if(d.pkpush==='ios'){track('pick_push_ios');S.howto=true;S.howtoAuto=true;render();return}track('pick_push');enablePush();return}
   if(d.pushask){S.pushAsk=false;if(d.pushask==='no'){track('pushask_no');render();return}if(d.pushask==='ios'){track('upd_push_ios');S.howto=true;S.howtoAuto=true;track('howto_auto');render();return}track('upd_push')}
   if(d.ev&&b.tagName==='BUTTON')track(d.ev);
   if(d.pimtext){S.pimg={team:S.pracTeam,step:'text',text:''};S.pracTeam=null;track('pimg_open');render();return}
@@ -2502,7 +2523,7 @@ document.addEventListener('click',e=>{
   else if(d.topic){S.helpOpen=S.helpOpen===d.topic?null:d.topic;render();if(S.helpOpen){const el=document.querySelector('.topic.open');if(el)el.scrollIntoView({block:'nearest',behavior:'smooth'})}}
   else if(d.al){S.alerts[d.al]=!S.alerts[d.al];store.set('tipoff.alerts',S.alerts);syncState('prefs');render()}
 });
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.ksPop){S.ksPop=false;store.set('tipoff.kspop',true);render();return}if(e.key==='Escape'&&(S.newPop||S.plPick||S.plAsk||S.story||S.followAsk!=null||S.opp||S.repG!=null||S.menu||S.forgetAsk||S.howto||S.installed||S.edit||S.pushAsk||S.pracTeam||S.pracPick||S.promo||S.pday)){const k=S.menu;closeSmall();render();const b=k&&document.querySelector(`[data-menu-open="${CSS.escape(k)}"]`);if(b)b.focus();return}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.ksPop){S.ksPop=false;store.set('tipoff.kspop',true);render();return}if(e.key==='Escape'&&(S.newPop||S.plPick||S.plAsk||S.story||S.followAsk!=null||S.opp||S.repG!=null||S.menu||S.forgetAsk||S.howto||S.inappSh||S.pushDone||S.installed||S.edit||S.pushAsk||S.pracTeam||S.pracPick||S.promo||S.pday)){const k=S.menu;closeSmall();render();const b=k&&document.querySelector(`[data-menu-open="${CSS.escape(k)}"]`);if(b)b.focus();return}
   if(e.key==='Escape'&&(S.invite||S.welcome)){if(S.invite){S.invite=null;syncURL()}S.welcome=false;S.onb.welcomed=true;saveOnb();render()}});
 document.addEventListener('submit',e=>{const plf=e.target.dataset&&e.target.dataset.plform;if(plf){e.preventDefault();const f=e.target;
   if(plf==='setup'){const k=S.plAsk.setup,nm=f.querySelector('#pl-n').value.trim().slice(0,16),num=f.querySelector('#pl-num').value.replace(/\D/g,'').slice(0,3),isNew=!S.players[k];

@@ -150,11 +150,12 @@ export async function statsPage(env, pack) {
     all('SELECT rowid id, ts, topic, source, text, contact, teams, platform, diag, done FROM feedback ORDER BY ts DESC LIMIT 60'),
     one('SELECT COUNT(*) c FROM devices'),
     one('SELECT MIN(day) d FROM activity'),
-    all('SELECT id, created, push IS NOT NULL p FROM devices'),
+    all('SELECT id, created, push IS NOT NULL p, platform, standalone FROM devices'),
     all("SELECT DISTINCT device FROM follows"),
     // one pass over all activity, per device (the page used to run a lookup per device, which overloaded the database)
     all(`SELECT device, MAX(type='follow') f, MAX(type='cal_fetch') c, MAX(type='pick_tap') pt,
       MAX(type='find_view') fv, MAX(type IN ('find_search','smart_search','club_chip','find_age')) fs, MAX(type='find_results') fr, MAX(type='find_card') fk, MAX(type='push_on') po,
+      MAX(type IN ('pick_push','pick_push_ios','pick_push_inapp','pa_on','pa_ios','upd_push','upd_push_ios')) pi, MAX(type IN ('inapp_seen','inapp_sheet')) ia, MAX(type='inapp_sheet') ish, MAX(type IN ('inapp_copy','inapp_chrome')) ib,
       MAX(type IN ('added_cal','cal_sub','pa_cal','moved_cal','hero_cal','upd_cal','ng_upd_cal')) ca, MAX(type IN ('share_pick','share_pick_copy','share_team')) sp,
       MAX(type IN ('find_search','find_age','find_league','club_chip','pick_tap')) st,
       GROUP_CONCAT(CASE WHEN type='open' THEN day END) od FROM activity GROUP BY device`),
@@ -254,6 +255,19 @@ export async function statsPage(env, pack) {
     x.n++; for (const k of ['fv', 'fs', 'fr', 'fk', 'pt', 'ca', 'po', 'sp']) if (p[k]) x[k]++;
   }
   const funnelRows = [...funnel.values()].filter(r => r.n);
+  // from Instagram to working alerts: the same new phones, by how they came in and by phone (in-app browser = opened inside Instagram/Facebook)
+  const OSN = { ios: 'אייפון', android: 'אנדרואיד' }, alertF = new Map();
+  for (const d of devRows) {
+    if (ilDay(new Date(d.created)) < fromD) continue;
+    // a phone that moved from Instagram to the browser starts fresh there (its own id), so it has a row of its own
+    const s = srcOf.get(d.id) || 'none', g = s === 'sh_inapp' ? 'עברו מאינסטגרם לדפדפן' : adDev.has(d.id) ? FG[0] : SRC_GROUP(s) === 'קישור מהורה' ? FG[1] : FG[2], p = PD.get(d.id) || {};
+    const key = g + ' · ' + (OSN[d.platform] || 'אחר');
+    if (!alertF.has(key)) alertF.set(key, { g: key, o: (FG.includes(g) ? FG.indexOf(g) : 3) * 3 + (d.platform === 'ios' ? 0 : d.platform === 'android' ? 1 : 2), n: 0, ia: 0, f: 0, pi: 0, ish: 0, ib: 0, sa: 0, po: 0 });
+    const x = alertF.get(key); x.n++;
+    for (const k of ['ia', 'f', 'pi', 'ish', 'ib', 'po']) if (p[k]) x[k]++;
+    if (d.standalone) x.sa++;
+  }
+  const alertRows = [...alertF.values()].sort((a, b) => a.o - b.o);
   const srcDetail = `<h3>לפי סוג הקישור</h3>${table(srcRows, [r => esc(SRC[r.src.slice(4)] || r.src.slice(4)), r => fmt(r.n) + ' נכנסו', r => pc(r.team, r.n) + ' בחרו קבוצה', r => pc(r.back, r.n) + ' חזרו', r => (r.tapped || 0) > (r.team || 0) ? `⚠️ ${fmt(r.tapped - r.team)} לחצו על קבוצה והיא לא נשמרה` : ''])}
 <h3>לפי מודעה (מ־29.11)</h3>${table(adRows, [r => { const [, s, ...ct] = r.src.split('_'); return esc(s) + ' · מודעה ' + esc((ct.join('_') || '—').toUpperCase()); }, r => fmt(r.n) + ' נכנסו', r => pc(r.team, r.n) + ' בחרו קבוצה', r => pc(r.back, r.n) + ' חזרו'])}`;
   const ksBody = K ? `<p class="sub">משחקי קט-סל ששוחקו העונה (האיגוד לא מפרסם להם תוצאה). "אושר" = שני הורים או יותר על אותה תוצאה.</p>
@@ -311,6 +325,10 @@ ${table(srcGroups, [r => esc(r.g), r => fmt(r.n), r => pc(r.n, srcTotal), r => p
 <p class="sub">הורים חדשים ב־14 הימים האחרונים, לפי איך שנכנסו. כל עמודה: כמה מהם הגיעו לשלב הזה. "ראו תוצאות" נמדד מ־23.12.</p>
 ${table(funnelRows, [r => esc(r.g), r => fmt(r.n), r => pc(r.fv, r.n), r => pc(r.fs, r.n), r => pc(r.fr, r.n), r => pc(r.fk, r.n), r => pc(r.pt, r.n), r => pc(r.ca, r.n), r => pc(r.po, r.n), r => pc(r.sp, r.n)], ['', 'נכנסו', 'מסך הבחירה', 'חיפשו', 'ראו תוצאות', 'לחצו על כרטיס', 'לחצו עקבו', 'יומן', 'הפעילו התראות', 'שיתפו'])}
 <p class="sub" style="margin-top:8px">מי שנכנס מקישור של הורה מקבל את הקבוצה מוכנה, ולכן הרבה מהם לא עוברים במסך הבחירה.</p></section>
+
+<section class="card"><h2>מאינסטגרם עד התראות, שלב אחרי שלב</h2>
+<p class="sub">אותם הורים חדשים (14 ימים), לפי איך שנכנסו ולפי הטלפון. "בתוך אפליקציה" = נפתח בתוך אינסטגרם או פייסבוק. מי שעבר משם לדפדפן נספר שוב, בשורה "עברו מאינסטגרם לדפדפן". נמדד מ־23.12.</p>
+${table(alertRows, [r => esc(r.g), r => fmt(r.n), r => pc(r.ia, r.n), r => pc(r.f, r.n), r => pc(r.pi, r.n), r => pc(r.ish, r.n), r => pc(r.ib, r.n), r => pc(r.sa, r.n), r => pc(r.po, r.n)], ['', 'נכנסו', 'בתוך אפליקציה', 'בחרו קבוצה', 'לחצו "הפעלת התראות"', 'מסך "פתחו בדפדפן"', 'העתיקו או פתחו בדפדפן', 'פתחו מהאייקון', 'התראות פועלות'])}</section>
 
 <section class="card"><h2>ההורים מחוברים לעדכונים?</h2>
 <p class="sub">מתוך ${fmt(cTeam.length)} הורים שעוקבים היום אחרי קבוצה</p>
