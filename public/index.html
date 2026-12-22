@@ -287,7 +287,7 @@ tr.me td{font-weight:700;background:var(--fill)}
 .pk-box{background:var(--page,#F2F4F7);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:8px;margin-top:4px}.pk-box b{font-size:16px}
 .pk-wa{display:flex;align-items:center;justify-content:center;gap:6px;min-height:52px;border-radius:14px;background:var(--accent);color:var(--accent-ink);text-decoration:none;font-size:15.5px;font-weight:700;text-align:center;padding:6px 10px}.pk-wa svg{width:20px;height:20px;flex:none}.sharecard .pk-copy{align-self:center;font-weight:600}.pk-upd{display:flex;flex-direction:column;gap:6px;margin-top:4px}.pk-upd .sub{font-size:13px}.pk-ub{display:flex;gap:8px}.sharecard .pk-ub>*{display:flex!important;margin:0!important;flex:1;height:46px;box-sizing:border-box;padding:0 10px;font-size:15px;display:flex;align-items:center;justify-content:center;text-decoration:none;background:none!important;color:var(--ink)!important;border:1px solid var(--line-2)!important;font-weight:600;margin:0}
 .ad-l{gap:8px}.ad-card{margin:6px 0 0;background:var(--card,#fff);border-radius:18px;padding:14px 16px;display:flex;flex-direction:column;gap:6px;box-shadow:var(--shadow,none);border:1px solid var(--line,#E4E7EB)}.ad-top{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;color:var(--muted)}.ad-top b{color:var(--accent)}.ad-tag{font-size:12px;font-weight:700;background:var(--page,#EEF1F6);border-radius:999px;padding:2px 8px}.ad-tm{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.ad-tm b{font-size:32px;line-height:1}.ad-tm span{font-weight:700}.ad-card .sub{margin:0;font-size:13px}.ad-f{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}.ad-f span{font-size:12px;font-weight:600;border:1px solid var(--line-2,#CFD4DA);border-radius:999px;padding:3px 9px;color:var(--muted)}
-.clubs.adc{gap:8px;margin-top:8px}.clubs.adc .clubs-l{font-size:18px;color:var(--ink);font-weight:800;margin:0}.clubs.adc .clubs-b{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.clubs.adc .clubq{border-radius:12px;min-height:48px;padding:6px 8px;border-color:var(--line-2,#8A93A0)}.qbig-l.qad{font-size:14px;color:var(--muted);font-weight:600}
+.clubs:not(.adc) .clubs-l{font-size:12px}.clubs:not(.adc) .clubq{font-size:13px;padding:5px 10px}.clubs.adc{gap:8px;margin-top:8px}.clubs.adc .clubs-l{font-size:18px;color:var(--ink);font-weight:800;margin:0}.clubs.adc .clubs-b{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.clubs.adc .clubq{border-radius:12px;min-height:48px;padding:6px 8px;border-color:var(--line-2,#8A93A0)}.qbig-l.qad{font-size:14px;color:var(--muted);font-weight:600}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .pk-ok{background:#16351F;color:#A7E3B6}}:root[data-theme="dark"] .pk-ok{background:#16351F;color:#A7E3B6}
 .sharecard .x{position:absolute;top:8px;inset-inline-end:8px;background:none;border:0;color:var(--muted);font-size:14px;padding:6px 8px}
 .wa{display:flex;align-items:center;justify-content:center;gap:8px;background:var(--wa);color:#fff;text-decoration:none;border-radius:12px;padding:11px;font-weight:600;text-align:center}
@@ -2008,7 +2008,7 @@ function clubChips(){
     const ok=S.pop.filter(has),near=AD?ok.filter(c=>c.c):[];S.popList=[...near,...ok.filter(c=>!near.includes(c))].slice(0,8)}
   if(!S.popList.length)return '';
   const ad=adLand();
-  return `<div class="clubs${ad?' adc':''}">${ad?'<h2 class="clubs-l">באיזה מועדון משחקים אצלכם?</h2>':'<span class="clubs-l">מועדונים נפוצים</span>'}<div class="clubs-b">${S.popList.slice(0,ad?6:8).map(c=>`<button class="clubq" data-clubq="${esc(c.q)}">${esc(c.q)}</button>`).join('')}</div></div>`}
+  return `<div class="clubs${ad?' adc':''}">${ad?'<h2 class="clubs-l">באיזה מועדון משחקים אצלכם?</h2>':'<span class="clubs-l">מועדונים נפוצים</span>'}<div class="clubs-b">${S.popList.slice(0,6).map(c=>`<button class="clubq" data-clubq="${esc(c.q)}">${esc(c.q)}</button>`).join('')}</div></div>`}
 function findHits(q){const sm=S.qClub===q?null:smartQ(q);let hits,near=false;
   if(sm){const tn=t=>t._qn||(t._qn=' '+normQ(t.name)+' ');
     const find=ids=>{const inAge=TEAMS.filter(t=>ids.includes(LEAGUES[t.lg].age));const byName=inAge.filter(t=>sm.words.every(w=>tn(t).includes(w)));return byName.length?byName:inAge.filter(t=>sm.words.every(w=>tq(t).includes(w)))};
@@ -2303,6 +2303,8 @@ function render(){
   const tab=S.team?'':(S.view==='find'||S.view==='season')?'my':S.view;document.querySelectorAll('nav.tabs button').forEach(b=>{if(b.dataset.v===tab)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
   const open=!!ovHTML;document.body.classList.toggle('locked',open);
   app.inert=open;document.querySelector('nav.tabs').inert=open;
+  // popular clubs: at most 2 rows on narrow phones (buttons that wrap to a third row are hidden)
+  app.querySelectorAll('.clubs:not(.adc) .clubs-b').forEach(b=>{const tops=[];for(const c of b.children){const t=c.offsetTop;if(!tops.includes(t))tops.push(t);if(tops.length>2)c.hidden=true}});
   ovEl.querySelectorAll('video[autoplay]').forEach(v=>{v.muted=true;const p=v.play();if(p)p.catch(()=>{})});
   if(open&&!ovEl.contains(document.activeElement)){const f=ovEl.querySelector('[data-autofocus]')||ovEl.querySelector('.btn');if(f)f.focus()}
   if(S.view==='help'&&!S.me)loadMe();
