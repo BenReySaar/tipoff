@@ -71,3 +71,5 @@ CREATE TABLE IF NOT EXISTS practices (
 
 CREATE TABLE IF NOT EXISTS team_prac (team TEXT PRIMARY KEY, data TEXT NOT NULL, by TEXT NOT NULL, at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS reports (game INTEGER NOT NULL, device TEXT NOT NULL, hs INTEGER NOT NULL, aws INTEGER NOT NULL, ts INTEGER NOT NULL, PRIMARY KEY (game, device));
+-- "אני באולם": a phone that gets a reminder before each game of a קט-סל team (miss = games in a row with nothing sent)
+CREATE TABLE IF NOT EXISTS reporters (device TEXT NOT NULL, team TEXT NOT NULL, at INTEGER NOT NULL, miss INTEGER DEFAULT 0, PRIMARY KEY (device, team));

@@ -153,7 +153,7 @@ async function deliver(env, perDevice, kind) {
   for (let i = 0; i < list.length; i += 20) {
     await Promise.all(list.slice(i, i + 20).map(async ({ device, push, msgs }) => {
       const payload = msgs.length === 1
-        ? { ...msgs[0], url: '/?n=' + kind, tag: kind }
+        ? { ...msgs[0], url: msgs[0].url || '/?n=' + kind, tag: kind }
         : { title: `${msgs.length} עדכונים במשחקים שלכם`, body: msgs.slice(0, 3).map(m => m.title.replace(/^\S+\s/, '')).join('\n'), url: '/?n=' + kind, tag: kind };
       const r = await sendPush(JSON.parse(push), payload, vapid);
       if (r.ok) sent++; else failed++;
@@ -282,6 +282,7 @@ export async function reportScore(env, b, now = new Date()) {
   await env.DB.prepare('INSERT INTO reports(game,device,hs,aws,ts) VALUES(?,?,?,?,?) ON CONFLICT(game,device) DO UPDATE SET hs=excluded.hs, aws=excluded.aws, ts=excluded.ts')
     .bind(g.id, b.device, hs, as, now.getTime()).run();
   await track(env, b.device, before.mine > 0 ? 'report_fix' : confirm ? 'report_ok' : 'report');
+  await markDid(env, g, b.device);
   let pushed = 0;
   if (!before.c) { // the first report goes out like a result, to the parents who asked for results
     const rows = await devicesFollowing(env, [g.homeKey, g.awayKey]);
@@ -293,7 +294,9 @@ export async function reportScore(env, b, now = new Date()) {
     }
     pushed = (await isQuiet(env)) ? await holdForMorning(env, per) : await deliver(env, per.result, 'report');
   }
-  return { status: 200, ok: true, first: !before.c, pushed };
+  // how many other parents of the two teams see this score in the app (for the thank-you)
+  const reach = (await env.DB.prepare('SELECT COUNT(DISTINCT device) c FROM follows WHERE team IN (?,?) AND device<>?').bind(g.homeKey, g.awayKey, b.device).first())?.c || 0;
+  return { status: 200, ok: true, first: !before.c, pushed, reach };
 }
 
 /** LIVE from the hall: a parent at the game sends the score and the quarter (p 1-4, 5 = final). Kept in KV for 2 days.
@@ -334,6 +337,7 @@ export async function liveScore(env, b, now = new Date()) {
       .bind(g.id, b.device, hs, as, t).run();
   }
   await track(env, b.device, p === 5 ? 'live_final' : 'live_send');
+  await markDid(env, g, b.device);
   return { status: 200, ok: true, pushed, live: { hs, as, p, ts: t, conf: cur.conf } };
 }
 
@@ -359,21 +363,131 @@ export async function ksRemind(env, which, now = new Date()) {
     todo.push(g);
   }
   if (!todo.length) return 0;
-  const rows = await devicesFollowing(env, todo.flatMap(g => [g.homeKey, g.awayKey]));
+  const keys = todo.flatMap(g => [g.homeKey, g.awayKey]);
+  const rows = await devicesFollowing(env, keys);
+  const skip = which === 'start' ? await reporterSet(env, keys) : new Set();
   const per = new Map();
-  for (const r of rows) {
-    if (!JSON.parse(r.prefs || '{}').result) continue;
+  for (const r of rows) { // every parent of the team with notifications on, also when result alerts are off
     for (const g of todo) {
       if (g.homeKey !== r.team && g.awayKey !== r.team) continue;
+      if (skip.has(r.device + '|' + r.team)) continue; // a regular reporter already got "איך נגמר?" an hour after the start
       const mine = r.team === g.homeKey, team = withNick(mine ? g.home : g.away, r.nick);
       const e = per.get(r.device) || { device: r.device, push: r.push, msgs: [] };
-      if (!e.msgs.some(m => m.game === g.id)) e.msgs.push({ game: g.id,
+      if (!e.msgs.some(m => m.game === g.id)) e.msgs.push({ game: g.id, url: '/?n=ks_ask&rg=' + g.id,
         title: which === 'morning' ? `🏀 איך נגמר אתמול המשחק של ${team}?` : `🏀 איך נגמר המשחק של ${team}?`,
         body: `נגד ${mine ? g.away : g.home}. האיגוד לא מפרסם תוצאות בקט-סל, אפשר לדווח בלחיצה` });
       per.set(r.device, e);
     }
   }
   return per.size ? deliver(env, per, 'ks_ask') : 0;
+}
+
+/* ---------------- "אני באולם": a regular reporter for a קט-סל team ----------------
+ * A parent who is usually at the games asks for a reminder. Up to 15 minutes before each game of that team they get a push that
+ * opens the LIVE screen, and an hour after the start, if nobody sent a final score, "איך נגמר?". No name: only the phone and the team.
+ * After 3 games in a row with nothing from that phone, the reminders stop (the row goes, and the app shows the button again). */
+const ksTeamKey = (pack, key) => { const L = pack.lg.find(l => l[1] === String(key).split('|')[0]); return !!L && KS.has(L[2]); };
+async function markDid(env, g, device) {
+  await env.KV.put(`did:${g.id}:${device}`, '1', { expirationTtl: 3 * 86400 });
+  await env.DB.prepare('UPDATE reporters SET miss=0 WHERE device=? AND team IN (?,?)').bind(device, g.homeKey, g.awayKey).run();
+}
+async function reporterSet(env, keys) {
+  const out = new Set(), list = [...new Set(keys)];
+  for (let i = 0; i < list.length; i += 90) {
+    const part = list.slice(i, i + 90);
+    const { results } = await env.DB.prepare(`SELECT device, team FROM reporters WHERE team IN (${part.map(() => '?').join(',')})`).bind(...part).all();
+    for (const r of results) out.add(r.device + '|' + r.team);
+  }
+  return out;
+}
+export async function setReporter(env, b) {
+  if (!DEVICE.test(b.device || '') || !TEAM.test(b.team || '')) return { status: 400, error: 'bad' };
+  if (!b.on) {
+    await env.DB.prepare('DELETE FROM reporters WHERE device=? AND team=?').bind(b.device, b.team).run();
+    await track(env, b.device, 'reporter_off');
+    return { status: 200, ok: true, on: false };
+  }
+  const pack = await getPack(env);
+  if (!pack || !ksTeamKey(pack, b.team)) return { status: 400, error: 'ks' };
+  const f = await env.DB.prepare('SELECT 1 FROM follows WHERE device=? AND team=?').bind(b.device, b.team).first();
+  if (!f) return { status: 403, error: 'follow' };
+  await env.DB.prepare('INSERT INTO reporters(device,team,at,miss) VALUES(?,?,?,0) ON CONFLICT(device,team) DO UPDATE SET miss=0').bind(b.device, b.team, Date.now()).run();
+  await track(env, b.device, 'reporter_on');
+  return { status: 200, ok: true, on: true };
+}
+/** Every 15 minutes: the reminder before the game (games starting within 15 minutes) and "איך נגמר?" for games that started
+ *  60 to 75 minutes ago and have no score yet. Each game once per kind (KV mark). Not in quiet hours. */
+export async function reporterRemind(env, now = new Date()) {
+  if (await isQuiet(env)) return 0;
+  const pack = await getPack(env);
+  if (!pack) return 0;
+  const pre = [], ask = [], P = ilParts(now), nowMin = Date.UTC(+P.year, +P.month - 1, +P.day, +P.hour, +P.minute) / 60000;
+  for (const r of pack.g) {
+    if (r[6] != null || !KS.has(pack.lg[r[2]][2])) continue;
+    const d = r[1], m = nowMin - Date.UTC(2000 + +d.slice(0, 2), +d.slice(2, 4) - 1, +d.slice(4, 6), +d.slice(6, 8), +d.slice(8, 10)) / 60000;
+    if (m >= -15 && m < 0) pre.push(r); else if (m >= 60 && m < 75) ask.push(r); // the LIVE screen opens from 15 minutes before
+  }
+  const todo = [];
+  for (const [kind, list] of [['pre', pre], ['ask', ask]]) for (const r of list) {
+    const g = gameInfo(pack, r), k = `rp:${kind}:${g.id}`;
+    if (await env.KV.get(k)) continue;
+    if (kind === 'ask') {
+      const rep = await env.DB.prepare('SELECT 1 FROM reports WHERE game=?').bind(g.id).first();
+      const live = JSON.parse(await env.KV.get('live:' + g.id) || 'null');
+      if (rep || live?.p === 5) continue; // the score is already in
+    }
+    todo.push({ kind, g, k });
+  }
+  if (!todo.length) return 0;
+  const keys = [...new Set(todo.flatMap(x => [x.g.homeKey, x.g.awayKey]))];
+  const rows = [];
+  for (let i = 0; i < keys.length; i += 90) {
+    const part = keys.slice(i, i + 90);
+    const r = await env.DB.prepare(`SELECT DISTINCT r.device, r.team, d.push, n.nick FROM reporters r JOIN devices d ON d.id=r.device
+      JOIN follows f ON f.device=r.device AND f.team=r.team LEFT JOIN nicks n ON n.device=r.device AND n.team=r.team
+      WHERE d.push IS NOT NULL AND r.team IN (${part.map(() => '?').join(',')})`).bind(...part).all();
+    rows.push(...r.results);
+  }
+  const per = { pre: new Map(), ask: new Map() };
+  for (const x of todo) {
+    await env.KV.put(x.k, '1', { expirationTtl: 2 * 86400 });
+    const { g } = x;
+    for (const r of rows) {
+      if (r.team !== g.homeKey && r.team !== g.awayKey) continue;
+      const bucket = per[x.kind];
+      if (bucket.has(r.device) && bucket.get(r.device).msgs.some(m => m.game === g.id)) continue;
+      const mine = r.team === g.homeKey, team = withNick(mine ? g.home : g.away, r.nick), opp = mine ? g.away : g.home;
+      const msg = x.kind === 'pre'
+        ? { game: g.id, url: '/?n=rp_pre&lg=' + g.id, title: `🏀 באולם? ${team} נגד ${opp} ב־${fromD(g.d).hm}`, body: 'לחיצה פותחת את העדכון מהאולם, וכל ההורים יקבלו התראה' }
+        : { game: g.id, url: '/?n=rp_ask&rg=' + g.id, title: `🏀 איך נגמר המשחק של ${team}?`, body: `נגד ${opp}. עוד אין תוצאה, אפשר לדווח בלחיצה` };
+      if (!bucket.has(r.device)) bucket.set(r.device, { device: r.device, push: r.push, msgs: [] });
+      bucket.get(r.device).msgs.push(msg);
+    }
+  }
+  return (await deliver(env, per.pre, 'rp_pre')) + (await deliver(env, per.ask, 'rp_ask'));
+}
+/** At 9:00, for yesterday's קט-סל games: a reporter who sent nothing for the game gets one more miss; at 3 in a row the reminders stop. */
+export async function reporterTally(env, now = new Date()) {
+  const pack = await getPack(env);
+  if (!pack) return 0;
+  const P = ilParts(new Date(now.getTime() - 864e5)), yest = P.year.slice(2) + P.month + P.day;
+  const games = pack.g.filter(r => r[1].startsWith(yest) && KS.has(pack.lg[r[2]][2])).map(r => gameInfo(pack, r));
+  if (!games.length) return 0;
+  const keys = [...new Set(games.flatMap(g => [g.homeKey, g.awayKey]))];
+  let n = 0;
+  for (let i = 0; i < keys.length; i += 90) {
+    const part = keys.slice(i, i + 90);
+    const { results } = await env.DB.prepare(`SELECT device, team, at FROM reporters WHERE team IN (${part.map(() => '?').join(',')})`).bind(...part).all();
+    for (const r of results) for (const g of games) {
+      if (r.team !== g.homeKey && r.team !== g.awayKey) continue;
+      const x = fromD(g.d);
+      if (r.at > Date.UTC(x.y, x.m - 1, x.day) - 3 * 36e5) continue; // asked for reminders only after the game's day began
+      if (await env.KV.get(`did:${g.id}:${r.device}`)) continue;
+      await env.DB.prepare('UPDATE reporters SET miss=miss+1 WHERE device=? AND team=?').bind(r.device, r.team).run(); n++;
+    }
+  }
+  await env.DB.prepare('DELETE FROM reporters WHERE miss>=3').run();
+  return n;
 }
 
 /** One-time notice to parents who follow a קט-סל team: they can report scores now. Sent once (KV mark), on request. */
@@ -505,7 +619,7 @@ export async function cleanup(env, now = Date.now()) {
 
 // "מחיקת המידע שלי": everything tied to this phone's random id.
 async function forgetDevice(env, device) {
-  await env.DB.batch(['devices WHERE id', 'follows WHERE device', 'nicks WHERE device', 'practices WHERE device', 'pending WHERE device', 'activity WHERE device', 'feedback WHERE device', 'team_prac WHERE by', 'reports WHERE device']
+  await env.DB.batch(['devices WHERE id', 'follows WHERE device', 'nicks WHERE device', 'practices WHERE device', 'pending WHERE device', 'activity WHERE device', 'feedback WHERE device', 'team_prac WHERE by', 'reports WHERE device', 'reporters WHERE device']
     .map(t => env.DB.prepare(`DELETE FROM ${t}=?`).bind(device)));
 }
 
@@ -714,6 +828,16 @@ export default {
         await Promise.all(ids.map(async id => { const v = JSON.parse(await env.KV.get('live:' + id) || 'null'); if (v) out[id] = { hs: v.hs, as: v.as, p: v.p, ts: v.ts, conf: v.conf }; }));
         return json(out, 200, { 'cache-control': 'no-store' });
       }
+      if (p === '/api/reporter' && req.method === 'POST') {
+        const r = await setReporter(env, await readJSON(req));
+        return json(r, r.status);
+      }
+      if (p === '/api/reporter' && req.method === 'GET') { // the teams this phone gets "אני באולם" reminders for
+        const device = url.searchParams.get('device') || '';
+        if (!DEVICE.test(device)) return json({ error: 'device' }, 400);
+        const { results } = await env.DB.prepare('SELECT team FROM reporters WHERE device=?').bind(device).all();
+        return json({ teams: results.map(r => r.team) }, 200, { 'cache-control': 'no-store' });
+      }
       if (p === '/api/report' && req.method === 'POST') {
         const r = await reportScore(env, await readJSON(req));
         return json(r, r.status);
@@ -810,8 +934,9 @@ export default {
     await ensureSchema(env);
     if (event.cron === '*/15 * * * *') {
       await practiceReminders(env);
+      await reporterRemind(env).catch(() => {});
       await ksRemind(env, 'start').catch(() => {});
-      const P = ilParts(); if (P.hour === '09' && +P.minute < 15) await ksRemind(env, 'morning').catch(() => {});
+      const P = ilParts(); if (P.hour === '09' && +P.minute < 15) { await ksRemind(env, 'morning').catch(() => {}); await reporterTally(env).catch(() => {}); }
       // the one-time קט-סל notice, at the time agreed with the owner (sent once: ksAnnounce keeps a KV mark)
       if (`${P.year}-${P.month}-${P.day}` === KS_ANNOUNCE_DAY && P.hour === '17' && +P.minute < 15) await ksAnnounce(env).catch(() => {});
       { const now = `${P.year}-${P.month}-${P.day} ${P.hour}:${P.minute}`; if (now >= PIMG_ANNOUNCE_AT && now < PIMG_ANNOUNCE_AT.slice(0, 11) + '22:00') await pimgAnnounce(env).catch(() => {}); }

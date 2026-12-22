@@ -16,6 +16,8 @@ export const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS team_prac (team TEXT PRIMARY KEY, data TEXT NOT NULL, by TEXT NOT NULL, at INTEGER NOT NULL)`,
   // "how did it end?": a final score a parent reported before the association published one
   `CREATE TABLE IF NOT EXISTS reports (game INTEGER NOT NULL, device TEXT NOT NULL, hs INTEGER NOT NULL, aws INTEGER NOT NULL, ts INTEGER NOT NULL, PRIMARY KEY (game, device))`,
+  // "אני באולם": a phone that gets a reminder before each game of a קט-סל team (miss = games in a row with nothing sent)
+  `CREATE TABLE IF NOT EXISTS reporters (device TEXT NOT NULL, team TEXT NOT NULL, at INTEGER NOT NULL, miss INTEGER DEFAULT 0, PRIMARY KEY (device, team))`,
 ];
 // Columns added after launch. Running them again fails harmlessly ("duplicate column"), so errors are ignored.
 export const MIGRATIONS = [

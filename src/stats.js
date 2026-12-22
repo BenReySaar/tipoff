@@ -120,12 +120,14 @@ const FEATURES = [
   ['דיווח תוצאות (קט-סל)', ['report', 'report_ok']],
   ['השחקן שלי', ['pl_setup']],
   ['עדכון LIVE מהאולם', ['live_send', 'live_final']],
+  ['אני באולם (תזכורת למדווח)', ['reporter_on']],
+  ['שאלו בקבוצת ההורים איך נגמר', ['rep_ask_share']],
   ['הלו״ז של היריבה', ['opp_open']],
   ['קפה ליד האולם', ['hero_cafe', 'today_cafe']],
 ];
 /* where new phones came from: the first-visit source, grouped */
 const SRC_GROUP = s => s.startsWith('sh_') ? (s === 'sh_inapp' ? 'אינסטגרם / פייסבוק' : 'קישור מהורה') : ({ ig: 'אינסטגרם / פייסבוק', fb: 'אינסטגרם / פייסבוק', google: 'גוגל', web: 'אתר אחר', none: 'בלי מקור ידוע (קישור שהועתק, הקלדה)' }[s] || 'אחר');
-const PUSH_KIND = { change: 'שינוי במשחק', result: 'תוצאה', eve: 'תזכורת ערב', practice: 'תזכורת אימון', report: 'תוצאה מדיווח הורה', live: 'LIVE מהאולם', ks_ask: 'תזכורת לדווח (קט-סל)', ks_new: 'הודעה: דיווח תוצאות בקט-סל', pimg_new: 'הודעה: אימונים מתמונה', test: 'בדיקה' };
+const PUSH_KIND = { change: 'שינוי במשחק', result: 'תוצאה', eve: 'תזכורת ערב', practice: 'תזכורת אימון', report: 'תוצאה מדיווח הורה', live: 'LIVE מהאולם', ks_ask: 'תזכורת לדווח (קט-סל)', rp_pre: 'אני באולם: לפני המשחק', rp_ask: 'אני באולם: איך נגמר', ks_new: 'הודעה: דיווח תוצאות בקט-סל', pimg_new: 'הודעה: אימונים מתמונה', test: 'בדיקה' };
 
 export async function statsPage(env, pack) {
   const DB = env.DB;

@@ -187,6 +187,8 @@ header.top{display:flex;align-items:center;justify-content:space-between;gap:12p
 .act.cafe{background:rgba(234,138,0,.12);border-color:rgba(234,138,0,.35);color:var(--accent);font-weight:700}.act.cafe svg{width:18px;height:18px}
 .nx-cafe{display:inline-flex;align-items:center;gap:6px;margin-top:8px;font-size:14px;font-weight:700;color:var(--accent);text-decoration:none}.nx-cafe svg{width:17px;height:17px}
 .livebox{display:flex;flex-direction:column;gap:2px;background:rgba(217,45,32,.09);border-radius:12px;padding:10px 12px;margin-top:8px}.lvchip{display:inline-flex;align-items:center;gap:6px;color:#D92D20;font-size:12px;font-weight:700}.lvchip i{width:7px;height:7px;border-radius:50%;background:#D92D20}.lvscore{font-size:18px}
+.rp-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;font-size:14px;color:var(--muted)}.rp-row .linkbtn{white-space:nowrap;font-weight:700}
+.rep-ask{display:block;margin-top:6px;text-align:center;font-size:14px;font-weight:700;color:var(--accent);text-decoration:none}
 .lvbtn{display:block;width:100%;margin-top:8px;border:1px solid rgba(217,45,32,.35);background:transparent;color:#D92D20;border-radius:12px;padding:10px;font:inherit;font-weight:700;cursor:pointer}
 .lv-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}.lv-side{display:flex;flex-direction:column;align-items:center;gap:6px}.lv-name{font-weight:700;font-size:14px;text-align:center;min-height:40px}.lv-num{font-size:46px;font-weight:700;line-height:1}
 .lv-b{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;width:100%}.lv-b button{min-height:44px;border-radius:10px;border:0;background:var(--navy,#1C3358);color:#fff;font:inherit;font-weight:700;cursor:pointer}.lv-b button:first-child{background:var(--card,#fff);color:inherit;border:1px solid var(--line-2,#CFD4DA)}
@@ -668,7 +670,7 @@ function liveSheet(){const g=GAMES[S.liveG],H=TEAMS[g.h],A=TEAMS[g.a],d=S.liveDr
 async function sendLive(){const g=GAMES[S.liveG],d=S.liveDraft;
   let res=null;try{const r=await fetch('/api/live',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({device:DEV,game:g.id,hs:d.hs,as:d.as,p:d.p})});res=await r.json().catch(()=>null);if(!r.ok)throw res}
   catch(e){const er=e&&e.error;toast(er==='wait'?'רגע, העדכון הקודם נשלח עכשיו':er==='follow'?'רק מי שבחר אחת הקבוצות יכול לעדכן':er==='time'||er==='official'?'המשחק כבר לא פעיל':'לא נשלח. נסו שוב');return}
-  S.liveData={...(S.liveData||{}),[g.id]:res.live};S.liveG=null;render();toast(d.p===5?'תוצאת הסיום נשלחה להורים':'העדכון נשלח להורים')}
+  S.liveData={...(S.liveData||{}),[g.id]:res.live};S.liveG=null;render();const n=res.pushed||0;toast(d.p===5?(n>=2?`תוצאת הסיום נשלחה ל-${n} הורים`:'תוצאת הסיום נשלחה להורים'):(n>=2?`העדכון נשלח ל-${n} הורים`:'העדכון נשלח להורים'))}
 function wa(g,t){const o=TEAMS[g.h===t.i?g.a:g.h];
   return 'https://wa.me/?text='+encodeURIComponent(`🏀 ${t.name} נגד ${o.name}\n${LEAGUES[g.lg].full}\nיום ${DAYS[g.date.getDay()]} ${dm(g.date)} בשעה ${hm(g.date)}\n👕 ${kitText(g,t)} – לבדוק צבע גופייה\n📍 ${VEN[g.v].full}\nניווט: ${waze(g)}\n\nכל המשחקים של הקבוצה, עם התראות כשמשחק זז:\n${teamURL(t,'game')}`)}
 const ic={ball:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3v18M6 5.5c3 3.5 3 9.5 0 13M18 5.5c-3 3.5-3 9.5 0 13"/></svg>',nav:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>',
@@ -795,17 +797,47 @@ function repFact(g,t){const r=repOf(g);
   if(r&&r.alts&&isKs(g))return `<div class="fact">${ic.ball}<span><b>יש דיווחים שונים על התוצאה</b> <button class="linkbtn" data-repask="${g.i}">מה הייתה התוצאה?</button></span></div>`;
   const x=repScore(g,t);
   if(x)return `<div class="fact">${ic.ball}<span><b>${x.w?'ניצחון':'הפסד'} <span class="score">${x.my}–${x.op}</span></b> ${repInfo(g,S.rep[g.id])}</span></div>`;
-  return repOk(g)?`<button class="rep-big" data-rep="${g.i}">איך נגמר? לדווח את התוצאה</button>`:''}
+  return repOk(g)?`<button class="rep-big" data-rep="${g.i}">איך נגמר? לדווח את התוצאה</button><a class="rep-ask" href="${repAskWa(g,t)}" target="_blank" rel="noopener" data-ev="rep_ask_share">${ic.share}לשאול בקבוצת ההורים</a>`:''}
+/* the parents' group may know the score: a message with a link that opens this game's score form (after following the team) */
+function repAskWa(g,t){const o=TEAMS[g.h===t.i?g.a:g.h];
+  return 'https://wa.me/?text='+encodeURIComponent(`🏀 מישהו יודע איך נגמר המשחק של ${t.name} נגד ${o.name}? אפשר לעדכן כאן בלחיצה, וכל ההורים יראו:\n${teamURL(t,'ask')}&rg=${g.id}`)}
+/* "אני באולם" (קט-סל): a parent who is usually at the games gets a reminder before each game that opens the LIVE screen */
+const isRptr=t=>S.rptr.includes(t.key);
+function rptRow(g,t){if(!touched||!isKs(g)||isPast(g)||!S.follows.includes(t.key))return '';
+  return isRptr(t)?`<div class="rp-row"><span>נזכיר לכם לפני כל משחק לעדכן מהאולם.</span><button class="linkbtn" data-rpoff="${esc(t.key)}">הפסקה</button></div>`
+    :`<div class="rp-row"><span>באולם בדרך כלל? נזכיר לכם לעדכן את ההורים.</span><button class="linkbtn" data-rpon="${esc(t.key)}">תזכורת לפני משחק</button></div>`}
+async function setRptr(key,on){
+  if(on&&S.push!=='on'){
+    if(S.push==='install'||(IOS&&!STANDALONE)){toast('באייפון מוסיפים קודם את טיפ-אוף למסך הבית, ואז מפעילים התראות');return}
+    if(S.push==='denied'||S.push==='unsupported'){toast('כדי לקבל תזכורת צריך להפעיל התראות בטלפון');return}
+    await enablePush();if(S.push!=='on')return}
+  let r=null;try{r=await fetch('/api/reporter',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({device:DEV,team:key,on})})}catch(e){}
+  if(!r||!r.ok){toast('לא נשמר. נסו שוב');return}
+  S.rptr=on?[...new Set([...S.rptr,key])]:S.rptr.filter(k=>k!==key);store.set('tipoff.rptr',S.rptr);render();
+  toast(on?'נזכיר לכם כרבע שעה לפני כל משחק':'לא נזכיר יותר')}
+function loadRptr(){if(!touched||!ksTeams().length)return;
+  fetch('/api/reporter?device='+DEV,{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(!j||!Array.isArray(j.teams))return;
+    const ch=JSON.stringify(j.teams)!==JSON.stringify(S.rptr);S.rptr=j.teams;store.set('tipoff.rptr',S.rptr);if(ch&&!overlayOpen())render()}).catch(()=>{})}
+/* opened from a notification or a parents' group link for one game: the score form (rg) or the LIVE screen (lg) */
+function openPending(){const id=S.pend&&S.pend.id;if(!id||overlayOpen())return false;const g=GAMES.find(x=>x.id===id);if(!g){S.pend=null;return false}
+  if(!touched||![...S.follows,...S.res].some(k=>KEY[k]===g.h||KEY[k]===g.a))return false; // the team invite comes first
+  const kind=S.pend.kind;S.pend=null;
+  if(kind==='lg'&&liveWin(g)&&canLive(g)){const v=S.liveData&&S.liveData[g.id];S.liveG=g.i;S.liveDraft=v?{hs:v.hs,as:v.as,p:v.p}:{hs:0,as:0,p:1};track('live_open');render();return true}
+  const r=repOf(g);
+  if(r&&!r.my){S.repG=g.i;S.repMode=r.alts?'pick':'check';S.pErr='';render();return true}
+  if(repOk(g)){S.repG=g.i;S.repMode='form';S.repDraft={prompt:1};S.pErr='';render();return true}
+  return false}
 async function loadReports(first){const ids=[...new Set([...S.follows,...S.res].flatMap(k=>TEAMS[KEY[k]]?TEAMS[KEY[k]].games:[]).concat(S.team&&TEAMS[S.team.ti]?TEAMS[S.team.ti].games:[]).filter(g=>!played(g)&&NOW-g.date>=0).sort((a,b)=>b.date-a.date).map(g=>g.id))].slice(0,270);
   const out={};
   if(ids.length)for(let tryN=0;tryN<3;tryN++){try{for(let i=0;i<ids.length;i+=90){const r=await fetch('/api/reports?device='+DEV+'&games='+ids.slice(i,i+90).join(','));if(!r.ok)throw new Error(r.status);Object.assign(out,await r.json()||{})}
     S.rep=out;S.repLoaded=Date.now();if(S.view==='my'||S.team)render();break}catch(e){await new Promise(r=>setTimeout(r,[3000,8000,0][tryN]))}}
   if(!first)return;
+  if(openPending())return;
   if(!store.get('tipoff.kspop',false)&&ksTeams().length&&!overlayOpen()){S.ksPop=true;track('ks_pop');render()}
   else if(touched&&S.follows.length&&!store.get('tipoff.new2',false)&&!overlayOpen()){S.newPop=true;track('new2_seen');render()}else repPrompt()}
 async function repSend(g,hs,as){let r=null;try{r=await fetch('/api/report',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({device:DEV,game:g.id,hs,as})})}catch(x){}
   const j=r?await r.json().catch(()=>({})):{};
-  if(r&&r.ok){const old=S.rep[g.id];S.rep[g.id]=old&&old.hs===hs&&old.as===as?{...old,n:old.n+1,ok:true,my:{hs,as}}:{hs,as,n:1,ok:false,...(old&&old.n>1?old:{}),my:{hs,as}};loadReports();return ''}
+  if(r&&r.ok){S.repReach=j.reach||0;const old=S.rep[g.id];S.rep[g.id]=old&&old.hs===hs&&old.as===as?{...old,n:old.n+1,ok:true,my:{hs,as}}:{hs,as,n:1,ok:false,...(old&&old.n>1?old:{}),my:{hs,as}};loadReports();return ''}
   return !r?'אין חיבור לאינטרנט. נסו שוב':j.error==='official'?'האיגוד כבר פרסם את התוצאה':j.error==='time'?(NOW-g.date<36e5?'אפשר לדווח שעה אחרי תחילת המשחק':'עבר הזמן לדיווח על המשחק הזה'):j.error==='follow'?'אפשר לדווח רק על משחק של קבוצה שאתם עוקבים אחריה':'משהו השתבש. נסו שוב'}
 function repSheet(){const g=GAMES[S.repG],H=TEAMS[g.h],A=TEAMS[g.a],v=k=>esc(S.repDraft[k]??''),r=repOf(g);
   const line=x=>`${esc(H.name)} <span class="score">${x.as}–${x.hs}</span> ${esc(A.name)}`;
@@ -1368,7 +1400,7 @@ function nextCard(g,t){
      <div class="sub">${esc(V.name)}${V.addr?', '+esc(V.addr):''}</div>
      ${meetRow(g)}<div class="nx-kit">${ic.shirt}${kitText(g,t)}. שימו לב לצבע הגופייה</div>${pracKit(t)}${repFact(g,t)}${CH.has(g.id)?`<div class="nx-kit warn">${ic.warn}${chText(g)}</div>`:''}</div></div>
    <div class="nx-a ${connected()?'three':'four'}"><a href="${waze(g)}" target="_blank" rel="noopener" data-ev="hero_waze" aria-label="ניווט ב-Waze">${ic.go}Waze</a><a href="${gmaps(g)}" target="_blank" rel="noopener" data-ev="hero_gmaps">גוגל מפות</a>${connected()?'':heroCal()}<a href="${wa(g,t)}" target="_blank" rel="noopener" data-ev="hero_share">${ic.share}שיתוף</a></div>
-   ${liveLine(g,t)}${liveBtn(g)}<a class="nx-cafe" href="${cafe(g)}" target="_blank" rel="noopener" data-ev="hero_cafe">${ic.cup}קפה ליד האולם</a>
+   ${liveLine(g,t)}${liveBtn(g)}${rptRow(g,t)}<a class="nx-cafe" href="${cafe(g)}" target="_blank" rel="noopener" data-ev="hero_cafe">${ic.cup}קפה ליד האולם</a>
    ${moreRow(g,t)}
   </div>`}
 
@@ -1529,6 +1561,9 @@ const params=new URLSearchParams(location.search);
 if(params.get('beta')==='pimg')store.set('tipoff.beta',1);
 if(params.get('beta')==='story')store.set('tipoff.beta2',1);if(params.get('beta')==='off')store.set('tipoff.beta2',0);
 // opened from a notification: count it per kind, then drop the mark from the address
+S.rptr=store.get('tipoff.rptr',[]);S.pend=null;
+{const rg=params.get('rg'),lg=params.get('lg'),pid=Number(rg||lg);if(Number.isInteger(pid)&&pid!==0)S.pend={id:pid,kind:lg&&!rg?'lg':'rg'};
+  if(rg||lg){try{const u=new URL(location.href);u.searchParams.delete('rg');u.searchParams.delete('lg');history.replaceState(null,'',u.pathname+u.search+u.hash)}catch(e){}}}
 {const n=params.get('n');if(n&&/^[a-z_]{2,12}$/.test(n)){setTimeout(()=>track('push_open_'+n),0);if(n==='pimg_new')S.openPimg=1;try{const u=new URL(location.href);u.searchParams.delete('n');history.replaceState(null,'',u.pathname+u.search+u.hash)}catch(e){}}}
 // arriving from a home-screen icon or a saved link: restore its teams
 /* a new phone: where it came from, once (which parent share, or Instagram/Facebook/Google) */
@@ -2262,6 +2297,7 @@ document.addEventListener('click',e=>{
   if(d.repseen){S.repSeen[GAMES[+d.repseen].id]=1;store.set('tipoff.repseen',S.repSeen);track('rep_card_no');render();return}
   if(d.kspop){S.ksPop=false;store.set('tipoff.kspop',true);track(+d.kspop?'ks_new_go':'ks_new_no');if(+d.kspop){S.repG=+d.kspop;S.repMode='form';S.repDraft={};S.pErr=''}render();return}
   if(d.repinfo){const g=GAMES[+d.repinfo],r=g&&S.rep[g.id];if(!r)return;S.repG=+d.repinfo;S.repMode=r.alts?'pick':r.my?'mine':'check';S.repDraft={};S.pErr='';track('rep_info');render();return}
+  if(d.rpon||d.rpoff){setRptr(d.rpon||d.rpoff,!!d.rpon);track(d.rpon?'rptr_tap_on':'rptr_tap_off');return}
   if(d.repfix){const g=GAMES[+d.repfix],r=g&&S.rep[g.id];if(!r||!r.my)return;S.repG=+d.repfix;S.repMode='form';S.repDraft={h:String(r.my.hs),a:String(r.my.as),fix:1};S.pErr='';render();return}
   if(d.repno){S.repG=+d.repno;S.repMode='form';S.repDraft={};S.pErr='';render();return}
   if(d.repyes||d.reppick){const [gi,hs,as]=d.reppick?d.reppick.split(':').map(Number):[+d.repyes],g=GAMES[gi],r=g&&repOf(g);if(!r)return;
@@ -2385,7 +2421,7 @@ document.addEventListener('click',e=>{
   else if(d.inappx){store.set('tipoff.inappX',1);track('inapp_x');render()}
   else if(d.inappcopy){track('inapp_copy');const u=d.inappcopy;if(navigator.clipboard)navigator.clipboard.writeText(u).then(()=>toast('הקישור הועתק. מדביקים בספארי')).catch(()=>toast('לוחצים ⋯ ובוחרים "פתיחה בדפדפן"'));else toast('לוחצים ⋯ ובוחרים "פתיחה בדפדפן"')}
   else if(d.copyapp){track('share_app_copy');if(navigator.clipboard)navigator.clipboard.writeText(APP_URL).then(()=>toast('הקישור הועתק')).catch(()=>{S.showAppLink=true;render()});else{S.showAppLink=true;render()}}
-  else if(d.invite==='yes'){const k=S.invite;S.invite=null;track('invite_follow');setFollows(touched?(S.follows.includes(k)?S.follows:[...S.follows,k]):[k]);S.filter=S.follows.length>1?k:'all';S.dayWeek=null;S.justAdded=null;S.welcome=false;S.onb.welcomed=true;saveOnb();toast('הקבוצה נוספה ✓');afterFirstTeam();render();scrollTo(0,0)}
+  else if(d.invite==='yes'){if(S.pend)setTimeout(()=>loadReports().then(openPending),0);const k=S.invite;S.invite=null;track('invite_follow');setFollows(touched?(S.follows.includes(k)?S.follows:[...S.follows,k]):[k]);S.filter=S.follows.length>1?k:'all';S.dayWeek=null;S.justAdded=null;S.welcome=false;S.onb.welcomed=true;saveOnb();toast('הקבוצה נוספה ✓');afterFirstTeam();render();scrollTo(0,0)}
   else if(d.invite==='no'){S.invite=null;track('invite_skip');syncURL();render()}
   else if(d.welcome==='go'){track('welcome_go');S.welcome=false;S.onb.welcomed=true;saveOnb();S.view='find';render();scrollTo(0,0)}
   else if(d.welcome==='skip'||d.closesheet){if(S.invite){S.invite=null;syncURL()}S.welcome=false;S.onb.welcomed=true;saveOnb();if(d.welcome==='skip'){S.newcomer=false;S.view='my'}track('onboard_skip');render();scrollTo(0,0)}
@@ -2412,7 +2448,7 @@ document.addEventListener('submit',e=>{const plf=e.target.dataset&&e.target.data
     const hs=parseInt(S.repDraft.h,10),as=parseInt(S.repDraft.a,10);
     if(!(hs>=0&&hs<=250&&as>=0&&as<=250)){S.pErr='חסרות נקודות לאחת הקבוצות';render();return}
     if(hs===as){S.pErr='בכדורסל אין תיקו. כדאי לבדוק שוב';render();return}
-    const fix=S.repDraft.fix;repSend(g,hs,as).then(err=>{if(!err){S.repG=null;S.pErr='';render();toast(fix?'התוצאה תוקנה':'תודה! ההורים בשתי הקבוצות רואים את התוצאה');return}S.pErr=err;render()});return}
+    const fix=S.repDraft.fix;repSend(g,hs,as).then(err=>{if(!err){S.repG=null;S.pErr='';render();const n=S.repReach;toast(fix?'התוצאה תוקנה':n>=2?`תודה! ${n} הורים בשתי הקבוצות יראו את התוצאה`:'תודה! ההורים בשתי הקבוצות רואים את התוצאה');return}S.pErr=err;render()});return}
   const of=e.target.closest('form[data-oform]');if(of){e.preventDefault();const x=S.occ,id=S.pday.id,orig=S.pday.orig,p=S.prac.find(q=>q.id===id);if(!x||!p)return;
     if(!/^\d{4}-\d{2}-\d{2}$/.test(x.date||'')){S.pErr='בחרו תאריך';render();return}
     if(!/^\d{2}:\d{2}$/.test(x.start||'')){S.pErr='חסרה שעת התחלה';render();return}
@@ -2468,7 +2504,7 @@ if(window.__adopted){try{const r=await fetch('/api/restore?device='+DEV).then(r=
     S.res=(r.res||[]).filter(k=>k in KEY);store.set('tipoff.res',S.res);S.nicks=r.nicks||{};store.set('tipoff.nicks',S.nicks);
     if(r.prefs&&Object.keys(r.prefs).length){S.alerts={...S.alerts,...r.prefs};store.set('tipoff.alerts',S.alerts)}
     S.prac=r.practices||[];S.pskips=r.pskips||{};S.pmoves=r.pmoves||{};store.set('tipoff.practices',S.prac);store.set('tipoff.pskips',S.pskips);store.set('tipoff.pmoves',S.pmoves);const sn={};S.follows.forEach(k=>{if(pracOf(k).length)sn[k]=tpJSON(tpOf(k))});store.set('tipoff.psnap',sn);track('restore');render()}}catch(e){}}
-syncState('open').then(loadTeamPrac);loadReports(true);loadLive();setInterval(()=>{if(document.visibilityState==='visible')loadLive()},60000);
+syncState('open').then(loadTeamPrac);loadReports(true);loadLive();loadRptr();setInterval(()=>{if(document.visibilityState==='visible')loadLive()},60000);
 if(S.teamLink)track('team_link');
 {const ms=performance.now()-T0;if(STALE&&!SAVED)track('stale_open');else if(SAVED)track('saved_open');if(ms>15000)track('slow_open15');else if(ms>5000)track('slow_open5');
   try{if(sessionStorage.getItem('tipoff.stalereload')){sessionStorage.removeItem('tipoff.stalereload');track('stale_reload')}}catch(x){}}
