@@ -321,7 +321,7 @@ tr.me td{font-weight:700;background:var(--fill)}
 .age .grade{font-size:12.5px;color:var(--ink);font-weight:500}
 .nores{display:flex;flex-direction:column;gap:8px;align-items:flex-start;background:var(--card,var(--bg));border-radius:16px;padding:14px 16px}.nores p{margin:0}.nores .linkbtn{font-size:inherit;font-weight:700;min-height:32px}
 .more-ad{align-self:center;min-height:40px;font-weight:600}
-.pk-main{display:flex;flex-direction:column;gap:12px;margin-top:4px}.pk-opt{display:flex;flex-direction:column;gap:6px}.pk-opt .btn{display:flex;align-items:center;justify-content:center;text-decoration:none;margin:0}.pk-sh2{align-self:center;font-size:14.5px;font-weight:600;color:var(--ink);text-decoration:underline;text-underline-offset:3px;padding:8px 4px}.pa-h{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}.pk-main .sub{margin:0;font-size:14px}.pk-main .btn{min-height:52px;font-size:17px;font-weight:700}.pk-main .linkbtn{align-self:center;font-size:13.5px;font-weight:600;min-height:32px}
+.pk-main{display:flex;flex-direction:column;gap:12px;margin-top:4px}.pk-opt{display:flex;flex-direction:column;gap:6px}.pk-opt .btn{display:flex;align-items:center;justify-content:center;text-decoration:none;margin:0}.pk-sh2{align-self:center;font-size:14.5px;font-weight:600;color:var(--ink);text-decoration:underline;text-underline-offset:3px;padding:8px 4px}.pa-on .app{padding-bottom:300px}.pa-h{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}.pk-main .sub{margin:0;font-size:14px}.pk-main .btn{min-height:52px;font-size:17px;font-weight:700}.pk-main .linkbtn{align-self:center;font-size:13.5px;font-weight:600;min-height:32px}
 .pk-sh{display:flex;align-items:center;justify-content:center;gap:6px;min-height:48px;border-radius:12px;border:1.5px solid var(--accent);color:var(--accent);text-decoration:none;font-size:15.5px;font-weight:700;padding:6px 10px}.pk-sh svg{width:18px;height:18px;flex:none}
 .pk-my{min-height:44px}
 .tp-pick{min-width:140px;min-height:48px;font-size:17px;font-weight:700}.op-fol .tp-pick+.sub{margin:6px 0 0}
@@ -2317,6 +2317,7 @@ function render(){
   const ae=document.activeElement,aid=ae&&ae.id&&(app.contains(ae)||/^(pf|of|rp)-/.test(ae.id))&&/^(fb|fbc|nick|pf|of|rp)-/.test(ae.id)?ae.id:null,sel=aid&&ae.selectionStart!=null?[ae.selectionStart,ae.selectionEnd]:null;
   const ovEl=document.getElementById('ov'),ovHTML=overlay();
   ovEl.innerHTML=ovHTML;const paH=paCard();
+  document.body.classList.toggle('pa-on',!!paH);
   app.innerHTML=paH+header()+(S.team?teamView():S.view==='my'?viewMy():S.view==='find'?viewFind():S.view==='help'?viewHelp():S.view==='season'?viewSeason():viewAlerts())+
    `<p class="note">מתעדכן מאתר האיגוד כל חצי שעה (בדיקה אחרונה ${dm(GEN)} ${hm(GEN)}). בכל סתירה קובעים האיגוד והמאמן. טיפ-אוף אינה מטעם האיגוד. <a href="/privacy.html">פרטיות</a> · <a href="/terms.html">תנאי שימוש</a> · <a href="/accessibility.html">הצהרת נגישות</a></p>`;
   const tab=S.team?'':(S.view==='find'||S.view==='season')?'my':S.view;document.querySelectorAll('nav.tabs button').forEach(b=>{if(b.dataset.v===tab)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
