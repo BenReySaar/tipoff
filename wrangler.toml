@@ -5,7 +5,7 @@ name = "tipoff"
 main = "src/worker.js"
 compatibility_date = "2025-09-01"
 workers_dev = true      # the app is reachable at tipoff.<account>.workers.dev
-preview_urls = true   # a separate preview address for each uploaded version (branch builds), to check before going live
+preview_urls = false
 
 # The app (public/) is served as static files; /api, /cal and /stats go to the worker.
 [assets]
