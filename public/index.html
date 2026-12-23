@@ -1295,8 +1295,8 @@ function teamView(){const o=TEAMS[S.team.ti],from=S.team.from;
 function row(g,t,showTeam){
   const home=g.h===t.i,o=TEAMS[home?g.a:g.h];let right,act='';
   if(played(g)){const my=home?g.hs:g.as,op=home?g.as:g.hs,w=my>op;
-    right=`<span class="score">${my}–${op}</span><span class="res ${w?'w':'l'}">${w?'ניצחון':'הפסד'}</span>`;act=shareRow(g,t)}
-  else if(repScore(g,t)){const r=repScore(g,t);right=`<span class="score">${r.my}–${r.op}</span><span class="res ${r.w?'w':'l'}">${r.w?'ניצחון':'הפסד'}</span>${repInfo(g,S.rep[g.id])}`;act=shareRow(g,t)}
+    right=`<span class="score">${my}–${op}</span><span class="res ${w?'w':'l'}">${w?'ניצחון':'הפסד'}</span>${shIco(g,t)}`}
+  else if(repScore(g,t)){const r=repScore(g,t);right=`<span class="score">${r.my}–${r.op}</span><span class="res ${r.w?'w':'l'}">${r.w?'ניצחון':'הפסד'}</span>${repInfo(g,S.rep[g.id])}${shIco(g,t)}`}
   else if(repOf(g)&&repOf(g).alts) right=`<button class="rep-btn" data-repask="${g.i}">דיווחים שונים</button>`;
   else if(repOk(g)) right=`<button class="rep-btn" data-rep="${g.i}">איך נגמר?</button>`;
   else if(isPast(g)) right=isKs(g)?'':`<span class="res p">טרם עודכן</span>`;
