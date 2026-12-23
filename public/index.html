@@ -321,7 +321,7 @@ tr.me td{font-weight:700;background:var(--fill)}
 .age .grade{font-size:12.5px;color:var(--ink);font-weight:500}
 .nores{display:flex;flex-direction:column;gap:8px;align-items:flex-start;background:var(--card,var(--bg));border-radius:16px;padding:14px 16px}.nores p{margin:0}.nores .linkbtn{font-size:inherit;font-weight:700;min-height:32px}
 .more-ad{align-self:center;min-height:40px;font-weight:600}
-.pk-main{display:flex;flex-direction:column;gap:12px;margin-top:4px}.pk-opt{display:flex;flex-direction:column;gap:6px}.pk-opt .btn{display:flex;align-items:center;justify-content:center;text-decoration:none;margin:0}.pk-sh2{align-self:center;font-size:14.5px;font-weight:600;color:var(--ink);text-decoration:underline;text-underline-offset:3px;padding:8px 4px}.pa-on .app{padding-bottom:300px}.pa-h{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}.pk-main .sub{margin:0;font-size:14px}.pk-main .btn{min-height:52px;font-size:17px;font-weight:700}.pk-main .linkbtn{align-self:center;font-size:13.5px;font-weight:600;min-height:32px}
+.pk-main{display:flex;flex-direction:column;gap:12px;margin-top:4px}.pk-opt{display:flex;flex-direction:column;gap:6px}.pk-opt .btn{display:flex;align-items:center;justify-content:center;text-decoration:none;margin:0}.pk-sh2{align-self:center;font-size:14.5px;font-weight:600;color:var(--ink);text-decoration:underline;text-underline-offset:3px;padding:8px 4px}.pa-on .app{padding-bottom:300px}.row-act{grid-column:1/-1;display:flex;justify-content:flex-end;align-items:center;gap:16px;margin-top:-10px}.sh-act{display:inline-flex;align-items:center;gap:5px;min-height:32px;padding:4px 2px;border:0;background:none;font:inherit;font-size:13px;font-weight:600;color:var(--muted);cursor:pointer}.sh-act svg{width:15px;height:15px}.sh-act.win{color:var(--accent)}.op-r .sh-act{min-height:24px;padding:0;vertical-align:middle}.pa-h{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}.pk-main .sub{margin:0;font-size:14px}.pk-main .btn{min-height:52px;font-size:17px;font-weight:700}.pk-main .linkbtn{align-self:center;font-size:13.5px;font-weight:600;min-height:32px}
 .pk-sh{display:flex;align-items:center;justify-content:center;gap:6px;min-height:48px;border-radius:12px;border:1.5px solid var(--accent);color:var(--accent);text-decoration:none;font-size:15.5px;font-weight:700;padding:6px 10px}.pk-sh svg{width:18px;height:18px;flex:none}
 .pk-my{min-height:44px}
 .tp-pick{min-width:140px;min-height:48px;font-size:17px;font-weight:700}.op-fol .tp-pick+.sub{margin:6px 0 0}
@@ -1232,17 +1232,22 @@ function plSheet(){const A=S.plAsk;
     <button class="btn wide" type="submit">שמירה</button></form>
     ${e0.p!=null?`<button class="linkbtn sh-skip" data-plgdel="1">מחיקת ההזנה</button>`:''}
     <button class="linkbtn sh-skip" data-plclose="1">ביטול</button>`,'נקודות במשחק')}
-/* a result from the last two days: send the news itself to the parents' group, with the team's link at the end */
-const waRes=(g,t,my,op,rep)=>{if(NOW-g.date>2*864e5)return '';const o=TEAMS[g.h===t.i?g.a:g.h],w=my>op;
-  const txt=`🏀 ${t.name} ${w?'ניצחה את ':'הפסידה ל'}${o.name} ${my}–${op}${rep?'\nלפי דיווח של הורה':''}\n${teamURL(t,'res')}`;
-  return `<a class="st-btn" href="${waText(txt)}" target="_blank" rel="noopener" data-ev="res_wa">${ic.share}<span>לקבוצת ההורים</span></a>`};
-const stBtn=(g,t)=>`<button class="st-btn" data-story="${g.i}" data-st="${t.i}" aria-label="שיתוף התוצאה לסטורי">${ic.ishare}<span>לסטורי</span></button>`;
+/* sharing a result: one small "שיתוף" at the bottom of the card, which opens parents' WhatsApp, story (wins only) and the link.
+   After a win, a small colored line offers the story right on the card; after a loss there is no story at all. */
+const shBtn=(g,t)=>`<button class="sh-act" data-rshare="${g.i}" data-rst="${t.i}" aria-label="שיתוף התוצאה">${ic.share}<span>שיתוף</span></button>`;
+const shareRow=(g,t,w)=>`<div class="row-act">${w?`<button class="sh-act win" data-story="${g.i}" data-st="${t.i}">🏆 שתפו את הניצחון לסטורי</button>`:''}${shBtn(g,t)}</div>`;
+function rshareSheet(){const g=GAMES[S.rshare.g],t=TEAMS[S.rshare.t],x=g&&scoreOf(g);if(!g||!t||!x){S.rshare=null;return ''}
+  const home=g.h===t.i,my=home?x.hs:x.as,op=home?x.as:x.hs,w=my>op,o=TEAMS[home?g.a:g.h];
+  const txt=`🏀 ${t.name} ${w?'ניצחה את ':my<op?'הפסידה ל':'סיימה בתיקו מול '}${o.name} ${my}–${op}${x.rep?'\nלפי דיווח של הורה':''}\n${teamURL(t,'res')}`;
+  return sheet(`<h2 tabindex="-1" data-autofocus>שיתוף התוצאה</h2><p class="sub">${esc(t.name)} נגד ${esc(o.name)} · ${my}–${op}</p>
+    <div class="menu-list"><a href="${waText(txt)}" target="_blank" rel="noopener" data-ev="res_wa" data-rsdone="1">וואטסאפ לקבוצת ההורים</a>${w?`<button data-story="${g.i}" data-st="${t.i}">סטורי</button>`:''}<button data-rscopy="1">העתקת קישור</button></div>
+    <button class="linkbtn sh-skip" data-rsclose="1">סגירה</button>`,'שיתוף התוצאה')}
 /* any team name opens that team's schedule and results; from there, the next team (back goes one step) */
 const tlink=(t,from)=>!t.id?esc(t.name):`<button class="opp-link sm" data-opp="${t.i}"${from!=null?` data-oppf="${from}"`:''} aria-label="הלו״ז והתוצאות של ${esc(t.name)}">${esc(t.name)}</button>`;
 function oppRow(g,o,mine){const op=TEAMS[g.h===o.i?g.a:g.h],home=g.h===o.i,ours=mine!=null&&(g.h===mine||g.a===mine);
   let right;const x=NOW>=g.date&&scoreOf(g);if(x){const my=home?x.hs:x.as,them=home?x.as:x.hs;right=`<span class="res ${my>them?'w':'l'}">${my>them?'ניצחון':'הפסד'}</span> <span class="score">${my}–${them}</span>${x.rep?' '+repInfo(g,S.rep[g.id]):''}`}
   else right=isPast(g)?(isKs(g)?'':'<span class="res p">טרם עודכן</span>'):`<span class="op-t">${hm(g.date)}</span>`;
-  if(x&&((touched&&S.follows.includes(o.key))||S.res.includes(o.key)))right=right+stBtn(g,o);
+  if(x&&((touched&&S.follows.includes(o.key))||S.res.includes(o.key)))right=right+' '+shBtn(g,o);
   return `<li class="op-row${ours?' ours':''}"><span class="op-d">${dm(g.date)}</span><span class="op-n">נגד ${tlink(op,mine)}${ours?' <span class="rep-tag">המשחק שלכם</span>':''}</span><span class="op-r">${right}</span></li>`}
 /* A team's own page: /team/<association id>. Shareable, opens straight from a link, back goes to the previous team.
    Visiting never changes the parent's teams or alerts; only the follow buttons do. */
@@ -1282,10 +1287,10 @@ function teamView(){const o=TEAMS[S.team.ti],from=S.team.from;
     ${standings(o.lg,o.i)}</main>`}
 
 function row(g,t,showTeam){
-  const home=g.h===t.i,o=TEAMS[home?g.a:g.h];let right;
+  const home=g.h===t.i,o=TEAMS[home?g.a:g.h];let right,act='';
   if(played(g)){const my=home?g.hs:g.as,op=home?g.as:g.hs,w=my>op;
-    right=`<span class="score">${my}–${op}</span><span class="res ${w?'w':'l'}">${w?'ניצחון':'הפסד'}</span>${stBtn(g,t)}${waRes(g,t,my,op)}`}
-  else if(repScore(g,t)){const r=repScore(g,t);right=`<span class="score">${r.my}–${r.op}</span><span class="res ${r.w?'w':'l'}">${r.w?'ניצחון':'הפסד'}</span>${repInfo(g,S.rep[g.id])}${stBtn(g,t)}${waRes(g,t,r.my,r.op,1)}`}
+    right=`<span class="score">${my}–${op}</span><span class="res ${w?'w':'l'}">${w?'ניצחון':'הפסד'}</span>`;act=shareRow(g,t,w)}
+  else if(repScore(g,t)){const r=repScore(g,t);right=`<span class="score">${r.my}–${r.op}</span><span class="res ${r.w?'w':'l'}">${r.w?'ניצחון':'הפסד'}</span>${repInfo(g,S.rep[g.id])}`;act=shareRow(g,t,r.w)}
   else if(repOf(g)&&repOf(g).alts) right=`<button class="rep-btn" data-repask="${g.i}">דיווחים שונים</button>`;
   else if(repOk(g)) right=`<button class="rep-btn" data-rep="${g.i}">איך נגמר?</button>`;
   else if(isPast(g)) right=isKs(g)?'':`<span class="res p">טרם עודכן</span>`;
@@ -1293,7 +1298,7 @@ function row(g,t,showTeam){
   const meta=isPast(g)?esc(LEAGUES[g.lg].cup?LEAGUES[g.lg].full:LEAGUES[g.lg].short):`<a href="${waze(g)}" target="_blank" rel="noopener" data-ev="nav">${esc(VEN[g.v].name)}</a>`;
   return `<div class="row${showTeam?' tagged':''}"${showTeam?` style="--tc:${tcolor(t.key)}"`:''}><div class="date"><span class="dn">${DAYS[g.date.getDay()]}</span><span class="dd">${dm(g.date)}</span></div>
    <div class="mid">${showTeam?`<span class="who">${dot(t.key)}${esc(t.name)}, ${nickOf(t.key)?esc(nickOf(t.key)):ageLabel(t.lg)}</span>`:''}<span class="vs">נגד ${tlink(o,t.i)}<span class="ha-badge">${home?'בית':'חוץ'}</span>${isCup(g)?'<span class="cup">גביע</span>':''}</span>
-   <span class="meta">${meta}</span>${plChip(g,t)}</div><div class="right">${right}</div></div>`}
+   <span class="meta">${meta}</span>${plChip(g,t)}</div><div class="right">${right}</div>${act}</div>`}
 
 /* קט-סל table from the scores parents confirmed (two agreeing). Shown once most of the league's games have one; until then the team's record */
 const ksLg=lg=>KS.has(LEAGUES[lg].age);const KS_TABLE=true;
@@ -1788,8 +1793,8 @@ function forgetSheet(){return sheet(`<h2 tabindex="-1" data-autofocus>למחוק
   <p class="sub">נמחקים מהשרת: הקבוצות שבחרתם, הכינויים, האימונים, הגדרות והרשמת ההתראות, נתוני השימוש וההודעות ששלחתם. גם הנתונים בטלפון הזה יתאפסו.</p>
   <p class="sub">יומן שחיברתם יפסיק להתעדכן. אפשר להסיר אותו מאפליקציית היומן.</p>
   <button class="btn wide danger" data-forget="yes">מחיקה</button><button class="linkbtn sh-skip" data-forget="no">ביטול</button>`,'מחיקת המידע שלי')}
-function overlay(){return S.pimg?pimgSheet():S.cityOpen?citySheet():S.liveG!=null?liveSheet():S.newPop?newSheet():S.plPick?plPickSheet():S.plAsk?plSheet():S.story?storySheet():S.ksPop?ksPopSheet():S.followAsk!=null?followSheet():S.repG!=null?repSheet():S.forgetAsk?forgetSheet():S.pracTeam?practiceSheet():S.pday?pdaySheet():S.pracPick?pracPickSheet():S.menu?teamMenu():S.edit?editSheet():S.pushDone?pushDoneSheet():S.inappSh?inappSheet():S.howto?howtoSheet():S.pushAsk?pushAskSheet():S.invite?inviteSheet():S.installed?installedSheet():S.promo&&S.view==='my'?promoSheet():S.welcome&&S.view==='my'?welcomeSheet():''}
-function closeSmall(){if(S.pimg){S.pimg=null;S.pimEdit=null;return}if(S.cityOpen){S.cityOpen=false;S.cityQ='';return}if(S.liveG!=null){S.liveG=null;return}if(S.newPop){S.newPop=false;store.set('tipoff.new2',true);return}if(S.plPick){S.plPick=false;return}if(S.plAsk){S.plAsk=null;S.plErr='';S.plDraft=null;S.plDelAsk=false;return}if(S.story){S.story=null;return}if(S.followAsk!=null){S.followAsk=null;return}if(S.repG!=null){S.repG=null;S.pErr='';return}if(S.occ){S.occ=null;S.pErr='';return}if(S.pday){S.pday=null;S.pdayDel=false;return}if(S.pracTeam){S.pracTeam=null;S.pracDraft=null;S.pdelAsk=null;S.pErr='';S.pdemo=false;return}if(S.pracPick){S.pracPick=false;return}if(S.promo){S.promo=false;S.onb.promoPrac=true;saveOnb();return}if(S.menu&&S.edit){S.menu=null;S.menuConfirm=false;return}S.menu=null;S.menuConfirm=false;S.forgetAsk=false;S.howto=false;S.howtoAuto=false;S.inappSh=false;S.pushDone=false;S.edit=false;S.editConfirm=null;S.pushAsk=false;if(S.installed){S.installed=false;S.onb.installedSeen=true;saveOnb()}}
+function overlay(){return S.pimg?pimgSheet():S.cityOpen?citySheet():S.liveG!=null?liveSheet():S.newPop?newSheet():S.plPick?plPickSheet():S.plAsk?plSheet():S.story?storySheet():S.ksPop?ksPopSheet():S.followAsk!=null?followSheet():S.repG!=null?repSheet():S.forgetAsk?forgetSheet():S.pracTeam?practiceSheet():S.pday?pdaySheet():S.pracPick?pracPickSheet():S.menu?teamMenu():S.edit?editSheet():S.pushDone?pushDoneSheet():S.rshare?rshareSheet():S.inappSh?inappSheet():S.howto?howtoSheet():S.pushAsk?pushAskSheet():S.invite?inviteSheet():S.installed?installedSheet():S.promo&&S.view==='my'?promoSheet():S.welcome&&S.view==='my'?welcomeSheet():''}
+function closeSmall(){if(S.pimg){S.pimg=null;S.pimEdit=null;return}if(S.cityOpen){S.cityOpen=false;S.cityQ='';return}if(S.liveG!=null){S.liveG=null;return}if(S.newPop){S.newPop=false;store.set('tipoff.new2',true);return}if(S.plPick){S.plPick=false;return}if(S.plAsk){S.plAsk=null;S.plErr='';S.plDraft=null;S.plDelAsk=false;return}if(S.story){S.story=null;return}if(S.followAsk!=null){S.followAsk=null;return}if(S.repG!=null){S.repG=null;S.pErr='';return}if(S.occ){S.occ=null;S.pErr='';return}if(S.pday){S.pday=null;S.pdayDel=false;return}if(S.pracTeam){S.pracTeam=null;S.pracDraft=null;S.pdelAsk=null;S.pErr='';S.pdemo=false;return}if(S.pracPick){S.pracPick=false;return}if(S.promo){S.promo=false;S.onb.promoPrac=true;saveOnb();return}if(S.menu&&S.edit){S.menu=null;S.menuConfirm=false;return}S.menu=null;S.menuConfirm=false;S.forgetAsk=false;S.howto=false;S.howtoAuto=false;S.inappSh=false;S.pushDone=false;S.rshare=null;S.edit=false;S.editConfirm=null;S.pushAsk=false;if(S.installed){S.installed=false;S.onb.installedSeen=true;saveOnb()}}
 function saveNicks(){store.set('tipoff.nicks',S.nicks)}
 function removeTeam(key){const t=TEAMS[KEY[key]];delete S.nicks[key];saveNicks();if(S.filter===key)S.filter='all';
   setFollows(S.follows.filter(k=>k!==key));if(S.follows.length<2)S.filter='all';track('remove_team');toast((t?t.name:'הקבוצה')+' הוסרה')}
@@ -2343,9 +2348,9 @@ document.addEventListener('click',e=>{
   {const ng=e.target.closest('[data-ngdone]');if(ng){const id=ng.dataset.ngdone;NG.no[id]=true;saveNg();S.ngCur=null;S.ngHide=true;track('ng_'+id+'_go')}}
   {const ca=e.target.closest('a[data-ev="cal_sub"],a[data-ev="upd_cal"],a[data-ev="ng_upd_cal"],a[data-ev="added_cal"],a[data-ev="moved_cal"],a[data-ev="hero_cal"],a[data-ev="pa_cal"]');if(ca){store.set('tipoff.calTry',Date.now());if(ca.dataset.pagone)S.paGone=1;setTimeout(render,400)}}
   {const mv=e.target.closest('[data-movedgo]');if(mv){S.movedHide=true;track('moved_ask_'+mv.dataset.movedgo)}}
-  const a=e.target.closest('a[data-ev]');if(a){track(a.dataset.ev);if(a.dataset.pkdone){S.onb.nudged=true;saveOnb()}if(a.dataset.ngdone)setTimeout(render,300);if(a.dataset.pushdone){S.pushDone=false;setTimeout(render,300)}if(a.dataset.upddone){S.pushAsk=false;setTimeout(()=>{render();toast('המשחקים בדרך ליומן שלכם')},400)}if(a.dataset.growdone){if(a.dataset.growdone==='prac')S.pshare=null;else S.chgSess=null;setTimeout(render,300)}return}
+  const a=e.target.closest('a[data-ev]');if(a){track(a.dataset.ev);if(a.dataset.pkdone){S.onb.nudged=true;saveOnb()}if(a.dataset.ngdone)setTimeout(render,300);if(a.dataset.pushdone){S.pushDone=false;setTimeout(render,300)}if(a.dataset.rsdone){S.rshare=null;setTimeout(render,300)}if(a.dataset.upddone){S.pushAsk=false;setTimeout(()=>{render();toast('המשחקים בדרך ליומן שלכם')},400)}if(a.dataset.growdone){if(a.dataset.growdone==='prac')S.pshare=null;else S.chgSess=null;setTimeout(render,300)}return}
   if(e.target.closest('.scrim')&&S.ksPop){S.ksPop=false;store.set('tipoff.kspop',true);track('ks_new_no');render();return}
-  if(e.target.closest('.scrim')&&(S.pimg||S.cityOpen||S.liveG!=null||S.newPop||S.plPick||S.plAsk||S.story||S.followAsk!=null||S.opp||S.repG!=null||S.menu||S.forgetAsk||S.howto||S.inappSh||S.pushDone||S.installed||S.edit||S.pushAsk||S.pracTeam||S.pracPick||S.promo||S.pday)){closeSmall();render();return}
+  if(e.target.closest('.scrim')&&(S.pimg||S.cityOpen||S.liveG!=null||S.newPop||S.plPick||S.plAsk||S.story||S.followAsk!=null||S.opp||S.repG!=null||S.menu||S.forgetAsk||S.howto||S.inappSh||S.pushDone||S.rshare||S.installed||S.edit||S.pushAsk||S.pracTeam||S.pracPick||S.promo||S.pday)){closeSmall();render();return}
   if(e.target.closest('.scrim')){if(S.invite)track('invite_dismiss');if(S.invite){S.invite=null;syncURL()}S.welcome=false;S.onb.welcomed=true;saveOnb();render();return}
   const b=e.target.closest('button');if(!b)return;
   if(b.closest('nav.tabs')){if(S.team){S.team=null;S.teamDepth=0;try{history.replaceState(null,'','/')}catch(e){}}S.view=b.dataset.v;S.findMode='full';if(S.view==='help')S.me=null;if(S.view==='my')afterFirstTeam();render();scrollTo(0,0);return}
@@ -2359,7 +2364,7 @@ document.addEventListener('click',e=>{
   if(d.qset){S.q=d.qset;S.qClub=null;S.qAdults=false;track('find_suggest');render();return}
   if(d.qadults){S.qAdults=true;track('find_adults');render();return}
   if(d.ksmiss){S.ksOpen=+d.ksmiss;S.ksMiss=S.ksMiss===+d.ksmiss?null:+d.ksmiss;track('ks_miss');render();return}
-  if(d.story){const g=GAMES[+d.story];if(!g||!scoreOf(g))return;{const x=scoreOf(g),hm2=g.h===+d.st,w=(hm2?x.hs:x.as)>(hm2?x.as:x.hs);const kk=kidsOf(TEAMS[+d.st].key).filter(pk=>plGame(pk,g.id)),key=kk[0]||TEAMS[+d.st].key,pe=plGame(key,g.id);S.story={gi:+d.story,ti:+d.st,key,title:'',line:pe&&pe.m?pe.m:w||STORY2()?'':STORY_LINES.l[0],resG:+d.story,resKey:key,who:STORY2()?store.get('tipoff.stwho',''):''}}S.storyFiles=[];track('story_open');render();storyPaint();return}
+  if(d.story){S.rshare=null;const g=GAMES[+d.story];if(!g||!scoreOf(g))return;{const x=scoreOf(g),hm2=g.h===+d.st,w=(hm2?x.hs:x.as)>(hm2?x.as:x.hs);const kk=kidsOf(TEAMS[+d.st].key).filter(pk=>plGame(pk,g.id)),key=kk[0]||TEAMS[+d.st].key,pe=plGame(key,g.id);S.story={gi:+d.story,ti:+d.st,key,title:'',line:pe&&pe.m?pe.m:w||STORY2()?'':STORY_LINES.l[0],resG:+d.story,resKey:key,who:STORY2()?store.get('tipoff.stwho',''):''}}S.storyFiles=[];track('story_open');render();storyPaint();return}
   if(d.stshare!=null){storyShare(+d.stshare);return}
   if(d.plsetup){S.plPick=false;S.plAsk={setup:d.plsetup};S.plDelAsk=false;S.plErr='';track('pl_setup_open');render();return}
   if(d.plg){S.plAsk={gi:+d.plg,ti:+d.plt,pk:d.plk||TEAMS[+d.plt].key};S.plErr='';S.plDraft=null;render();return}
@@ -2447,6 +2452,9 @@ document.addEventListener('click',e=>{
   if(d.edask){S.editConfirm=d.edask;render();return}
   if(d.edcancel){S.editConfirm=null;render();return}
   if(d.edrm){const k=d.edrm;S.editConfirm=null;removeTeam(k);if(!S.follows.length)closeSmall();render();return}
+  if(d.rshare){S.rshare={g:+d.rshare,t:+d.rst};track('rshare_open');render();return}
+  if(d.rsclose){S.rshare=null;render();return}
+  if(d.rscopy){const t=S.rshare&&TEAMS[S.rshare.t];S.rshare=null;track('res_copy');if(t){const u=teamURL(t,'res');if(navigator.clipboard)navigator.clipboard.writeText(u).then(()=>toast('הקישור הועתק')).catch(()=>toast(u));else toast(u)}render();return}
   if(d.inappsh){S.inappSh=false;render();return}
   if(d.pushdone){S.pushDone=false;render();return}
   if(d.pkpush){S.onb.nudged=true;saveOnb();if(d.pkpush==='inapp'){track('pick_push_inapp');S.inappSh=true;render();return}if(d.pkpush==='ios'){track('pick_push_ios');S.howto=true;S.howtoAuto=true;render();return}track('pick_push');enablePush();return}
@@ -2528,7 +2536,7 @@ document.addEventListener('click',e=>{
   else if(d.topic){S.helpOpen=S.helpOpen===d.topic?null:d.topic;render();if(S.helpOpen){const el=document.querySelector('.topic.open');if(el)el.scrollIntoView({block:'nearest',behavior:'smooth'})}}
   else if(d.al){S.alerts[d.al]=!S.alerts[d.al];store.set('tipoff.alerts',S.alerts);syncState('prefs');render()}
 });
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.ksPop){S.ksPop=false;store.set('tipoff.kspop',true);render();return}if(e.key==='Escape'&&(S.newPop||S.plPick||S.plAsk||S.story||S.followAsk!=null||S.opp||S.repG!=null||S.menu||S.forgetAsk||S.howto||S.inappSh||S.pushDone||S.installed||S.edit||S.pushAsk||S.pracTeam||S.pracPick||S.promo||S.pday)){const k=S.menu;closeSmall();render();const b=k&&document.querySelector(`[data-menu-open="${CSS.escape(k)}"]`);if(b)b.focus();return}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.ksPop){S.ksPop=false;store.set('tipoff.kspop',true);render();return}if(e.key==='Escape'&&(S.newPop||S.plPick||S.plAsk||S.story||S.followAsk!=null||S.opp||S.repG!=null||S.menu||S.forgetAsk||S.howto||S.inappSh||S.pushDone||S.rshare||S.installed||S.edit||S.pushAsk||S.pracTeam||S.pracPick||S.promo||S.pday)){const k=S.menu;closeSmall();render();const b=k&&document.querySelector(`[data-menu-open="${CSS.escape(k)}"]`);if(b)b.focus();return}
   if(e.key==='Escape'&&(S.invite||S.welcome)){if(S.invite){S.invite=null;syncURL()}S.welcome=false;S.onb.welcomed=true;saveOnb();render()}});
 document.addEventListener('submit',e=>{const plf=e.target.dataset&&e.target.dataset.plform;if(plf){e.preventDefault();const f=e.target;
   if(plf==='setup'){const k=S.plAsk.setup,nm=f.querySelector('#pl-n').value.trim().slice(0,16),num=f.querySelector('#pl-num').value.replace(/\D/g,'').slice(0,3),isNew=!S.players[k];
