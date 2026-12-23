@@ -1458,8 +1458,9 @@ function weekStrip(ts){
   games.sort((x,y)=>x.g.date-y.g.date);
   const prOf=d=>touched?pracOn(ts,d):[];
   if(S.dayWeek!==S.weekOff){
-    const first=games.find(x=>!isPast(x.g))||games[0];S.day=first?dkey(first.g.date):null;
-    if(!S.day){for(let i=0;i<7;i++){const d=addDays(start,i);if(d>=addDays(NOW,-1)&&prOf(d).some(x=>!x.skip)){S.day=dkey(d);break}}}
+    if(S.weekOff===0)S.day=dkey(NOW);
+    else{const first=games.find(x=>!isPast(x.g))||games[0];S.day=first?dkey(first.g.date):null;
+    if(!S.day){for(let i=0;i<7;i++){const d=addDays(start,i);if(d>=addDays(NOW,-1)&&prOf(d).some(x=>!x.skip)){S.day=dkey(d);break}}}}
     S.dayWeek=S.weekOff}
   const label=S.weekOff===0?'השבוע':S.weekOff===1?'שבוע הבא':S.weekOff===-1?'שבוע שעבר':'';
   const multi=ts.length>1;let anyPr=false;
@@ -1479,7 +1480,7 @@ function weekStrip(ts){
     <div class="mid">${multi?`<span class="who">${dot(x.t.key)}${esc(x.t.name)}</span>`:''}<span class="vs">אימון${x.skip?' <span class="pill-warn">בוטל</span>':''}</span>${x.place?`<span class="meta">${esc(x.place)}</span>`:''}</div>
     <div class="right pr-r"><span class="tm">${x.start}</span><span class="pr-ch">שינוי</span></div></button>`;
   const panel=sel.length||selPr.length?`<div class="wk-panel">${lvl?`<div class="wk-warn"><span class="${lvl[0]}">${lvl[1]}</span></div>`:''}${sel.map(x=>row(x.g,x.t,multi)).join('')}${selPr.map(prRow).join('')}</div>`
-    :games.length||anyPr?`<div class="wk-empty">אין משחק או אימון ביום הזה</div>`:`<div class="wk-empty">אין משחקים בשבוע הזה</div>`;
+    :S.day===dkey(NOW)?`<div class="wk-empty">אין משחק היום</div>`:games.length||anyPr?`<div class="wk-empty">אין משחק או אימון ביום הזה</div>`:`<div class="wk-empty">אין משחקים בשבוע הזה</div>`;
   return `<section class="wk" aria-label="לוח השבוע">
     <div class="wk-h"><button class="wk-nav" data-wk="-1" aria-label="השבוע הקודם">${ic.prev}</button>
       <span><b>${label}</b><span dir="ltr">${dm(start)}–${dm(end)}</span></span>
