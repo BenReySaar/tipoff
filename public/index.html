@@ -321,7 +321,7 @@ tr.me td{font-weight:700;background:var(--fill)}
 .age .grade{font-size:12.5px;color:var(--ink);font-weight:500}
 .nores{display:flex;flex-direction:column;gap:8px;align-items:flex-start;background:var(--card,var(--bg));border-radius:16px;padding:14px 16px}.nores p{margin:0}.nores .linkbtn{font-size:inherit;font-weight:700;min-height:32px}
 .more-ad{align-self:center;min-height:40px;font-weight:600}
-.pk-main{display:flex;flex-direction:column;gap:12px;margin-top:4px}.pk-opt{display:flex;flex-direction:column;gap:6px}.pk-opt .btn{display:flex;align-items:center;justify-content:center;text-decoration:none;margin:0}.pk-sh2{align-self:center;font-size:14.5px;font-weight:600;color:var(--ink);text-decoration:underline;text-underline-offset:3px;padding:8px 4px}.pa-on .app{padding-bottom:300px}.row-act{grid-column:1/-1;display:flex;flex-direction:column;align-items:stretch;gap:8px;margin-top:-4px}.row-act .sh-act.win{align-self:center}.sh-main{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:44px;margin:0;border:0;border-radius:12px;background:var(--navy);color:var(--card);font:inherit;font-size:15px;font-weight:600;cursor:pointer}.sh-main svg{width:18px;height:18px}.op-sh{grid-column:1/-1}.sh-act{display:inline-flex;align-items:center;gap:5px;min-height:32px;padding:4px 2px;border:0;background:none;font:inherit;font-size:13px;font-weight:600;color:var(--navy);cursor:pointer}.sh-act svg{width:15px;height:15px}.sh-act.win{color:var(--accent)}.op-r .sh-act{min-height:24px;padding:0;vertical-align:middle}.pa-h{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}.pk-main .sub{margin:0;font-size:14px}.pk-main .btn{min-height:52px;font-size:17px;font-weight:700}.pk-main .linkbtn{align-self:center;font-size:13.5px;font-weight:600;min-height:32px}
+.pk-main{display:flex;flex-direction:column;gap:12px;margin-top:4px}.pk-opt{display:flex;flex-direction:column;gap:6px}.pk-opt .btn{display:flex;align-items:center;justify-content:center;text-decoration:none;margin:0}.pk-sh2{align-self:center;font-size:14.5px;font-weight:600;color:var(--ink);text-decoration:underline;text-underline-offset:3px;padding:8px 4px}.pa-on .app{padding-bottom:300px}.row-act{grid-column:1/-1;display:flex;justify-content:flex-end;margin-top:-8px}.sh-pill{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:5px 14px;margin:0;border:0;border-radius:999px;background:var(--navy);color:var(--card);font:inherit;font-size:13.5px;font-weight:600;text-decoration:none;cursor:pointer}.sh-pill svg{width:15px;height:15px}.sh-top{margin:-4px 0 14px;min-height:38px;font-size:14.5px}.op-sh{grid-column:1/-1;display:flex;justify-content:flex-end}.sh-act{display:inline-flex;align-items:center;gap:5px;min-height:32px;padding:4px 2px;border:0;background:none;font:inherit;font-size:13px;font-weight:600;color:var(--navy);cursor:pointer}.sh-act svg{width:15px;height:15px}.sh-act.win{color:var(--accent)}.op-r .sh-act{min-height:24px;padding:0;vertical-align:middle}.pa-h{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}.pk-main .sub{margin:0;font-size:14px}.pk-main .btn{min-height:52px;font-size:17px;font-weight:700}.pk-main .linkbtn{align-self:center;font-size:13.5px;font-weight:600;min-height:32px}
 .pk-sh{display:flex;align-items:center;justify-content:center;gap:6px;min-height:48px;border-radius:12px;border:1.5px solid var(--accent);color:var(--accent);text-decoration:none;font-size:15.5px;font-weight:700;padding:6px 10px}.pk-sh svg{width:18px;height:18px;flex:none}
 .pk-my{min-height:44px}
 .tp-pick{min-width:140px;min-height:48px;font-size:17px;font-weight:700}.op-fol .tp-pick+.sub{margin:6px 0 0}
@@ -1234,13 +1234,18 @@ function plSheet(){const A=S.plAsk;
     <button class="linkbtn sh-skip" data-plclose="1">ביטול</button>`,'נקודות במשחק')}
 /* sharing a result: one small "שיתוף" at the bottom of the card, which opens parents' WhatsApp, story (wins only) and the link.
    After a win, a small colored line offers the story right on the card; after a loss there is no story at all. */
-const shBtn=(g,t)=>`<button class="sh-main" data-rshare="${g.i}" data-rst="${t.i}">${ic.share}<span>שיתוף בקבוצת ההורים</span></button>`;
-const shareRow=(g,t,w)=>`<div class="row-act">${w?`<button class="sh-act win" data-story="${g.i}" data-st="${t.i}">🏆 שתפו את הניצחון לסטורי</button>`:''}${shBtn(g,t)}</div>`;
-function rshareSheet(){const g=GAMES[S.rshare.g],t=TEAMS[S.rshare.t],x=g&&scoreOf(g);if(!g||!t||!x){S.rshare=null;return ''}
+const shBtn=(g,t)=>`<button class="sh-pill" data-rshare="${g.i}" data-rst="${t.i}" aria-label="שיתוף המשחק">${ic.share}<span>שיתוף</span></button>`;
+const shareRow=(g,t)=>`<div class="row-act">${shBtn(g,t)}</div>`;
+function topShare(t){if(!t)return '';const txt=`🏀 כל המשחקים של ${t.name} במקום אחד, עם תזכורות ועדכון כשמשחק זז:\n${teamURL(t,'top')}`;
+  return `<a class="sh-pill sh-top" href="${waText(txt)}" target="_blank" rel="noopener" data-ev="top_share">${ic.share}<span>שתפו את טיפ-אוף עם ההורים</span></a>`}
+function rshareSheet(){const g=GAMES[S.rshare.g],t=TEAMS[S.rshare.t],x=g&&scoreOf(g);if(!g||!t){S.rshare=null;return ''}
+  if(!x){const o=TEAMS[g.h===t.i?g.a:g.h];return sheet(`<h2 tabindex="-1" data-autofocus>שיתוף המשחק</h2><p class="sub">${esc(t.name)} נגד ${esc(o.name)} · יום ${DAYS[g.date.getDay()]} ${dm(g.date)} ב־${hm(g.date)}</p>
+    <div class="menu-list"><a href="${wa(g,t)}" target="_blank" rel="noopener" data-ev="game_wa" data-rsdone="1">וואטסאפ לקבוצת ההורים</a>${STORY2()?`<button data-stnext="${g.i}" data-st="${t.i}">סטורי</button>`:''}<button data-rscopy="1">העתקת קישור</button></div>
+    <button class="linkbtn sh-skip" data-rsclose="1">סגירה</button>`,'שיתוף המשחק')}
   const home=g.h===t.i,my=home?x.hs:x.as,op=home?x.as:x.hs,w=my>op,o=TEAMS[home?g.a:g.h];
-  const txt=`🏀 ${t.name} ${w?'ניצחה את ':my<op?'הפסידה ל':'סיימה בתיקו מול '}${o.name} ${my}–${op}${x.rep?'\nלפי דיווח של הורה':''}\n${teamURL(t,'res')}`;
+  const txt=`🏀 ${t.name} ${w?'ניצחה את ':my<op?'הפסידה ל':'סיימה בתיקו מול '}${o.name} ${my}–${op}${x.rep?'\nלפי דיווח של הורה':''}${(nx=>nx?`\nהמשחק הבא: יום ${DAYS[nx.date.getDay()]} ${dm(nx.date)} ב־${hm(nx.date)}`:'')(t.games.find(q=>!isPast(q)))}\n${teamURL(t,'res')}`;
   return sheet(`<h2 tabindex="-1" data-autofocus>שיתוף התוצאה</h2><p class="sub">${esc(t.name)} נגד ${esc(o.name)} · ${my}–${op}</p>
-    <div class="menu-list"><a href="${waText(txt)}" target="_blank" rel="noopener" data-ev="res_wa" data-rsdone="1">וואטסאפ לקבוצת ההורים</a>${w?`<button data-story="${g.i}" data-st="${t.i}">סטורי</button>`:''}<button data-rscopy="1">העתקת קישור</button></div>
+    <div class="menu-list"><a href="${waText(txt)}" target="_blank" rel="noopener" data-ev="res_wa" data-rsdone="1">וואטסאפ לקבוצת ההורים</a><button data-story="${g.i}" data-st="${t.i}">סטורי</button><button data-rscopy="1">העתקת קישור</button></div>
     <button class="linkbtn sh-skip" data-rsclose="1">סגירה</button>`,'שיתוף התוצאה')}
 /* any team name opens that team's schedule and results; from there, the next team (back goes one step) */
 const tlink=(t,from)=>!t.id?esc(t.name):`<button class="opp-link sm" data-opp="${t.i}"${from!=null?` data-oppf="${from}"`:''} aria-label="הלו״ז והתוצאות של ${esc(t.name)}">${esc(t.name)}</button>`;
@@ -1289,12 +1294,12 @@ function teamView(){const o=TEAMS[S.team.ti],from=S.team.from;
 function row(g,t,showTeam){
   const home=g.h===t.i,o=TEAMS[home?g.a:g.h];let right,act='';
   if(played(g)){const my=home?g.hs:g.as,op=home?g.as:g.hs,w=my>op;
-    right=`<span class="score">${my}–${op}</span><span class="res ${w?'w':'l'}">${w?'ניצחון':'הפסד'}</span>`;act=shareRow(g,t,w)}
-  else if(repScore(g,t)){const r=repScore(g,t);right=`<span class="score">${r.my}–${r.op}</span><span class="res ${r.w?'w':'l'}">${r.w?'ניצחון':'הפסד'}</span>${repInfo(g,S.rep[g.id])}`;act=shareRow(g,t,r.w)}
+    right=`<span class="score">${my}–${op}</span><span class="res ${w?'w':'l'}">${w?'ניצחון':'הפסד'}</span>`;act=shareRow(g,t)}
+  else if(repScore(g,t)){const r=repScore(g,t);right=`<span class="score">${r.my}–${r.op}</span><span class="res ${r.w?'w':'l'}">${r.w?'ניצחון':'הפסד'}</span>${repInfo(g,S.rep[g.id])}`;act=shareRow(g,t)}
   else if(repOf(g)&&repOf(g).alts) right=`<button class="rep-btn" data-repask="${g.i}">דיווחים שונים</button>`;
   else if(repOk(g)) right=`<button class="rep-btn" data-rep="${g.i}">איך נגמר?</button>`;
   else if(isPast(g)) right=isKs(g)?'':`<span class="res p">טרם עודכן</span>`;
-  else right=`<span class="tm">${hm(g.date)}</span>${CH.has(g.id)?'<span class="pill-warn">עודכן</span>':''}`;
+  else {right=`<span class="tm">${hm(g.date)}</span>${CH.has(g.id)?'<span class="pill-warn">עודכן</span>':''}`;act=shareRow(g,t)}
   const meta=isPast(g)?esc(LEAGUES[g.lg].cup?LEAGUES[g.lg].full:LEAGUES[g.lg].short):`<a href="${waze(g)}" target="_blank" rel="noopener" data-ev="nav">${esc(VEN[g.v].name)}</a>`;
   return `<div class="row${showTeam?' tagged':''}"${showTeam?` style="--tc:${tcolor(t.key)}"`:''}><div class="date"><span class="dn">${DAYS[g.date.getDay()]}</span><span class="dd">${dm(g.date)}</span></div>
    <div class="mid">${showTeam?`<span class="who">${dot(t.key)}${esc(t.name)}, ${nickOf(t.key)?esc(nickOf(t.key)):ageLabel(t.lg)}</span>`:''}<span class="vs">נגד ${tlink(o,t.i)}<span class="ha-badge">${home?'בית':'חוץ'}</span>${isCup(g)?'<span class="cup">גביע</span>':''}</span>
@@ -1967,7 +1972,7 @@ function viewMy(){
      ${S.follows.map(k=>{const t=TEAMS[KEY[k]];return `<button class="chip" data-f="${esc(k)}" aria-pressed="${S.filter===k}">${dot(k)}${esc(t.name)}<small>${nickOf(k)?esc(nickOf(k)):ageLabel(t.lg)}</small></button>`}).join('')}</div>`:'';
   const up=upcomingOf(ts),past=[];ts.forEach(t=>t.games.forEach(g=>{if(isPast(g))past.push({g,t})}));past.sort((x,y)=>y.g.date-x.g.date);
   const demo=!touched?'<div class="banner">אלה שתי קבוצות לדוגמה מהלוח האמיתי. לחצו "+ קבוצה" כדי לבחור את שלכם.</div>':'';
-  const head=`${title}${inAppBar()}${plOpenBlock(all)}<p class="summary">${summary(all)}</p>${demo}${chips}${(n=>n||pimgNewCard()||homeCard())(nudgeCard(all,ts))}${weekStrip(all)}`;
+  const head=`${title}${inAppBar()}${plOpenBlock(all)}<p class="summary">${summary(all)}</p>${topShare(ts[0])}${demo}${chips}${(n=>n||pimgNewCard()||homeCard())(nudgeCard(all,ts))}${weekStrip(all)}`;
   const pastBlock=past.length?`<section class="sec"><h2>תוצאות אחרונות</h2><div class="list">${past.slice(0,4).map((x,i)=>row(x.g,x.t,multi)).join('')}</div></section>`:'';
   if(multi){
     const nexts=ts.map(t=>({t,g:t.games.find(g=>!isPast(g))})).filter(x=>x.g).sort((a,b)=>a.g.date-b.g.date);
@@ -2383,7 +2388,7 @@ document.addEventListener('click',e=>{
   if(d.stclose){S.story=null;render();return}
   if(d.stwho){const first=!S.story.who;S.story.who=d.stwho;store.set('tipoff.stwho',d.stwho);if(!first){S.story.title='';S.story.line=''}S.storyFiles=[];render();storyPaint();return}
   if(d.stkind){setStoryKind(d.stkind);track('story_kind_'+d.stkind);render();storyPaint();return}
-  if(d.stnext){const g=GAMES[+d.stnext];if(!g)return;S.story={kind:'next',gi:g.i,ti:+d.st,key:TEAMS[+d.st].key,title:'',line:'',who:store.get('tipoff.stwho','')};S.storyFiles=[];track('story_open_next');render();storyPaint();return}
+  if(d.stnext){S.rshare=null;const g=GAMES[+d.stnext];if(!g)return;S.story={kind:'next',gi:g.i,ti:+d.st,key:TEAMS[+d.st].key,title:'',line:'',who:store.get('tipoff.stwho','')};S.storyFiles=[];track('story_open_next');render();storyPaint();return}
   if(d.stkid){S.story.key=d.stkid;const pe=plGame(d.stkid,GAMES[S.story.gi].id);if(pe&&pe.m)S.story.line=pe.m;S.storyFiles=[];render();storyPaint();return}
   if(d.teamback){leaveTeam();return}
   if(d.teamfollow){S.followAsk=+d.teamfollow;track('team_follow_ask');render();return}
