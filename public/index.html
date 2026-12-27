@@ -574,6 +574,9 @@ button.prow{width:100%;background:none;border:0;border-bottom:1px solid var(--li
 </style>
 <script>try{const t=JSON.parse(localStorage.getItem("tipoff.theme")||"null");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
 <style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}[hidden]{display:none!important}</style>
+<!-- Meta Pixel: measures the Meta ad campaigns (page view + first team chosen). No team names or personal details are sent; automatic button scanning is off -->
+<script>!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
+fbq('set','autoConfig',false,'1663246481467660');fbq('init','1663246481467660');fbq('track','PageView');</script>
 </head>
 <body>
 <main class="app" dir="rtl" lang="he" id="app"><p class="sub" style="text-align:center;margin-top:40px" role="status">טוענים את לוח המשחקים…</p></main>
@@ -586,7 +589,7 @@ button.prow{width:100%;background:none;border:0;border-bottom:1px solid var(--li
 
 <script>
 {let n=0;const tag=()=>{const u=navigator.userAgent;return (/Instagram/i.test(u)?'ig':/FBAN|FBAV|FB_IAB|FB4A/i.test(u)?'fb':'web')+'-'+(/iPhone|iPad|iPod/.test(u)?'ios':/Android/i.test(u)?'and':'pc')};
- const rep=(m,at)=>{if(n++>=3)return;try{fetch('/api/err',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({m:String(m||'').slice(0,200),at:String(at||'').slice(0,80),tag:tag(),v:(window.__view||'')}),keepalive:true}).catch(()=>{})}catch(x){}};
+ const rep=(m,at)=>{if(m==='Script error.'||/fbevents/.test(at||''))return;if(n++>=3)return;try{fetch('/api/err',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({m:String(m||'').slice(0,200),at:String(at||'').slice(0,80),tag:tag(),v:(window.__view||'')}),keepalive:true}).catch(()=>{})}catch(x){}};
  addEventListener('error',e=>rep(e.message,(e.filename||'').split('/').pop()+':'+e.lineno+':'+e.colno));
  addEventListener('unhandledrejection',e=>rep('promise: '+((e.reason&&(e.reason.message||e.reason))||''),''))}
 window.__bip=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();window.__bip=e;if(window.__onbip)window.__onbip()});
@@ -719,6 +722,8 @@ function toast(msg){document.querySelectorAll('.toast').forEach(x=>x.remove());c
 const FOLLOW_AT=()=>store.get('tipoff.fAt',{});
 const freshTeam=k=>Date.now()-(FOLLOW_AT()[k]||0)<864e5;
 function setFollows(f){if(!S.follows.length&&f.length)S.paSkip=1;
+  /* Meta ad conversion: once per phone, on its first team */
+  if(f.length&&(!touched||!S.follows.length)&&!store.get('tipoff.fbreg',false)){store.set('tipoff.fbreg',1);try{window.fbq&&fbq('track','CompleteRegistration')}catch(e){}}
   {const at=FOLLOW_AT(),now=Date.now();f.filter(k=>!touched||!S.follows.includes(k)).forEach(k=>{at[k]=now});for(const k in at)if(!f.includes(k))delete at[k];store.set('tipoff.fAt',at)}const ksBefore=ksTeams().length;if(f.length>S.follows.length||!touched)track('pick_tap');if(!touched){touched=true;store.set('tipoff.touched',true)}S.follows=f;store.set('tipoff.follows',f);syncState('follow').then(loadTeamPrac);syncURL();loadReports();if(!ksBefore&&ksTeams().length&&!store.get('tipoff.kspop',false))S.ksWant=true}
 S.nicks=store.get('tipoff.nicks',{});S.prac=store.get('tipoff.practices',[]);S.pskips=store.get('tipoff.pskips',{});S.pmoves=store.get('tipoff.pmoves',{});S.invHidden=store.get('tipoff.invHidden',[]);
 S.pshare=null;S.opp=null;S.team=null;S.teamDepth=0;S.followAsk=null;S.tprac={};S.rep={};S.ktab={};S.repSeen=store.get('tipoff.repseen',{});S.repAsked=store.get('tipoff.repasked',{});S.ksPop=false;S.repG=null;S.repMode='form';S.repDraft={};S.tpseen=store.get('tipoff.tpseen',{});
