@@ -32,8 +32,8 @@ export async function guard(page, baseURL, { readOnly = false } = {}) {
 // A phone that already follows these teams (and has seen the one-time notices).
 export async function seedPhone(page, { follows = [], device = crypto.randomUUID() } = {}) {
   await page.addInitScript(([follows, device]) => {
-    if (sessionStorage.getItem('seeded')) return;
-    sessionStorage.setItem('seeded', '1');
+    // runs in every page the browser opens, including blocked or error pages where storage is closed: only on the app itself
+    try { if (!/^https?:$/.test(location.protocol) || sessionStorage.getItem('seeded')) return; sessionStorage.setItem('seeded', '1'); } catch (e) { return; }
     const set = (k, v) => localStorage.setItem(k, JSON.stringify(v));
     set('tipoff.device', device);
     if (follows.length) { set('tipoff.touched', true); set('tipoff.follows', follows); }
