@@ -18,7 +18,7 @@ env:
 jobs:
   code:
     name: בדיקות קוד
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
@@ -29,7 +29,7 @@ jobs:
 
   app:
     name: האפליקציה בדפדפן ובשרת
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 40
     env:
       ALL_PHONES: ${{ github.event_name == 'schedule' && '1' || '' }}
@@ -65,7 +65,7 @@ jobs:
     name: לאוויר
     needs: [code, app]
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     permissions:
       contents: write
     steps:
@@ -78,7 +78,7 @@ jobs:
     name: מייל על תקלה
     needs: [code, app, release]
     if: always() && github.ref == 'refs/heads/main' && github.event_name != 'workflow_dispatch'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     permissions:
       issues: write
     steps:
