@@ -19,6 +19,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - run: npm ci
+      - run: npm i --no-save --no-audit --no-fund @playwright/test@1.66.1   # test tool only, kept out of package.json so the Cloudflare build stays as before
       - run: npx playwright install --with-deps chromium
       - run: npx playwright test -c test/e2e/playwright.config.mjs --project=android
         env:
