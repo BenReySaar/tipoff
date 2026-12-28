@@ -6,6 +6,11 @@ on:
   push:
     branches: [main, 'claude/**']
   workflow_dispatch:
+    inputs:
+      full:
+        description: 'Like the nightly run (both phones, 5-minute monkey)'
+        type: boolean
+        default: false
   schedule:
     - cron: '0 1 * * *'   # every night, 03:00 in Israel (winter)
 concurrency:
@@ -32,8 +37,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     env:
-      ALL_PHONES: ${{ github.event_name == 'schedule' && '1' || '' }}
-      MONKEY_SECONDS: ${{ github.event_name == 'schedule' && '300' || '45' }}
+      ALL_PHONES: ${{ (github.event_name == 'schedule' || inputs.full) && '1' || '' }}
+      MONKEY_SECONDS: ${{ (github.event_name == 'schedule' || inputs.full) && '300' || '45' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
