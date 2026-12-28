@@ -56,7 +56,10 @@ self.addEventListener('notificationclick', e => {
   e.notification.close();
   const target = new URL(e.notification.data?.url || '/', location.origin).href;
   e.waitUntil(clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
-    for (const c of list) if (c.url.startsWith(location.origin)) { c.navigate(target).catch(() => {}); return c.focus(); }
+    // the app is already open: bring it up on the notification's page. If the phone doesn't let us move that window
+    // (it isn't controlled by this worker yet, or the browser doesn't support it), open the page in a new window instead.
+    const c = list.find(c => c.url.startsWith(location.origin));
+    if (c) return c.focus().then(w => (w || c).navigate(target)).catch(() => clients.openWindow(target));
     return clients.openWindow(target);
   }));
 });

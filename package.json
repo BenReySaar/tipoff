@@ -7,7 +7,7 @@
     "deploy": "wrangler deploy",
     "db:init": "wrangler d1 execute tipoff --remote --file=schema.sql",
     "vapid": "node scripts/gen-vapid.mjs",
-    "test": "node test/run.mjs"
+    "test": "node test/run.mjs && node test/resume.mjs"
   },
   "devDependencies": {
     "wrangler": "4.40.0"

@@ -2627,6 +2627,16 @@ if(S.teamLink)track('team_link');
 {const ms=performance.now()-T0;if(STALE&&!SAVED)track('stale_open');else if(SAVED)track('saved_open');if(ms>15000)track('slow_open15');else if(ms>5000)track('slow_open5');
   try{if(sessionStorage.getItem('tipoff.stalereload')){sessionStorage.removeItem('tipoff.stalereload');track('stale_reload')}}catch(x){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&Date.now()-(S.repLoaded||0)>120000)loadReports()});
+/* resume:start (tested in test/resume.mjs) — the app on the home screen stays open in the background for hours, and NOW is the time
+   it was opened: back after a while, it opens fresh (like from the icon), so the time, the schedule and the "איך נגמר?" buttons are
+   current. Not after a quick look at another app, and not while something is being typed in a form. */
+{let hidAt=0;const busy=()=>!!(S.pimg||S.story||S.pracDraft||S.occ||S.pday||S.liveG!=null||(S.repG!=null&&S.repDraft&&(S.repDraft.h||S.repDraft.a)));
+  const back=()=>{if(!hidAt)return;const away=Date.now()-hidAt;hidAt=0;
+    if(away>=6e4&&Date.now()-NOW.getTime()>=15*6e4&&!busy()){try{sessionStorage.setItem('tipoff.resumed','1')}catch(x){}location.reload()}};
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')hidAt=Date.now();else back()});
+  addEventListener('pageshow',e=>{if(e.persisted)back()});
+  try{if(sessionStorage.getItem('tipoff.resumed')){sessionStorage.removeItem('tipoff.resumed');track('resume_reload')}}catch(x){}}
+/* resume:end */
 if(!S.invite)syncURL();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
 S.push=await pushState();if(S.view==='alerts'||S.view==='my')render();
