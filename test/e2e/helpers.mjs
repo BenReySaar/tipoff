@@ -43,17 +43,27 @@ export async function seedPhone(page, { follows = [], device = crypto.randomUUID
   return device;
 }
 
-// Closes whatever sheet or pop-up is open (Escape, then the dark backdrop).
+// Closes whatever sheet or pop-up is open, the ways a parent would: Escape, a tap on the dark backdrop, or its close button.
+const CLOSE = /^(✕|×|סגירה|הבנתי|לא עכשיו|אחר כך|ביטול|חזרה|סיום|תודה)$/;
 export async function closeOverlays(page) {
-  for (let i = 0; i < 4; i++) {
-    const dialog = page.locator('[role=dialog]:visible, .scrim:visible').first();
-    if (!(await dialog.count())) return;
-    await page.keyboard.press('Escape');
-    await page.waitForTimeout(150);
-    const scrim = page.locator('.scrim:visible').first();
-    if (await scrim.count()) await scrim.click({ position: { x: 5, y: 5 }, force: true }).catch(() => {});
-    await page.waitForTimeout(150);
+  for (let i = 0; i < 5; i++) {
+    const open = page.locator('[role=dialog]:visible, .scrim:visible');
+    if (!(await open.count())) return true;
+    if (i === 0 || i === 3) await page.keyboard.press('Escape');
+    else if (i === 1) await page.locator('.scrim:visible').first().click({ position: { x: 5, y: 5 }, force: true, timeout: 1000 }).catch(() => {});
+    else await page.locator('[role=dialog]:visible').first().getByRole('button', { name: CLOSE }).first().click({ timeout: 1000 }).catch(() => {});
+    await page.waitForTimeout(200);
   }
+  return !(await page.locator('[role=dialog]:visible, .scrim:visible').count());
+}
+
+// What an open window says, for the report: its label and its buttons.
+export async function describeDialog(page) {
+  const d = page.locator('[role=dialog]:visible').first();
+  if (!(await d.count())) return 'a dark backdrop with no window';
+  const label = await d.getAttribute('aria-label');
+  const buttons = (await d.locator('button, a').allInnerTexts()).map(t => t.trim()).filter(Boolean).slice(0, 8);
+  return `"${label || ''}" (buttons: ${buttons.join(' / ')})`;
 }
 
 export async function appReady(page) {

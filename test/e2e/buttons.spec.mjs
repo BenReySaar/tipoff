@@ -1,7 +1,7 @@
 // Every button and link on the main screens: links must point somewhere valid; each button is pressed on a fresh screen and must
 // be clickable, cause no error, leave the screen with content, and any sheet it opens must close again.
 import { test, expect } from '@playwright/test';
-import { guard, seedPhone, closeOverlays, appReady, linkProblem, notBlank } from './helpers.mjs';
+import { guard, seedPhone, closeOverlays, describeDialog, appReady, linkProblem, notBlank } from './helpers.mjs';
 import { ksTeam } from './fixture.mjs';
 
 const KS_TEAM = ksTeam(3); // its own team: pressing buttons here never touches the teams the other tests report on
@@ -63,10 +63,9 @@ for (const s of SCREENS) {
       if (u.origin !== origin) { const p = linkProblem(page.url(), origin); if (p) problems.push(`button "${label}" leads to ${p}`); continue; }
       if (errors.length > before) problems.push(`button "${label}": error in the page: ${errors.slice(before).join(' | ')}`);
       if (!(await notBlank(page))) problems.push(`button "${label}": the screen went blank`);
-      const sheet = page.locator('[role=dialog]:visible').first();
-      if (await sheet.count()) {
-        await closeOverlays(page);
-        if (await page.locator('[role=dialog]:visible').count()) problems.push(`button "${label}": the window it opens can't be closed`);
+      if (await page.locator('[role=dialog]:visible, .scrim:visible').count()) {
+        const what = await describeDialog(page);
+        if (!(await closeOverlays(page))) problems.push(`button "${label}": the window it opens can't be closed: ${what}`);
       }
     }
     info.annotations.push({ type: 'checked', description: `${n} buttons` });
