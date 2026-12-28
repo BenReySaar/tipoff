@@ -1,0 +1,42 @@
+# טיפ-אוף: a read-only check of the live site every half hour. It never saves, reports or sends anything there.
+name: האתר החי
+on:
+  schedule:
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+concurrency:
+  group: live
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  live:
+    name: האתר החי
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test -c test/e2e/playwright.config.mjs --project=android
+        env:
+          LIVE_URL: https://tipoff.tipoff-il.workers.dev
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with: { name: live-report, path: 'playwright-report', retention-days: 7 }
+  alert:
+    name: מייל על תקלה
+    needs: [live]
+    if: always() && github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          RESULT: ${{ needs.live.result == 'failure' && 'fail' || 'ok' }}
+          WHAT: הבדיקה של האתר החי
+        run: bash test/e2e/alert.sh

@@ -1,0 +1,90 @@
+# טיפ-אוף: the tests before every release, and once a night.
+# On main: when everything passes, the same version is moved to the "live" branch, which Cloudflare puts on the air.
+# When something fails, an issue opens in this repository (GitHub mails the owner), and closes when it passes again.
+name: בדיקות
+on:
+  push:
+    branches: [main, 'claude/**']
+  workflow_dispatch:
+  schedule:
+    - cron: '0 1 * * *'   # every night, 03:00 in Israel (winter)
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: false
+permissions:
+  contents: read
+env:
+  WRANGLER_SEND_METRICS: 'false'
+jobs:
+  code:
+    name: בדיקות קוד
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm test
+
+  app:
+    name: האפליקציה בדפדפן ובשרת
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      ALL_PHONES: ${{ github.event_name == 'schedule' && '1' || '' }}
+      MONKEY_SECONDS: ${{ github.event_name == 'schedule' && '300' || '45' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - name: Sample schedule into the test copy
+        run: node test/e2e/seed.mjs
+      - name: Start the test copy
+        run: |
+          npx wrangler dev -c test/e2e/wrangler.test.toml --persist-to test/e2e/.data/state --port 8787 --ip 127.0.0.1 > wrangler.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf http://127.0.0.1:8787/api/count && break; sleep 2; done
+      - name: Server tests
+        run: node --test test/e2e/api.test.mjs
+      - name: Install the browsers
+        run: npx playwright install --with-deps chromium webkit
+      - name: Browser tests (flows, every button, monkey)
+        run: npx playwright test -c test/e2e/playwright.config.mjs
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-report
+          path: |
+            playwright-report
+            test-results
+            wrangler.log
+          retention-days: 14
+
+  release:
+    name: לאוויר
+    needs: [code, app]
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: Move "live" to this version (only forward)
+        run: git push origin "${GITHUB_SHA}:refs/heads/live"
+
+  alert:
+    name: מייל על תקלה
+    needs: [code, app, release]
+    if: always() && github.ref == 'refs/heads/main' && github.event_name != 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          RESULT: ${{ (needs.code.result == 'failure' || needs.app.result == 'failure' || needs.release.result == 'failure') && 'fail' || 'ok' }}
+          WHAT: ${{ github.event_name == 'schedule' && 'הבדיקה הלילית' || 'הבדיקה לפני עלייה לאוויר' }}
+        run: bash test/e2e/alert.sh
