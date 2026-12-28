@@ -27,7 +27,7 @@ export default defineConfig({
     { name: 'iphone', use: { ...devices['iPhone 14'] } },
   ],
   webServer: LIVE ? undefined : {
-    command: 'npx wrangler dev -c test/e2e/wrangler.test.toml --persist-to test/e2e/.data/state --port 8787 --ip 127.0.0.1',
+    command: 'npx wrangler dev -c test/e2e/test-copy.toml --persist-to test/e2e/.data/state --port 8787 --ip 127.0.0.1',
     url: 'http://127.0.0.1:8787/api/count',
     cwd: root,
     reuseExistingServer: true,
