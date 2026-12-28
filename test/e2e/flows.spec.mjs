@@ -1,9 +1,11 @@
 // The main things a parent does, on a phone-sized Android Chrome and iPhone Safari, against the local test copy.
 import { test, expect } from '@playwright/test';
 import { guard, seedPhone, closeOverlays, appReady, linkProblem } from './helpers.mjs';
-import { KS_TEAM, pack } from './fixture.mjs';
+import { ksTeam } from './fixture.mjs';
 
-const teamId = pack.tm[KS_TEAM.ti][2];
+let KS_TEAM, teamId;
+test.beforeEach(({}, info) => { KS_TEAM = ksTeam(info.project.name === 'iphone' ? 1 : 0); teamId = KS_TEAM.id; });
+const tabs = page => page.getByRole('navigation', { name: 'ניווט ראשי' });
 
 test('first visit: find the team, follow it, see the next game', async ({ page, baseURL }) => {
   const errors = await guard(page, baseURL);
@@ -20,7 +22,7 @@ test('first visit: find the team, follow it, see the next game', async ({ page, 
   await expect(follow).toBeVisible();
   await follow.click();
   await closeOverlays(page);
-  await page.getByRole('button', { name: 'המשחקים שלי' }).click();
+  await tabs(page).getByRole('button', { name: 'המשחקים שלי' }).click();
   await closeOverlays(page);
   await expect(page.getByRole('region', { name: 'המשחק הבא' })).toBeVisible();
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('tipoff.follows') || '[]'));

@@ -2,7 +2,9 @@
 // Runs against BASE_URL (default: the local test copy). Never run it against the live site: it writes data.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { BASE, api, newDevice, pack, KS_TEAM, OFFICIAL } from './fixture.mjs';
+import { BASE, api, newDevice, pack, ksTeam, OFFICIAL } from './fixture.mjs';
+
+const KS_TEAM = ksTeam(2);
 
 if (/workers\.dev|tipoff\.co\.il/.test(BASE)) throw new Error('api.test.mjs writes data: only for the test copy');
 

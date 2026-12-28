@@ -2,9 +2,11 @@
 // be clickable, cause no error, leave the screen with content, and any sheet it opens must close again.
 import { test, expect } from '@playwright/test';
 import { guard, seedPhone, closeOverlays, appReady, linkProblem, notBlank } from './helpers.mjs';
-import { KS_TEAM, pack } from './fixture.mjs';
+import { ksTeam } from './fixture.mjs';
 
-const teamId = pack.tm[KS_TEAM.ti][2];
+const KS_TEAM = ksTeam(3); // its own team: pressing buttons here never touches the teams the other tests report on
+
+const teamId = KS_TEAM.id;
 const nav = name => async page => { await page.getByRole('navigation', { name: 'ניווט ראשי' }).getByRole('button', { name }).click(); await page.waitForTimeout(200); };
 const SCREENS = [
   { name: 'first screen (no team yet)', follows: [], path: '/' },

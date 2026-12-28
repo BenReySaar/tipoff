@@ -2,7 +2,9 @@
 // It fails on any error in the page or a blank screen, and prints the steps so the run can be repeated (MONKEY_SEED).
 import { test, expect } from '@playwright/test';
 import { guard, seedPhone, appReady, notBlank } from './helpers.mjs';
-import { KS_TEAM } from './fixture.mjs';
+import { ksTeam } from './fixture.mjs';
+
+const KS_TEAM = ksTeam(3);
 
 const SECONDS = +process.env.MONKEY_SECONDS || 45;
 const SEED = +process.env.MONKEY_SEED || Date.now() % 1e6;

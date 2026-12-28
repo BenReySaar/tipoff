@@ -16,18 +16,26 @@ export const teamKey = ti => pack.lg[pack.tm[ti][1]][1] + '|' + pack.tm[ti][0];
 const isKs = row => KS.has(pack.lg[row[2]][2]);
 const now = ilStamp(), hourAgo = ilStamp(Date.now() - 2 * 36e5);
 
-// a קט-סל team with a finished game nobody reported (2+ hours ago) and a game still to come
-function ksTeam() {
+// קט-סל teams with a finished game nobody reported (2+ hours ago) and a game still to come. Each test run that reports a score
+// takes its own team (ksTeam(0) Android, ksTeam(1) iPhone, ksTeam(2) server tests), so they don't see each other's reports.
+const KS_LIST = [];
+{
   const byTeam = new Map();
   for (const g of pack.g) if (isKs(g)) for (const ti of [g[3], g[4]]) { if (!byTeam.has(ti)) byTeam.set(ti, []); byTeam.get(ti).push(g); }
   for (const [ti, games] of byTeam) {
     const past = games.filter(g => g[1] < hourAgo && g[6] == null).sort((a, b) => (a[1] < b[1] ? 1 : -1));
     const next = games.filter(g => g[1] > now).sort((a, b) => (a[1] < b[1] ? -1 : 1));
-    if (past.length >= 2 && next.length) return { ti, key: teamKey(ti), name: pack.tm[ti][0], past, next };
+    if (past.length >= 2 && next.length) KS_LIST.push({ ti, key: teamKey(ti), name: pack.tm[ti][0], id: pack.tm[ti][2], past, next });
   }
-  throw new Error('no קט-סל team with past and upcoming games in the sample');
 }
-export const KS_TEAM = ksTeam();
+// one team per league (so two tests never report the same game), and names that appear once (so a search finds just that team)
+export function ksTeam(n) {
+  const names = new Map(); for (const t of pack.tm) names.set(t[0], (names.get(t[0]) || 0) + 1);
+  const leagues = new Set(), list = KS_LIST.filter(t => t.id && names.get(t.name) === 1 && !leagues.has(pack.tm[t.ti][1]) && leagues.add(pack.tm[t.ti][1]));
+  if (list.length <= n) throw new Error('not enough קט-סל teams with past and upcoming games in the sample');
+  return list[n];
+}
+export const KS_TEAM = ksTeam(0);
 
 // a game the association already has a score for, and one of its teams
 const official = pack.g.find(g => g[6] != null);
