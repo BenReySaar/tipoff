@@ -70,6 +70,35 @@ for (const pz of ['L', 'F', 'P']) {
   });
 }
 
+test('the player: table by win %, the three tabs, and a result kept on this phone', async ({ page, baseURL }) => {
+  const errors = await guard(page, baseURL);
+  await seedPhone(page, { follows: [KS_TEAM.key], pz: 'P' });
+  await page.goto('/');
+  await appReady(page);
+  await closeOverlays(page);
+  await expect(page.getByRole('region', { name: 'המשחק הבא' })).toBeVisible();
+  const sortPct = page.locator('[data-ptsort="pct"]');
+  if (await sortPct.count()) { await sortPct.click(); await expect(sortPct).toHaveAttribute('aria-pressed', 'true'); }
+  for (const tab of ['כל הליגה', 'תוצאות', 'משחקים הבאים']) {
+    await page.getByRole('tab', { name: tab }).click();
+    await expect(page.getByRole('tab', { name: tab })).toHaveAttribute('aria-selected', 'true');
+  }
+  await page.getByRole('tab', { name: 'תוצאות' }).click();
+  const res = page.locator('[data-pres]').first();
+  if (await res.count()) {
+    await res.click();
+    const dlg = page.getByRole('dialog', { name: 'הזנת תוצאה' });
+    await expect(dlg).toBeVisible();
+    await dlg.locator('#pr-h').fill('50');
+    await dlg.locator('#pr-a').fill('40');
+    await dlg.getByRole('button', { name: 'שמירה' }).click();
+    await expect(dlg).toBeHidden();
+    expect(Object.keys(await page.evaluate(() => JSON.parse(localStorage.getItem('tipoff.myres') || '{}'))).length).toBe(1);
+  }
+  await expect(page.locator('[data-ev="hero_cafe"]')).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
 test('a family from before is asked once who they are, and "לא עכשיו" keeps the screen as it was', async ({ page, baseURL }) => {
   const errors = await guard(page, baseURL);
   await seedPhone(page, { follows: [KS_TEAM.key], asked: false });

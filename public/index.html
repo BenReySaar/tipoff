@@ -571,6 +571,20 @@ button.prow{width:100%;background:none;border:0;border-bottom:1px solid var(--li
 .v2 .seg{background:var(--card)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .gtag{background:#1E3354;color:#C9DAF5}:root:not([data-theme="light"]) .gtag.f{background:#4A1F33;color:#F6C9DC}}
 :root[data-theme="dark"] .gtag{background:#1E3354;color:#C9DAF5}:root[data-theme="dark"] .gtag.f{background:#4A1F33;color:#F6C9DC}
+/* the player's main screen (29.12) */
+.p-rec{margin:0;font-size:15px}.p-alert{display:flex;gap:8px;align-items:flex-start;background:color-mix(in srgb,var(--warn) 14%,var(--card));border-radius:12px;padding:10px;font-size:14px}.p-alert svg{width:18px;height:18px;flex-shrink:0}
+.p-th{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center}.p-th h2{margin:0}
+.p-tbl tr.me td{background:#FDF0A8;color:#1A2233;font-weight:800}.p-tbl td,.p-tbl th{text-align:center}.p-tbl .tn{text-align:start}
+.p-cd{margin:-4px 0 4px;font-weight:700;color:var(--accent)}.p-ins{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.pi{font-size:12.5px;border-radius:8px;padding:3px 8px;background:var(--fill)}.pi.hot{background:#FDE4E2;color:#A3261F}.pi.cold{background:#E1F3E8;color:#1D6B40}
+.p-tabs{width:100%;display:flex}.p-tabs button{flex:1}.p-up{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}.p-up-d{display:flex;flex-direction:column;min-width:64px}.p-up-b{display:flex;flex-direction:column;gap:3px}.p-up-b .pi{align-self:flex-start}
+.p-rd{display:flex;justify-content:space-between;align-items:center;margin:8px 0}.p-rd .linkbtn{font-size:20px;min-width:44px;min-height:44px}
+.p-lg{display:grid;grid-template-columns:56px minmax(0,1fr) auto minmax(0,1fr);gap:6px;align-items:center;padding:8px 6px;border-bottom:1px solid var(--line);font-size:13.5px}.p-lg.me{background:#FDF0A8;color:#1A2233;border-radius:10px}.p-lg-d{font-size:12px;color:var(--muted)}.p-lg.me .p-lg-d{color:#4A5468}.p-lg b{text-align:center}.p-lg span:last-child{text-align:end}
+.p-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:10px 0}.p-strip div{background:var(--fill);border-radius:10px;padding:8px;display:flex;flex-direction:column}.p-strip div.me{background:#FFE3CF;color:#1A2233}.p-strip b{font-size:16px}.p-strip span{font-size:12px;color:var(--muted)}.p-strip div.me span{color:#7A2E0E}
+.p-pl h3{margin:0}.p-kpi{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.p-kpi div{display:flex;flex-direction:column;background:var(--fill);border-radius:10px;padding:8px}.p-kpi b{font-size:17px}.p-kpi span{font-size:12px;color:var(--muted)}
+.p-chart{position:relative;height:150px;display:flex;align-items:flex-end;gap:6px;border-bottom:1px solid var(--line);padding:18px 2px 0;margin:8px 0 22px}.p-bar{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;position:relative}.p-bar i{display:block;width:100%;background:var(--accent);border-radius:5px 5px 0 0}.p-bar span{font-size:11px}.p-bar small{position:absolute;bottom:-18px;font-size:10px;color:var(--muted)}
+.p-avg{position:absolute;inset-inline:0;border-top:2px dashed var(--navy);z-index:1}.p-avg span{position:absolute;inset-inline-start:0;top:-18px;font-size:11px;background:var(--card);padding:0 4px}
+.p-gr{padding:10px 0;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:6px}.p-gr-h{display:flex;flex-wrap:wrap;gap:8px;align-items:baseline}.p-gr-h b.win{color:var(--win)}.p-gr-h b.loss{color:var(--loss)}.p-gr-a{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 /* who are you: the three characters (29.12) */
 .pz h1{margin:0}.pz-pre{margin:0;color:var(--accent);font-weight:700;font-size:14px}
 .pz-list{display:flex;flex-direction:column;gap:10px}
@@ -920,7 +934,7 @@ function header(){return `<header class="top"><div class="brand">
   <b>טיפ-אוף</b></div></header>`}
 
 function hero(g,t){
-  const home=g.h===t.i,o=TEAMS[home?g.a:g.h],V=VEN[g.v];
+  const home=g.h===t.i,o=TEAMS[home?g.a:g.h],V=VEN[g.v],lite=touched&&S.pz==='L'; // the parent who drives: story and details vs. the opponent sit in the fold
   return `<section class="hero" aria-label="המשחק הבא">
    <div class="h-when"><span class="h-rel">${rel(g.date)}</span><span>${DAYS[g.date.getDay()]} ${dm(g.date)}</span>${menuBtn(t)}</div>
    <div class="h-time">${hm(g.date)}</div>
@@ -940,8 +954,8 @@ function hero(g,t){
      ${connected()?'':`<a class="act" href="${IOS?CAL_WEBCAL:`https://calendar.google.com/calendar/r?cid=${encodeURIComponent(CAL_WEBCAL)}`}"${IOS?'':' target="_blank" rel="noopener"'} data-ev="hero_cal">${ic.cal}<span>ליומן</span></a>`}
      <a class="act" href="${wa(g,t)}" target="_blank" rel="noopener" data-ev="hero_share">${ic.share}<span>שיתוף</span></a>
    </div>
-   ${noCafe()?'':`<a class="act cafe" href="${cafe(g)}" target="_blank" rel="noopener" data-ev="hero_cafe">${ic.cup}<span>קפה ליד האולם</span></a>`}${STORY2()?`<button class="st-btn st-nx" data-stnext="${g.i}" data-st="${t.i}">${ic.ishare}<span>המשחק הבא לסטורי</span></button>`:''}
-   ${moreRow(g,t)}
+   ${noCafe()?'':`<a class="act cafe" href="${cafe(g)}" target="_blank" rel="noopener" data-ev="hero_cafe">${ic.cup}<span>קפה ליד האולם</span></a>`}${STORY2()&&!lite?`<button class="st-btn st-nx" data-stnext="${g.i}" data-st="${t.i}">${ic.ishare}<span>המשחק הבא לסטורי</span></button>`:''}
+   ${lite?'':moreRow(g,t)}
    <div class="h-league">${esc(LEAGUES[g.lg].full)}</div></section>`}
 
 function pracFact(t){if(!(touched&&S.follows.includes(t.key)))return '';const n=nextPractice(t);
@@ -1056,7 +1070,7 @@ const meetRow=g=>{const m=meets()[g.id];if(!m||isPast(g))return '';if(!S.meetSee
   return `<div class="leave meet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 19c0-3 3-5 6-5s6 2 6 5M15 19c0-2 1.5-3.5 4-3.5"/></svg><span><b>נפגשים ב-${m}</b><span class="sub">לפי לו״ז האימונים של הקבוצה</span></span></div>`};
 function moreRow(g,t){const open=S.det.has(g.i);
   return `<div class="more-row"><button class="linkbtn" data-det="${g.i}" aria-expanded="${open}" aria-controls="det-${g.i}">פירוט מול היריבה${ic.prev}</button>
-    <button class="linkbtn wrong" data-wrong="${g.i}" data-wt="${t.i}">משהו לא נכון?</button></div>${open?details(g,t):''}`}
+    ${noCafe()?'':`<button class="linkbtn wrong" data-wrong="${g.i}" data-wt="${t.i}">משהו לא נכון?</button>`}</div>${open?details(g,t):''}`}
 function tableRows(lg,skip){
   const L=LEAGUES[lg],T={};L.teams.forEach(id=>T[id]={id,p:0,w:0,l:0,f:0,a:0});
   GAMES.forEach(g=>{if(g.lg!==lg||!played(g)||!T[g.h]||!T[g.a]||(skip&&skip.has(g.i)))return;const h=T[g.h],a=T[g.a];h.p++;a.p++;h.f+=g.hs;h.a+=g.as;a.f+=g.as;a.a+=g.hs;if(g.hs>g.as){h.w++;a.l++}else{a.w++;h.l++}});
@@ -1192,14 +1206,15 @@ const tkOf=pk=>pk.split('~')[0],isKid2=pk=>pk.includes('~');
 const kidsOf=k=>[k,k+'~2',k+'~3'].filter(x=>S.players[x]);
 const nextKid=k=>[k+'~2',k+'~3'].find(x=>!S.players[x]);
 const plName=k=>isKid2(k)?(S.players[k]&&S.players[k].name)||'הילד הנוסף':nickOf(k)||'השחקן שלי';
-const plGame=(k,gid)=>S.players[k]&&S.players[k].games?S.players[k].games[gid]:null;
-function plStats(k){const P=S.players[k]||{games:{}},es=Object.entries(P.games||{}).map(([gid,e])=>({g:GAMES.find(x=>x.id===+gid),...e})).filter(e=>e.g).sort((a,b)=>b.g.date-a.g.date);
+const plGameRaw=(k,gid)=>S.players[k]&&S.players[k].games?S.players[k].games[gid]:null;
+const plGame=(k,gid)=>{const e=plGameRaw(k,gid);return e&&!e.dnp?e:null}; // a "did not play" entry is kept, but has no points
+function plStats(k){const P=S.players[k]||{games:{}},es=Object.entries(P.games||{}).map(([gid,e])=>({g:GAMES.find(x=>x.id===+gid),...e})).filter(e=>e.g&&!e.dnp).sort((a,b)=>b.g.date-a.g.date);
   const n=es.length,sum=f=>es.reduce((a,e)=>a+(e[f]||0),0),tot=sum('p'),tp=sum('t'),best=es.reduce((a,e)=>Math.max(a,e.p),0);
   const rn=es.filter(e=>e.r!=null).length,an=es.filter(e=>e.a!=null).length,avg1=(v,k)=>k?Math.round(v/k*10)/10:0;
   return {es,n,tot,tp,best,avg:avg1(tot,n),reb:sum('r'),ast:sum('a'),rAvg:avg1(sum('r'),rn),aAvg:avg1(sum('a'),an),rn,an}}
-const plExtra=e=>[e.t?`${e.t} שלשות`:'',e.r!=null?`${e.r} ריבאונדים`:'',e.a!=null?`${e.a} אסיסטים`:''].filter(Boolean).join(' · ');
+const plExtra=e=>[e.fa!=null?`עונשין ${e.fm||0}/${e.fa}`:'',e.t?`${e.t} שלשות`:'',e.r!=null?`${e.r} ריבאונדים`:'',e.a!=null?`${e.a} אסיסטים`:''].filter(Boolean).join(' · ');
 const plOk=(g,t)=>touched&&kidsOf(t.key).length&&NOW-g.date>=36e5;
-const plChip=(g,t)=>{if(!plOk(g,t))return '';return kidsOf(t.key).map(pk=>{const e=plGame(pk,g.id);return `<button class="pl-chip${e?' on':''}" data-plg="${g.i}" data-plt="${t.i}" data-plk="${esc(pk)}">${esc(plName(pk))}: ${e?`${e.p} נק׳`:'כמה נקודות?'}</button>`}).join('')};
+const plChip=(g,t)=>{if(!plOk(g,t))return '';return kidsOf(t.key).map(pk=>{const e=plGameRaw(pk,g.id);return `<button class="pl-chip${e?' on':''}" data-plg="${g.i}" data-plt="${t.i}" data-plk="${esc(pk)}">${esc(plName(pk))}: ${e?(e.dnp?'לא שיחק':`${e.p} נק׳`):'כמה נקודות?'}</button>`}).join('')};
 function playerBlock(t,full,pk=t.key){if(!touched)return '';const P=S.players[pk];
   if(!P)return full?`<section class="sec pl-add"><button class="addbtn ghost" data-plsetup="${esc(t.key)}">+ השחקן שלי</button><p class="sub">רושמים אחרי משחק כמה נקודות הילד קלע, ורואים את העונה שלו. נשמר רק בטלפון שלכם.</p></section>`:'';
   const st=plStats(pk),name=esc(plName(pk)),nk=nextKid(t.key),more=full&&nk&&pk===kidsOf(t.key).slice(-1)[0]?`<button class="linkbtn pl-kid2" data-plsetup="${esc(nk)}" data-kid2="1">+ ילד נוסף בקבוצה הזו</button>`:'';
@@ -1222,7 +1237,7 @@ function plOpenBlock(ts){if(!touched||!S.plOpen)return '';const t=ts.find(t=>kid
   return `<div class="pl-open">${playerBlock(t,true,S.plOpen)}${unset.length?`<button class="linkbtn pl-kid2" ${unset.length===1?`data-plsetup="${esc(unset[0].key)}"`:'data-plpick="1"'}>+ שחקן בקבוצה אחרת</button>`:''}</div>`}
 /* after a game the child's points were not entered: ask once, up to two days */
 function plCards(ts){if(!touched)return '';const out=[];
-  ts.forEach(t=>kidsOf(t.key).forEach(pk=>{const g=t.games.filter(g=>NOW-g.date>=36e5&&NOW-g.date<48*36e5&&!plGame(pk,g.id)&&!S.plSeen[pk+':'+g.id]&&!(pk===t.key&&S.plSeen[g.id])).sort((a,b)=>b.date-a.date)[0];if(g)out.push({g,t,pk})}));
+  ts.forEach(t=>kidsOf(t.key).forEach(pk=>{const g=t.games.filter(g=>NOW-g.date>=36e5&&NOW-g.date<48*36e5&&!plGameRaw(pk,g.id)&&!S.plSeen[pk+':'+g.id]&&!(pk===t.key&&S.plSeen[g.id])).sort((a,b)=>b.date-a.date)[0];if(g)out.push({g,t,pk})}));
   return out.slice(0,3).map(({g,t,pk})=>{const o=TEAMS[g.h===t.i?g.a:g.h];return `<section class="tp" aria-label="נקודות במשחק"><h2>${esc(plName(pk))}: כמה נקודות נגד ${esc(o.name)}?</h2><p class="sub">${DAYS[g.date.getDay()]} ${dm(g.date)}. רושמים, ומקבלים כרטיס לסטורי.</p>
     <div class="tp-btns"><button class="btn" data-plg="${g.i}" data-plt="${t.i}" data-plk="${esc(pk)}">להזין</button><button class="linkbtn" data-plseen="${esc(pk+':'+g.id)}">סגירה</button></div></section>`}).join('')}
 function plPickSheet(){return sheet(`<h2 tabindex="-1" data-autofocus>לאיזו קבוצה?</h2>${S.follows.filter(k=>!S.players[k]).map(k=>{const t=TEAMS[KEY[k]];return `<button class="choice" data-plsetup="${esc(k)}"><b>${esc(t.name)}</b><span>${nickOf(k)?esc(nickOf(k))+' · ':''}${ageLabel(t.lg)}</span></button>`}).join('')}<button class="linkbtn sh-skip" data-plpickno="1">ביטול</button>`,'בחירת קבוצה')}
@@ -1240,16 +1255,18 @@ function plSheet(){const A=S.plAsk;
       <button class="btn wide" type="submit">שמירה</button></form>
       ${S.players[k]?`<button class="linkbtn sh-skip" data-pldel="${esc(k)}">${S.plDelAsk?'למחוק את כל הנתונים של העונה? לחצו שוב':'הסרת השחקן ומחיקת הנתונים'}</button>`:''}
       <button class="linkbtn sh-skip" data-plclose="1">ביטול</button>`,'השחקן שלי')}
-  const g=GAMES[A.gi],t=TEAMS[A.ti],pk=A.pk||t.key,o=TEAMS[g.h===t.i?g.a:g.h],e0=plGame(pk,g.id)||{},e=S.plDraft||e0;
+  const g=GAMES[A.gi],t=TEAMS[A.ti],pk=A.pk||t.key,o=TEAMS[g.h===t.i?g.a:g.h],e0=plGameRaw(pk,g.id)||{},e=S.plDraft||(e0.dnp?{}:e0);
   return sheet(`<h2 tabindex="-1">${esc(plName(pk))}: כמה נקודות?</h2><p class="sub">נגד ${esc(o.name)}, ${DAYS[g.date.getDay()]} ${dm(g.date)}</p>
     <form class="pform" data-plform="game" novalidate>
     <label class="st-l" for="pl-p">נקודות</label><input id="pl-p" class="st-in pl-big" inputmode="numeric" maxlength="3" value="${e.p??''}" autocomplete="off" data-autofocus>
+    <div class="pl-3"><div><label class="st-l" for="pl-fm">זריקות עונשין: קלע</label><input id="pl-fm" class="st-in" inputmode="numeric" maxlength="2" value="${e.fm??''}" autocomplete="off"></div><div><label class="st-l" for="pl-fa">מתוך</label><input id="pl-fa" class="st-in" inputmode="numeric" maxlength="2" value="${e.fa??''}" autocomplete="off"></div></div>
     <details class="pl-more"${e.t||e.r!=null&&e.r!==''||e.a!=null&&e.a!==''?' open':''}><summary>עוד: שלשות, ריבאונדים, אסיסטים</summary>
       <div class="pl-3">${[['t','שלשות',e.t||''],['r','ריבאונדים',e.r??''],['a','אסיסטים',e.a??'']].map(([k,l,v])=>`<div><label class="st-l" for="pl-${k}">${l}</label><input id="pl-${k}" class="st-in" inputmode="numeric" maxlength="2" value="${v}" autocomplete="off"></div>`).join('')}</div></details>
     <label class="st-l" for="pl-m">רגע מהמשחק (לא חובה)</label><input id="pl-m" class="st-in" maxlength="60" value="${esc(e.m||'')}" placeholder="למשל: קלעה שלשה בשנייה האחרונה" autocomplete="off">
     ${S.plErr?`<p class="fb-err" role="alert">${S.plErr}</p>`:''}
     <button class="btn wide" type="submit">שמירה</button></form>
-    ${e0.p!=null?`<button class="linkbtn sh-skip" data-plgdel="1">מחיקת ההזנה</button>`:''}
+    <button class="linkbtn sh-skip" data-pldnp="1">${e0.dnp?'✓ ':''}לא שיחקתי במשחק הזה</button>
+    ${e0.p!=null||e0.dnp?`<button class="linkbtn sh-skip" data-plgdel="1">מחיקת ההזנה</button>`:''}
     <button class="linkbtn sh-skip" data-plclose="1">ביטול</button>`,'נקודות במשחק')}
 /* sharing a result: one small "שיתוף" at the bottom of the card, which opens parents' WhatsApp, story (wins only) and the link.
    After a win, a small colored line offers the story right on the card; after a loss there is no story at all. */
@@ -1257,7 +1274,7 @@ const shBtn=(g,t)=>`<button class="sh-pill" data-rshare="${g.i}" data-rst="${t.i
 const shareRow=(g,t)=>`<div class="row-act">${shBtn(g,t)}</div>`;
 const shIco=(g,t)=>`<button class="sh-ico" data-rshare="${g.i}" data-rst="${t.i}" aria-label="שיתוף המשחק">${ic.share}</button>`;
 function topShare(t){if(!t)return '';const txt=`🏀 כל המשחקים של ${t.name} במקום אחד, עם תזכורות ועדכון כשמשחק זז:\n${teamURL(t,'top')}`;
-  return `<a class="sh-pill sh-top" href="${waText(txt)}" target="_blank" rel="noopener" data-ev="top_share">${ic.share}<span>שתפו את טיפ-אוף עם ההורים</span></a>`}
+  return `<a class="sh-pill sh-top" href="${waText(txt)}" target="_blank" rel="noopener" data-ev="top_share">${ic.share}<span>${touched&&S.pz==='P'?'שתפו את טיפ-אוף עם החברים לקבוצה':'שתפו את טיפ-אוף עם ההורים'}</span></a>`}
 function rshareSheet(){const g=GAMES[S.rshare.g],t=TEAMS[S.rshare.t],x=g&&scoreOf(g);if(!g||!t){S.rshare=null;return ''}
   if(!x){const o=TEAMS[g.h===t.i?g.a:g.h];return sheet(`<h2 tabindex="-1" data-autofocus>שיתוף המשחק</h2><p class="sub">${esc(t.name)} נגד ${esc(o.name)} · יום ${DAYS[g.date.getDay()]} ${dm(g.date)} ב־${hm(g.date)}</p>
     <div class="menu-list"><a href="${wa(g,t)}" target="_blank" rel="noopener" data-ev="game_wa" data-rsdone="1">וואטסאפ לקבוצת ההורים</a>${STORY2()?`<button data-stnext="${g.i}" data-st="${t.i}">סטורי</button>`:''}<button data-rscopy="1">העתקת קישור</button></div>
@@ -1455,7 +1472,7 @@ function nextCard(g,t){
      <div><b>${DAYS[g.date.getDay()]} ${dm(g.date)}</b>. נגד <button class="opp-link sm" data-opp="${o.i}" data-oppf="${t.i}" aria-label="הלו״ז של ${esc(o.name)}">${esc(o.name)}${ic.prev}</button>${isCup(g)?'<span class="cup">גביע</span>':''}</div>
      <div class="sub">${esc(V.name)}${V.addr?', '+esc(V.addr):''}</div>
      ${meetRow(g)}<div class="nx-kit">${ic.shirt}${kitText(g,t)}. שימו לב לצבע הגופייה</div>${pracKit(t)}${repFact(g,t)}${CH.has(g.id)?`<div class="nx-kit warn">${ic.warn}${chText(g)}</div>`:''}</div></div>
-   <div class="nx-a ${connected()?'three':'four'}"><a href="${waze(g)}" target="_blank" rel="noopener" data-ev="hero_waze" aria-label="ניווט ב-Waze">${ic.go}Waze</a><a href="${gmaps(g)}" target="_blank" rel="noopener" data-ev="hero_gmaps">גוגל מפות</a>${connected()?'':heroCal()}<a href="${wa(g,t)}" target="_blank" rel="noopener" data-ev="hero_share">${ic.share}שיתוף</a></div>
+   <div class="nx-a ${connected()?'three':'four'}"><a href="${waze(g)}" target="_blank" rel="noopener" data-ev="hero_waze" aria-label="ניווט ב-Waze">${ic.go}Waze</a>${noCafe()?'':`<a href="${gmaps(g)}" target="_blank" rel="noopener" data-ev="hero_gmaps">גוגל מפות</a>`}${connected()?'':heroCal()}${noCafe()?'':`<a href="${wa(g,t)}" target="_blank" rel="noopener" data-ev="hero_share">${ic.share}שיתוף</a>`}</div>
    ${liveLine(g,t)}${liveBtn(g)}${rptRow(g,t)}${noCafe()?'':`<a class="nx-cafe" href="${cafe(g)}" target="_blank" rel="noopener" data-ev="hero_cafe">${ic.cup}קפה ליד האולם</a>`}
    ${moreRow(g,t)}
   </div>`}
@@ -1550,7 +1567,7 @@ function shareCard(){
     <span class="pk-ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>הקבוצה נוספה</span>
     <b class="pk-t">${esc(t.name)}</b>${nx?`<span class="sub">המשחק הבא: ${when2(nx.date)}${op?' נגד '+esc(op.name):''}</span>`:''}
     ${pkPush||pkCal?`<div class="pk-main">${pkPush}${pkCal}</div>`:''}
-    <a class="pk-sh2" href="${waTeam(t,'pick')}" target="_blank" rel="noopener" data-ev="share_pick">שליחה להורים בקבוצה</a>
+    ${S.pz==='P'?'':`<a class="pk-sh2" href="${waTeam(t,'pick')}" target="_blank" rel="noopener" data-ev="share_pick">שליחה להורים בקבוצה</a>`}
     ${S.view==='find'?'<button class="btn ghost pk-my" data-go="my">למשחקים שלי</button>':''}</div>`}
 /* calendar / notifications right in the card; choosing one here skips the later "how to get updates?" sheet */
 /* iPhone in Safari: calendar is the main way to get updates (one tap); notifications need the home screen first */
@@ -1820,8 +1837,8 @@ function forgetSheet(){return sheet(`<h2 tabindex="-1" data-autofocus>למחוק
   <p class="sub">נמחקים מהשרת: הקבוצות שבחרתם, הכינויים, האימונים, הגדרות והרשמת ההתראות, נתוני השימוש וההודעות ששלחתם. גם הנתונים בטלפון הזה יתאפסו.</p>
   <p class="sub">יומן שחיברתם יפסיק להתעדכן. אפשר להסיר אותו מאפליקציית היומן.</p>
   <button class="btn wide danger" data-forget="yes">מחיקה</button><button class="linkbtn sh-skip" data-forget="no">ביטול</button>`,'מחיקת המידע שלי')}
-function overlay(){return S.pimg?pimgSheet():S.cityOpen?citySheet():S.liveG!=null?liveSheet():S.newPop?newSheet():S.plPick?plPickSheet():S.plAsk?plSheet():S.story?storySheet():S.ksPop?ksPopSheet():S.followAsk!=null?followSheet():S.repG!=null?repSheet():S.forgetAsk?forgetSheet():S.pracTeam?practiceSheet():S.pday?pdaySheet():S.pracPick?pracPickSheet():S.menu?teamMenu():S.edit?editSheet():S.pushDone?pushDoneSheet():S.rshare?rshareSheet():S.inappSh?inappSheet():S.howto?howtoSheet():S.pushAsk?pushAskSheet():S.invite?inviteSheet():S.installed?installedSheet():S.pzAsk&&S.view==='my'?pzSheet():S.promo&&S.view==='my'?promoSheet():S.welcome&&S.view==='my'?welcomeSheet():''}
-function closeSmall(){if(S.pzAsk){S.pzAsk=false;store.set('tipoff.pzAsked',1);track('pz_later');return}if(S.pimg){S.pimg=null;S.pimEdit=null;return}if(S.cityOpen){S.cityOpen=false;S.cityQ='';return}if(S.liveG!=null){S.liveG=null;return}if(S.newPop){S.newPop=false;store.set('tipoff.new2',true);return}if(S.plPick){S.plPick=false;return}if(S.plAsk){S.plAsk=null;S.plErr='';S.plDraft=null;S.plDelAsk=false;return}if(S.story){S.story=null;return}if(S.followAsk!=null){S.followAsk=null;return}if(S.repG!=null){S.repG=null;S.pErr='';return}if(S.occ){S.occ=null;S.pErr='';return}if(S.pday){S.pday=null;S.pdayDel=false;return}if(S.pracTeam){S.pracTeam=null;S.pracDraft=null;S.pdelAsk=null;S.pErr='';S.pdemo=false;return}if(S.pracPick){S.pracPick=false;return}if(S.promo){S.promo=false;S.onb.promoPrac=true;saveOnb();return}if(S.menu&&S.edit){S.menu=null;S.menuConfirm=false;return}S.menu=null;S.menuConfirm=false;S.forgetAsk=false;S.howto=false;S.howtoAuto=false;S.inappSh=false;S.pushDone=false;S.rshare=null;S.edit=false;S.editConfirm=null;S.pushAsk=false;if(S.installed){S.installed=false;S.onb.installedSeen=true;saveOnb()}}
+function overlay(){return S.pimg?pimgSheet():S.cityOpen?citySheet():S.liveG!=null?liveSheet():S.newPop?newSheet():S.plPick?plPickSheet():S.plAsk?plSheet():S.story?storySheet():S.ksPop?ksPopSheet():S.followAsk!=null?followSheet():S.repG!=null?repSheet():S.forgetAsk?forgetSheet():S.pracTeam?practiceSheet():S.pday?pdaySheet():S.pracPick?pracPickSheet():S.menu?teamMenu():S.edit?editSheet():S.pushDone?pushDoneSheet():S.rshare?rshareSheet():S.inappSh?inappSheet():S.howto?howtoSheet():S.pushAsk?pushAskSheet():S.invite?inviteSheet():S.installed?installedSheet():S.presG!=null?presSheet():S.pzAsk&&S.view==='my'?pzSheet():S.promo&&S.view==='my'?promoSheet():S.welcome&&S.view==='my'?welcomeSheet():''}
+function closeSmall(){if(S.presG!=null){S.presG=null;S.presDraft=null;S.pErr='';return}if(S.pzAsk){S.pzAsk=false;store.set('tipoff.pzAsked',1);track('pz_later');return}if(S.pimg){S.pimg=null;S.pimEdit=null;return}if(S.cityOpen){S.cityOpen=false;S.cityQ='';return}if(S.liveG!=null){S.liveG=null;return}if(S.newPop){S.newPop=false;store.set('tipoff.new2',true);return}if(S.plPick){S.plPick=false;return}if(S.plAsk){S.plAsk=null;S.plErr='';S.plDraft=null;S.plDelAsk=false;return}if(S.story){S.story=null;return}if(S.followAsk!=null){S.followAsk=null;return}if(S.repG!=null){S.repG=null;S.pErr='';return}if(S.occ){S.occ=null;S.pErr='';return}if(S.pday){S.pday=null;S.pdayDel=false;return}if(S.pracTeam){S.pracTeam=null;S.pracDraft=null;S.pdelAsk=null;S.pErr='';S.pdemo=false;return}if(S.pracPick){S.pracPick=false;return}if(S.promo){S.promo=false;S.onb.promoPrac=true;saveOnb();return}if(S.menu&&S.edit){S.menu=null;S.menuConfirm=false;return}S.menu=null;S.menuConfirm=false;S.forgetAsk=false;S.howto=false;S.howtoAuto=false;S.inappSh=false;S.pushDone=false;S.rshare=null;S.edit=false;S.editConfirm=null;S.pushAsk=false;if(S.installed){S.installed=false;S.onb.installedSeen=true;saveOnb()}}
 function saveNicks(){store.set('tipoff.nicks',S.nicks)}
 function removeTeam(key){const t=TEAMS[KEY[key]];delete S.nicks[key];saveNicks();if(S.filter===key)S.filter='all';
   setFollows(S.follows.filter(k=>k!==key));if(S.follows.length<2)S.filter='all';track('remove_team');toast((t?t.name:'הקבוצה')+' הוסרה')}
@@ -1894,7 +1911,7 @@ const saveNg=()=>store.set('tipoff.nudge',NG);
 const firstSec=h=>{const i=h.indexOf('</section>');return i<0?h:h.slice(0,i+10)};
 const NG_STEPS=[
   ['inv',()=>(Date.now()-NG.first)>14*864e5&&!store.get('tipoff.growChg',0),()=>{const t=TEAMS[KEY[S.follows[0]]];return ['ההורים בקבוצה יודעים על טיפ-אוף?','שלחו להם קישור ללוח של הקבוצה.',`<a class="btn wa-btn" href="${waTeam(t)}" target="_blank" rel="noopener" data-ev="ng_inv_wa" data-ngdone="inv">שליחה בוואטסאפ</a>`]}],
-  ['pl',()=>{if(S.follows.some(k=>kidsOf(k).length))return false;let n=0;for(const k of S.follows){const t=TEAMS[KEY[k]];if(t)n+=t.games.filter(g=>isPast(g)&&g.date>=NG.first).length}return n>=3},
+  ['pl',()=>{if(S.follows.some(k=>kidsOf(k).length)||(touched&&S.pz==='L'))return false;let n=0;for(const k of S.follows){const t=TEAMS[KEY[k]];if(t)n+=t.games.filter(g=>isPast(g)&&g.date>=NG.first).length}return n>=3},
     ()=>['השחקן שלי','כמה נקודות בכל משחק, ממוצע ושיא.',`<button class="btn" ${S.follows.length===1?`data-plsetup="${esc(S.follows[0])}"`:'data-plpick="1"'} data-ngdone="pl">להוסיף</button>`]],
   ['prac',()=>(Date.now()-NG.first)>30*864e5&&!S.prac.some(p=>S.follows.includes(p.team)),()=>['גם האימונים בלוח?','תזכורת לפני כל אימון.','<button class="btn" data-paddtop="1" data-ngdone="prac">להוסיף אימון</button>']],
 ];
@@ -1980,8 +1997,105 @@ function todayBlock(ts){const day=d=>d.toDateString(),seen=new Set(),list=[];
     return `<div class="td${done?' done':''}"><div class="td-r"><div class="td-t"><b>${hm(g.date)}</b><span class="${done?'sub':'td-st'}">${st}</span></div>
       <div class="td-d"><div class="td-h">${dot(t.key)}<span class="td-tag">${esc(name({t}))}</span><span class="sub">${home?'בית':'חוץ'}</span></div>
       <b>${esc(t.name)} נגד ${esc(o.name)}</b>${done?`<span class="td-res">${my>op?'ניצחון':my<op?'הפסד':'תיקו'} ${my}–${op}</span>`:`<span class="sub">${esc(V.name)}${V.addr?', '+esc(V.addr):''}</span>`}</div></div>
-      ${done?'':`${liveLine(g,t)}${liveBtn(g)}<div class="td-a"><a class="pr" href="${waze(g)}" target="_blank" rel="noopener" data-ev="today_waze">${ic.go}Waze</a><a href="${gmaps(g)}" target="_blank" rel="noopener" data-ev="today_gmaps">${ic.pin}מפות</a>${noCafe()?'':`<a href="${cafe(g)}" target="_blank" rel="noopener" data-ev="today_cafe">${ic.cup}קפה</a>`}</div>`}</div>`};
+      ${done?'':`${liveLine(g,t)}${liveBtn(g)}<div class="td-a"><a class="pr" href="${waze(g)}" target="_blank" rel="noopener" data-ev="today_waze">${ic.go}Waze</a>${noCafe()?'':`<a href="${gmaps(g)}" target="_blank" rel="noopener" data-ev="today_gmaps">${ic.pin}מפות</a>`}${noCafe()?'':`<a href="${cafe(g)}" target="_blank" rel="noopener" data-ev="today_cafe">${ic.cup}קפה</a>`}</div>`}</div>`};
   return `<section class="sec tdy"><h2>המשחקים של היום</h2><p class="sub">${nGames(list.length)}, כל הקבוצות שלכם במקום אחד</p>${list.filter(x=>played(x.g)).map(card).join('')}${warn}${open.map(card).join('')}</section>`}
+/* ---------- the player's main screen (29.12), as in the "המשחקים של בן" design: the league table on top (points or win %),
+   the next game with notes on the opponent and a countdown, and three tabs: games ahead, the whole league, results with the
+   player's own numbers. A result typed here ("התוצאה שלי") is kept on this phone only and counts in its table. ---------- */
+const MYRES=()=>store.get('tipoff.myres',{});
+const pScore=g=>{const m=MYRES()[g.id];if(m)return {hs:m.hs,as:m.as,mine:true};const x=scoreOf(g);return x?{hs:x.hs,as:x.as}:null};
+function pRows(lg){const L=LEAGUES[lg],T={};L.teams.forEach(id=>T[id]={id,p:0,w:0,l:0,f:0,a:0});
+  GAMES.forEach(g=>{if(g.lg!==lg||!T[g.h]||!T[g.a])return;const x=pScore(g);if(!x||x.hs===x.as)return;const h=T[g.h],a=T[g.a];h.p++;a.p++;h.f+=x.hs;h.a+=x.as;a.f+=x.as;a.a+=x.hs;if(x.hs>x.as){h.w++;a.l++}else{a.w++;h.l++}});
+  return Object.values(T).map(r=>({...r,pts:r.w*2+r.l,pct:r.p?r.w/r.p:0,d:r.p?(r.f-r.a)/r.p:0}))}
+const pSorted=(lg,by)=>pRows(lg).sort((x,y)=>by==='pct'?(y.pct-x.pct||y.d-x.d):(y.pts-x.pts||y.d-x.d)||TEAMS[x.id].name.localeCompare(TEAMS[y.id].name,'he'));
+const pPlace=(lg,id)=>{const r=pSorted(lg,'pts');const i=r.findIndex(x=>x.id===id);return {pos:i+1,n:r.length,row:r[i]}};
+const pRes=(t)=>t.games.filter(g=>pScore(g)&&g.lg===t.lg).sort((a,b)=>a.date-b.date).map(g=>{const x=pScore(g),home=g.h===t.i,my=home?x.hs:x.as,op=home?x.as:x.hs;return {g,home,my,op,w:my>op}});
+function pStreak(t){const r=pRes(t);if(!r.length)return null;const last=r[r.length-1].w;let n=0;for(let i=r.length-1;i>=0&&r[i].w===last;i--)n++;return {w:last,n}}
+function pInsights(g,t){const o=TEAMS[g.h===t.i?g.a:g.h],lg=t.lg,out=[];if(ksLg(lg))return out;
+  const pl=pPlace(lg,o.i);if(pl.row&&pl.row.p){out.push({x:`מקום ${pl.pos} בטבלה`,k:pl.pos<=3?'hot':pl.pos>pl.n-3?'cold':'neu'})}
+  const s=pStreak(o);if(s&&s.n>=2)out.push({x:s.w?`${s.n} ניצחונות ברצף`:`${s.n} הפסדים ברצף`,k:s.w?'hot':'cold'});
+  const rows=pRows(lg).filter(r=>r.p),avgF=rows.reduce((a,r)=>a+r.f/r.p,0)/(rows.length||1);
+  if(pl.row&&pl.row.p>=2&&avgF){const f=pl.row.f/pl.row.p,a=pl.row.a/pl.row.p;
+    if(f>avgF*1.1)out.push({x:`התקפה חזקה, ${Math.round(f)} למשחק`,k:'hot'});else if(f<avgF*0.9)out.push({x:`התקפה חלשה, ${Math.round(f)} למשחק`,k:'cold'});
+    if(a<avgF*0.9)out.push({x:`הגנה חזקה, ספגה ${Math.round(a)} למשחק`,k:'hot'});else if(a>avgF*1.1)out.push({x:`הגנה חלשה, ספגה ${Math.round(a)} למשחק`,k:'cold'})}
+  const or=pRes(o),oh=g.h===o.i,side=or.filter(r=>r.home===oh);if(side.length)out.push({x:`${oh?'בבית':'בחוץ'}: ${side.filter(r=>r.w).length}–${side.filter(r=>!r.w).length}`,k:'neu'});
+  const prev=pRes(t).filter(r=>(r.g.h===o.i||r.g.a===o.i)&&r.g.date<g.date).pop();if(prev)out.push({x:`במפגש הקודם: ${prev.w?'ניצחון':'הפסד'} ${prev.my}–${prev.op}`,k:'neu'});
+  return out}
+const pChip=c=>`<span class="pi ${c.k}">${esc(c.x)}</span>`;
+function pCount(g){const m=Math.round((g.date-Date.now())/6e4);if(m<=0)return 'עכשיו';const d=Math.floor(m/1440),h=Math.floor(m%1440/60);
+  return 'בעוד '+(d?(d===1?'יום':d===2?'יומיים':d+' ימים')+(h?' ו־'+(h===1?'שעה':h+' שעות'):''):h?(h===1?'שעה':h+' שעות'):m+' דקות')}
+function pTop(t){const lg=t.lg,by=S.ptSort||'pts';
+  const pl=pPlace(lg,t.i),r=pl.row;
+  const rec=r&&r.p?`<p class="p-rec"><b>מקום ${pl.pos}</b> מתוך ${pl.n} · ${r.w} ניצחונות, ${r.l} הפסדים</p>`:'';
+  const ch=t.games.filter(g=>!isPast(g)&&CH.has(g.id));
+  const alert=ch.length?`<div class="p-alert">${ic.warn}<span>${ch.length===1?'משחק אחד בלוח השתנה':ch.length+' משחקים בלוח השתנו'}: ${ch.slice(0,2).map(g=>esc(chText(g))).join(' · ')}</span></div>`:'';
+  if(ksLg(lg))return `<section class="sec p-top">${rec}${alert}${standings(lg,t.i).replace('<details class="tbl">','<details class="tbl" open>')}</section>`;
+  const rows=pSorted(lg,by);
+  return `<section class="sec p-top" aria-label="הטבלה">${rec}${alert}
+   <div class="p-th"><h2>טבלת ${esc(LEAGUES[lg].short||LEAGUES[lg].full)}</h2><div class="seg" role="group" aria-label="סדר הטבלה"><button data-ptsort="pts" aria-pressed="${by!=='pct'}">לפי נקודות</button><button data-ptsort="pct" aria-pressed="${by==='pct'}">לפי אחוז ניצחונות</button></div></div>
+   <div class="tw"><table class="p-tbl"><thead><tr><th>#</th><th class="tn">קבוצה</th><th>מש׳</th><th>נצ׳</th><th>הפ׳</th><th>הפרש</th><th>${by==='pct'?'%':'נק׳'}</th></tr></thead><tbody>
+   ${rows.map((x,i)=>`<tr class="${x.id===t.i?'me':''}"><td>${i+1}</td><td class="tn">${x.id===t.i?esc(TEAMS[x.id].name):tlink(TEAMS[x.id],t.i)}</td><td>${x.p}</td><td>${x.w}</td><td>${x.l}</td><td dir="ltr">${x.p?(x.d>0?'+':'')+x.d.toFixed(1):'–'}</td><td>${by==='pct'?(x.p?Math.round(x.pct*100)+'%':'–'):x.pts}</td></tr>`).join('')}
+   </tbody></table></div><p class="sub">הפרש = ממוצע הפרש הנקודות למשחק.${Object.keys(MYRES()).length?' כולל תוצאות שהזנתם בטלפון הזה.':''}</p></section>`}
+function pNext(g,t){if(!g)return `<div class="empty"><p>אין משחקים קרובים בלוח.</p></div>`;
+  const home=g.h===t.i,o=TEAMS[home?g.a:g.h],V=VEN[g.v],ins=pInsights(g,t);
+  return `<section class="hero p-next" aria-label="המשחק הבא">
+   <div class="h-when"><span class="h-rel">${rel(g.date)}</span><span>${DAYS[g.date.getDay()]} ${dm(g.date)}${g.rd?` · מחזור ${g.rd}`:''}</span>${menuBtn(t)}</div>
+   <div class="h-time">${hm(g.date)}</div><p class="p-cd">${pCount(g)}</p>
+   <div class="h-teams"><span>${esc(t.name)}</span><span class="vs">${home?'בבית נגד':'בחוץ אצל'}</span><button class="opp-link" data-opp="${o.i}" data-oppf="${t.i}" aria-label="הלו״ז של ${esc(o.name)}">${esc(o.name)}${ic.prev}</button>${isCup(g)?'<span class="cup">גביע</span>':''}</div>
+   ${ins.length?`<div class="p-ins" aria-label="על היריבה">${ins.map(pChip).join('')}</div>`:''}
+   <div class="facts">
+     <div class="fact">${ic.pin}<span><b>${esc(V.name)}</b>${V.addr?`<span class="sub">${esc(V.addr)}</span>`:''}</span></div>
+     <div class="fact">${ic.shirt}<span><b>${kitText(g,t)}</b>. שימו לב לצבע הגופייה</span></div>
+     ${meetRow(g)}${pracFact(t)}${repFact(g,t)}
+     ${CH.has(g.id)?`<div class="fact warn">${ic.warn}<span>${chText(g)}</span></div>`:''}
+   </div>
+   ${liveLine(g,t)}${liveBtn(g)}${rptRow(g,t)}
+   <div class="actions three"><a class="act primary" href="${waze(g)}" target="_blank" rel="noopener" data-ev="hero_waze" aria-label="ניווט ב-Waze">${ic.go}<span>Waze</span></a>${connected()?'':heroCal().replace('<a ','<a class="act" ')}<a class="act" href="${leagueURL(g.lg)}" target="_blank" rel="noopener" data-ev="p_league">${ic.ball}<span>באתר האיגוד</span></a></div>
+   ${STORY2()?`<button class="st-btn st-nx" data-stnext="${g.i}" data-st="${t.i}">${ic.ishare}<span>המשחק הבא לסטורי</span></button>`:''}
+   <div class="h-league">${esc(LEAGUES[g.lg].full)}</div></section>`}
+const pTabsBar=()=>`<div class="seg p-tabs" role="tablist" aria-label="עוד על הקבוצה">${['משחקים הבאים','כל הליגה','תוצאות'].map((x,i)=>`<button role="tab" data-ptab="${i}" aria-selected="${(S.ptab||0)===i}">${x}</button>`).join('')}</div>`;
+function pUpcoming(t,skip){const up=t.games.filter(g=>!isPast(g)&&g.i!==skip);if(!up.length)return '<p class="sub">אין עוד משחקים בלוח.</p>';
+  return `<div class="list">${up.slice(0,S.showUp||6).map(g=>{const home=g.h===t.i,o=TEAMS[home?g.a:g.h],c=pInsights(g,t)[0];
+    return `<div class="p-up"><div class="p-up-d"><b>${DAYS[g.date.getDay()]} ${dm(g.date)}</b><span>${hm(g.date)}</span></div><div class="p-up-b"><span>${home?'נגד':'אצל'} ${tlink(o,t.i)}${isCup(g)?' <span class="cup">גביע</span>':''}</span><span class="sub">${home?'בית':'חוץ'} · ${esc(VEN[g.v].name)}</span>${c?pChip(c):''}</div></div>`}).join('')}</div>${up.length>(S.showUp||6)?'<button class="linkbtn" data-pmore="1">עוד משחקים</button>':''}`}
+function pLeague(t){const lg=t.lg,G=GAMES.filter(g=>g.lg===lg),mode=S.plgMode||'rd',place=new Map(pSorted(lg,'pts').map((r,i)=>[r.id,i+1]));
+  const rds=[...new Set(G.map(g=>g.rd).filter(x=>x!=null))].sort((a,b)=>a-b);
+  let list,head='';
+  if(mode==='rd'&&rds.length){const nx=t.games.find(g=>!isPast(g)&&g.rd!=null)||[...t.games].reverse().find(g=>g.rd!=null);
+    let rd=S.plRd!=null&&rds.includes(S.plRd)?S.plRd:nx?nx.rd:rds[rds.length-1];S.plRd=rd;const k=rds.indexOf(rd);
+    list=G.filter(g=>g.rd===rd);head=`<div class="p-rd"><button class="linkbtn" data-prd="${rds[k-1]??''}" ${k>0?'':'disabled'} aria-label="המחזור הקודם">→</button><b>מחזור ${rd}</b><button class="linkbtn" data-prd="${rds[k+1]??''}" ${k<rds.length-1?'':'disabled'} aria-label="המחזור הבא">←</button></div>`}
+  else{const end=NOW.getTime()+30*864e5;list=G.filter(g=>g.date>=new Date(NOW.getFullYear(),NOW.getMonth(),NOW.getDate())&&g.date<=end)}
+  list.sort((a,b)=>a.date-b.date);
+  const row=g=>{const x=pScore(g),me=g.h===t.i||g.a===t.i;return `<div class="p-lg${me?' me':''}"><span class="p-lg-d">${DSHORT[g.date.getDay()]} ${dm(g.date)}<br>${hm(g.date)}</span><span>${esc(TEAMS[g.h].name)} <small>(${place.get(g.h)||'–'})</small></span><b dir="ltr">${x?`${x.as}–${x.hs}`:'נגד'}</b><span>${esc(TEAMS[g.a].name)} <small>(${place.get(g.a)||'–'})</small></span></div>`};
+  return `<div class="seg" role="group" aria-label="תצוגת הליגה"><button data-plgmode="rd" aria-pressed="${mode==='rd'}">לפי מחזור</button><button data-plgmode="30" aria-pressed="${mode!=='rd'}">30 הימים הקרובים</button></div>${head}
+   <div class="list">${list.map(row).join('')||'<p class="sub">אין משחקים בטווח הזה.</p>'}</div>`}
+function pResults(t){const R=pRes(t),kids=kidsOf(t.key);
+  const n=R.length,avg=f=>n?Math.round(R.reduce((a,r)=>a+r[f],0)/n*10)/10:'–',hr=R.filter(r=>r.home),ar=R.filter(r=>!r.home),wl=x=>`${x.filter(r=>r.w).length}–${x.filter(r=>!r.w).length}`;
+  const s=pStreak(t),last5=R.slice(-5).reverse().map(r=>r.w?'נ':'ה').join(' ');
+  const pS=pk=>{const es=Object.entries((S.players[pk]||{}).games||{}).map(([gid,e])=>({g:GAMES.find(x=>x.id===+gid),...e})).filter(e=>e.g&&!e.dnp&&e.p!=null).sort((a,b)=>a.g.date-b.g.date);return es};
+  const tiles=[];if(kids.length){const es=pS(kids[0]);if(es.length)tiles.push([String(Math.round(es.reduce((a,e)=>a+e.p,0)/es.length*10)/10),'שלי: נק׳ למשחק',1])}
+  tiles.push([String(avg('my')),'נק׳ למשחק'],[String(avg('op')),'ספיגות למשחק'],[`${wl(hr)} · ${wl(ar)}`,'בית · חוץ'],[s?(s.n===1?(s.w?'ניצחון אחד':'הפסד אחד'):`${s.n} ${s.w?'ניצחונות':'הפסדים'}`):'–','רצף'],[last5||'–','5 אחרונים']);
+  const strip=`<div class="p-strip">${tiles.map(([v,l,me])=>`<div class="${me?'me':''}"><b>${esc(v)}</b><span>${l}</span></div>`).join('')}</div>`;
+  const card=pk=>{const es=pS(pk),name=esc(plName(pk));if(!es.length)return `<section class="sec p-pl"><h3>הנתונים של ${name}</h3><p class="sub">ליד כל משחק למטה לוחצים "הנקודות שלי".</p></section>`;
+    const tot=es.reduce((a,e)=>a+e.p,0),avgP=Math.round(tot/es.length*10)/10,ft=es.filter(e=>e.fa!=null),fm=ft.reduce((a,e)=>a+(e.fm||0),0),fa=ft.reduce((a,e)=>a+(e.fa||0),0),best=es.reduce((a,e)=>e.p>a.p?e:a,es[0]),l3=es.slice(-3),max=Math.max(...es.map(e=>e.p),1);
+    const ob=TEAMS[best.g.h===t.i?best.g.a:best.g.h];
+    const kp=[[avgP,'נק׳ למשחק'],[ft.length?`${Math.round(fm/ft.length*10)/10}/${Math.round(fa/ft.length*10)/10}`:'–','עונשין למשחק'],[fa?Math.round(fm/fa*100)+'%':'–','אחוז עונשין'],[best.p,`שיא, מול ${ob.name}`],[tot,'סה״כ נקודות'],[Math.round(l3.reduce((a,e)=>a+e.p,0)/l3.length*10)/10,'ממוצע 3 אחרונים']];
+    const bars=es.slice(-10);
+    return `<section class="sec p-pl"><h3>הנתונים של ${name}</h3><div class="p-kpi">${kp.map(([v,l])=>`<div><b>${esc(String(v))}</b><span>${esc(l)}</span></div>`).join('')}</div>
+     <div class="p-chart" role="img" aria-label="נקודות בכל משחק, ממוצע ${avgP}"><div class="p-avg" style="bottom:${Math.round(avgP/max*100)}%"><span>ממוצע ${avgP}</span></div>${bars.map(e=>`<div class="p-bar"><span>${e.p}</span><i style="height:${Math.max(3,Math.round(e.p/max*100))}%"></i><small>${dm(e.g.date)}</small></div>`).join('')}</div>
+     ${STORY2()?`<button class="st-btn" data-stseason="${esc(pk)}">${ic.ishare}<span>לסטורי</span></button>`:''}</section>`};
+  const games=[...t.games].filter(g=>isPast(g)).sort((a,b)=>b.date-a.date).map(g=>{const x=pScore(g),home=g.h===t.i,o=TEAMS[home?g.a:g.h],my=x&&(home?x.hs:x.as),op=x&&(home?x.as:x.hs);
+    return `<div class="p-gr"><div class="p-gr-h"><span class="sub">${DAYS[g.date.getDay()]} ${dm(g.date)}</span><span>${home?'נגד':'אצל'} ${esc(o.name)}</span>${x?`<b class="${my>op?'win':'loss'}">${my>op?'ניצחון':'הפסד'} ${my}–${op}</b>${x.mine?'<span class="rep-tag">שלי</span>':''}`:'<span class="sub">אין תוצאה</span>'}</div>
+     <div class="p-gr-a">${kids.map(pk=>{const e=plGameRaw(pk,g.id);return `<button class="pl-chip${e?' on':''}" data-plg="${g.i}" data-plt="${t.i}" data-plk="${esc(pk)}">${kids.length>1?esc(plName(pk))+': ':''}${e?(e.dnp?'לא שיחקתי':`${e.p} נק׳`):'הנקודות שלי'}</button>`}).join('')}<button class="linkbtn" data-pres="${g.i}">${x&&!x.mine?'תיקון התוצאה':x?'עריכת התוצאה':'הזנת תוצאה'}</button>${scoreOf(g)&&STORY2()?`<button class="linkbtn" data-story="${g.i}" data-st="${t.i}">לסטורי</button>`:''}</div></div>`}).join('');
+  return `${strip}${kids.length?kids.map(card).join(''):`<section class="pl-top"><button class="pl-line pl-add1" data-plsetup="${esc(t.key)}"><span class="pl-ic" aria-hidden="true">+</span><span><b>השחקן שלי</b><span class="sub">הנקודות וזריקות העונשין שלי בכל משחק, עם גרף</span></span></button></section>`}
+   <div class="list">${games||'<p class="sub">עוד אין משחקים שהסתיימו.</p>'}</div>`}
+function pView(t,head,more){const next=t.games.find(g=>!isPast(g)),tab=S.ptab||0;
+  return `${head}${pTop(t)}${pNext(next,t)}<section class="sec p-tabsec">${pTabsBar()}${tab===0?pUpcoming(t,next&&next.i):tab===1?pLeague(t):pResults(t)}</section>${more}`}
+function presSheet(){const g=GAMES[S.presG];if(!g){S.presG=null;return ''}const m=MYRES()[g.id],x=m||scoreOf(g)||{},v=k=>esc(S.presDraft?.[k]??x[k]??'');
+  return sheet(`<h2 tabindex="-1" data-autofocus>${m?'עריכת התוצאה':'הזנת תוצאה'}</h2><p class="sub">${DAYS[g.date.getDay()]} ${dm(g.date)}. נשמר רק בטלפון הזה, ונכנס לטבלה שלכם.</p>
+   <form class="pform" data-presform="1" novalidate><div class="pl-3"><div><label class="st-l" for="pr-h">${esc(TEAMS[g.h].name)}</label><input id="pr-h" class="st-in" inputmode="numeric" maxlength="3" value="${v('hs')}" autocomplete="off"></div><div><label class="st-l" for="pr-a">${esc(TEAMS[g.a].name)}</label><input id="pr-a" class="st-in" inputmode="numeric" maxlength="3" value="${v('as')}" autocomplete="off"></div></div>
+   ${S.pErr?`<p class="fb-err" role="alert">${esc(S.pErr)}</p>`:''}<button class="btn wide" type="submit">שמירה</button></form>
+   ${m?'<button class="linkbtn sh-skip" data-presdel="1">מחיקת התוצאה שלי</button>':''}<button class="linkbtn sh-skip" data-presclose="1">ביטול</button>`,'הזנת תוצאה')}
+
 /* ---------- who are you: three characters, each sees its own main screen first (29.12). Nothing is removed: what a character
    doesn't need on top is one tap away, in "עוד על הקבוצה". No choice yet = the main screen as before. ---------- */
 const PZ={L:{n:'ההורה שמסיע',s:'מתי, איפה, ואם משהו זז',img:'driver',bg:'#E3EAF6'},F:{n:'האוהד/ת השרוף/ה',s:'גם טבלה, יריבות ונקודות של השחקן',img:'fan',bg:'#FBE3D7'},P:{n:'שחקנ/ית',s:'הטבלה, המשחק הבא והנקודות שלי',img:'player',bg:'#FDEBC8'}};
@@ -2004,7 +2118,7 @@ function viewMy(){
   const up=upcomingOf(ts),past=[];ts.forEach(t=>t.games.forEach(g=>{if(isPast(g))past.push({g,t})}));past.sort((x,y)=>y.g.date-x.g.date);
   const demo=!touched?'<div class="banner">אלה שתי קבוצות לדוגמה מהלוח האמיתי. לחצו "+ קבוצה" כדי לבחור את שלכם.</div>':'';
   const pz=touched?S.pz:null,wk=weekStrip(all);
-  const head=`${title}${inAppBar()}${plOpenBlock(all)}<p class="summary">${summary(all)}</p>${topShare(ts[0])}${demo}${chips}${(n=>n||pimgNewCard()||homeCard())(nudgeCard(all,ts))}${pz&&pz!=='L'?'':wk}`;
+  const head=`${title}${inAppBar()}${plOpenBlock(all)}<p class="summary">${summary(all)}</p>${topShare(ts[0])}${demo}${chips}${(n=>n||(pz==='P'?'':pimgNewCard())||homeCard())(nudgeCard(all,ts))}${pz&&pz!=='L'?'':wk}`;
   const pastBlock=past.length?`<section class="sec"><h2>תוצאות אחרונות</h2><div class="list">${past.slice(0,4).map((x,i)=>row(x.g,x.t,multi)).join('')}</div></section>`:'';
   const pastOne=past.length?`<section class="sec"><h2>התוצאה האחרונה</h2><div class="list">${row(past[0].g,past[0].t,multi)}</div></section>`:'';
   const pastRest=past.length>1?`<section class="sec"><h2>תוצאות קודמות</h2><div class="list">${past.slice(1,4).map(x=>row(x.g,x.t,multi)).join('')}</div></section>`:'';
@@ -2027,9 +2141,10 @@ function viewMy(){
   if(pz){
     const heroH=next?hero(next.g,next.t):`<div class="empty"><p>אין משחקים קרובים בלוח.</p><button class="linkbtn" data-menu-open="${esc(t.key)}">אפשרויות לקבוצה</button></div>`;
     const pl=plAddLine(ts),rounds=roundCards(ts),month=comingMonth(ts,new Set(next?[next.g.i]:[])),tbl=standings(t.lg,t.i),res=resultsBlock();
-    if(pz==='L')return `${head}${heroH}${month}${pastOne}${invite}${pzMore(pl+rounds+pastRest+tbl+res)}`;
+    const nextMore=next?`<section class="sec"><h2>עוד על המשחק הבא</h2>${STORY2()?`<button class="st-btn st-nx" data-stnext="${next.g.i}" data-st="${next.t.i}">${ic.ishare}<span>המשחק הבא לסטורי</span></button>`:''}${moreRow(next.g,next.t)}</section>`:'';
+    if(pz==='L')return `${head}${heroH}${month}${pastOne}${invite}${pzMore(nextMore+pl+rounds+pastRest+tbl+res)}`;
     if(pz==='F')return `${head}${heroH}${pl}${openTbl(tbl)}${pastBlock}${rounds}${res}${pzMore(wk+month+invite)}`;
-    return `${head}${openTbl(tbl)}${heroH}${pl}${month}${pastBlock}${rounds}${pzMore(wk+res+invite)}`}
+    return pView(t,head,pzMore(wk+res+invite))}
   return `${head}
    ${next?hero(next.g,next.t):`<div class="empty"><p>אין משחקים קרובים בלוח.</p>${touched?`<button class="linkbtn" data-menu-open="${esc(t.key)}">אפשרויות לקבוצה</button>`:''}</div>`}
    ${plAddLine(ts)}${roundCards(ts)}
@@ -2410,7 +2525,7 @@ document.addEventListener('click',e=>{
   {const mv=e.target.closest('[data-movedgo]');if(mv){S.movedHide=true;track('moved_ask_'+mv.dataset.movedgo)}}
   const a=e.target.closest('a[data-ev]');if(a){track(a.dataset.ev);if(a.dataset.pkdone){S.onb.nudged=true;saveOnb()}if(a.dataset.ngdone)setTimeout(render,300);if(a.dataset.pushdone){S.pushDone=false;setTimeout(render,300)}if(a.dataset.rsdone){S.rshare=null;setTimeout(render,300)}if(a.dataset.upddone){S.pushAsk=false;setTimeout(()=>{render();toast('המשחקים בדרך ליומן שלכם')},400)}if(a.dataset.growdone){if(a.dataset.growdone==='prac')S.pshare=null;else S.chgSess=null;setTimeout(render,300)}return}
   if(e.target.closest('.scrim')&&S.ksPop){S.ksPop=false;store.set('tipoff.kspop',true);track('ks_new_no');render();return}
-  if(e.target.closest('.scrim')&&(S.pzAsk||S.pimg||S.cityOpen||S.liveG!=null||S.newPop||S.plPick||S.plAsk||S.story||S.followAsk!=null||S.opp||S.repG!=null||S.menu||S.forgetAsk||S.howto||S.inappSh||S.pushDone||S.rshare||S.installed||S.edit||S.pushAsk||S.pracTeam||S.pracPick||S.promo||S.pday)){closeSmall();render();return}
+  if(e.target.closest('.scrim')&&(S.presG!=null||S.pzAsk||S.pimg||S.cityOpen||S.liveG!=null||S.newPop||S.plPick||S.plAsk||S.story||S.followAsk!=null||S.opp||S.repG!=null||S.menu||S.forgetAsk||S.howto||S.inappSh||S.pushDone||S.rshare||S.installed||S.edit||S.pushAsk||S.pracTeam||S.pracPick||S.promo||S.pday)){closeSmall();render();return}
   if(e.target.closest('.scrim')){if(S.invite)track('invite_dismiss');if(S.invite){S.invite=null;syncURL()}S.welcome=false;S.onb.welcomed=true;saveOnb();render();return}
   const b=e.target.closest('button');if(!b)return;
   if(b.closest('nav.tabs')){if(S.team){S.team=null;S.teamDepth=0;try{history.replaceState(null,'','/')}catch(e){}}S.view=b.dataset.v;S.findMode='full';if(S.view==='help')S.me=null;if(S.view==='my')afterFirstTeam();render();scrollTo(0,0);return}
@@ -2419,6 +2534,15 @@ document.addEventListener('click',e=>{
   if(d.growx){if(d.growx==='prac')S.pshare=null;else{S.chgSess=null;store.set('tipoff.chgNo',store.get('tipoff.chgNo',0)+1)}track('grow_'+d.growx+'_no');render();return}
   if(d.opp){openTeam(+d.opp,d.oppf!=null?+d.oppf:null);return}
   if(d.pv){openTeam(+d.pv,null,true);return}
+  if(d.ptsort){S.ptSort=d.ptsort;track('p_sort_'+d.ptsort);render();return}
+  if(d.ptab!=null){S.ptab=+d.ptab;track('p_tab_'+d.ptab);render();return}
+  if(d.plgmode){S.plgMode=d.plgmode;render();return}
+  if(d.prd!==undefined){if(d.prd!==''){S.plRd=+d.prd;render()}return}
+  if(d.pmore){S.showUp=(S.showUp||6)+10;render();return}
+  if(d.pres){S.presG=+d.pres;S.presDraft=null;S.pErr='';track('p_res_open');render();return}
+  if(d.presclose){closeSmall();render();return}
+  if(d.presdel){const g=GAMES[S.presG],m=MYRES();if(g){delete m[g.id];store.set('tipoff.myres',m)}closeSmall();toast('נמחק');render();return}
+  if(d.pldnp){const A=S.plAsk,g=GAMES[A.gi],pk=A.pk;S.players[pk].games=S.players[pk].games||{};S.players[pk].games[g.id]={dnp:1};savePlayers();S.plAsk=null;S.plErr='';S.plDraft=null;track('pl_dnp');toast('נשמר: לא שיחקת');render();return}
   if(d.pz){if(d.pz==='skip')setPz('L','skip');else if(PZ[d.pz])setPz(d.pz);render();scrollTo(0,0);return}
   if(d.pzs){if(d.pzs==='no')closeSmall();else if(PZ[d.pzs]){setPz(d.pzs,'a_'+d.pzs.toLowerCase());S.pzAsk=false;toast('המסך הראשי סודר בשביל '+PZ[d.pzs].n)}render();return}
   if(d.pzh){if(PZ[d.pzh]&&S.pz!==d.pzh){setPz(d.pzh,'h_'+d.pzh.toLowerCase());toast('המסך הראשי סודר בשביל '+PZ[d.pzh].n)}render();return}
@@ -2599,7 +2723,7 @@ document.addEventListener('click',e=>{
   else if(d.topic){S.helpOpen=S.helpOpen===d.topic?null:d.topic;render();if(S.helpOpen){const el=document.querySelector('.topic.open');if(el)el.scrollIntoView({block:'nearest',behavior:'smooth'})}}
   else if(d.al){S.alerts[d.al]=!S.alerts[d.al];store.set('tipoff.alerts',S.alerts);syncState('prefs');render()}
 });
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.ksPop){S.ksPop=false;store.set('tipoff.kspop',true);render();return}if(e.key==='Escape'&&S.pzAsk){closeSmall();render();return}if(e.key==='Escape'&&(S.newPop||S.plPick||S.plAsk||S.story||S.followAsk!=null||S.opp||S.repG!=null||S.menu||S.forgetAsk||S.howto||S.inappSh||S.pushDone||S.rshare||S.installed||S.edit||S.pushAsk||S.pracTeam||S.pracPick||S.promo||S.pday)){const k=S.menu;closeSmall();render();const b=k&&document.querySelector(`[data-menu-open="${CSS.escape(k)}"]`);if(b)b.focus();return}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.ksPop){S.ksPop=false;store.set('tipoff.kspop',true);render();return}if(e.key==='Escape'&&(S.pzAsk||S.presG!=null)){closeSmall();render();return}if(e.key==='Escape'&&(S.newPop||S.plPick||S.plAsk||S.story||S.followAsk!=null||S.opp||S.repG!=null||S.menu||S.forgetAsk||S.howto||S.inappSh||S.pushDone||S.rshare||S.installed||S.edit||S.pushAsk||S.pracTeam||S.pracPick||S.promo||S.pday)){const k=S.menu;closeSmall();render();const b=k&&document.querySelector(`[data-menu-open="${CSS.escape(k)}"]`);if(b)b.focus();return}
   if(e.key==='Escape'&&(S.invite||S.welcome)){if(S.invite){S.invite=null;syncURL()}S.welcome=false;S.onb.welcomed=true;saveOnb();render()}});
 document.addEventListener('submit',e=>{const plf=e.target.dataset&&e.target.dataset.plform;if(plf){e.preventDefault();const f=e.target;
   if(plf==='setup'){const k=S.plAsk.setup,nm=f.querySelector('#pl-n').value.trim().slice(0,16),num=f.querySelector('#pl-num').value.replace(/\D/g,'').slice(0,3),isNew=!S.players[k];
@@ -2607,12 +2731,17 @@ document.addEventListener('submit',e=>{const plf=e.target.dataset&&e.target.data
     else{if(nm)S.nicks[k]=nm;else delete S.nicks[k];saveNicks();syncState('follow');S.players[k]={...(S.players[k]||{games:{}}),num}}
     savePlayers();S.plAsk=null;S.plErr='';if(isNew){S.plOpen=k;if(isKid2(k))track('pl_kid2')}track(isNew?'pl_setup':'pl_edit');toast(isNew?'נוסף. אחרי משחק, לחצו "כמה נקודות?"':'נשמר');render();return}
   const p=f.querySelector('#pl-p').value.trim(),tv=(f.querySelector('#pl-t')||{}).value||'',P=+p,T=tv.trim()===''?0:+tv;
-  const rv=f.querySelector('#pl-r').value.trim(),av=f.querySelector('#pl-a').value.trim(),mv=f.querySelector('#pl-m').value.trim().slice(0,60),draft={p,t:tv,r:rv,a:av,m:mv};
+  const rv=f.querySelector('#pl-r').value.trim(),av=f.querySelector('#pl-a').value.trim(),mv=f.querySelector('#pl-m').value.trim().slice(0,60),fmv=f.querySelector('#pl-fm').value.trim(),fav=f.querySelector('#pl-fa').value.trim(),draft={p,t:tv,r:rv,a:av,m:mv,fm:fmv,fa:fav};
   if(!/^\d{1,3}$/.test(p)||P>150){S.plErr='כתבו מספר נקודות, מ־0 עד 150';S.plDraft=draft;render();return}
   if(!Number.isInteger(T)||T<0||T*3>P){S.plErr='מספר השלשות לא מסתדר עם הנקודות';S.plDraft=draft;render();return}
   if([rv,av].some(v=>v!==''&&!/^\d{1,2}$/.test(v))){S.plErr='ריבאונדים ואסיסטים: מספר מ־0 עד 99';S.plDraft=draft;render();return}
-  const pk=S.plAsk.pk,g=GAMES[S.plAsk.gi];S.players[pk].games=S.players[pk].games||{};{const e={p:P};if(T)e.t=T;if(rv!=='')e.r=+rv;if(av!=='')e.a=+av;if(mv)e.m=mv;S.players[pk].games[g.id]=e}savePlayers();
+  if([fmv,fav].some(v=>v!==''&&!/^\d{1,2}$/.test(v))||(fmv!==''&&fav==='')||(fav!==''&&+(fmv||0)>+fav)||+(fmv||0)>P){S.plErr='זריקות עונשין: כמה נכנסו מתוך כמה זריקות';S.plDraft=draft;render();return}
+  const pk=S.plAsk.pk,g=GAMES[S.plAsk.gi];S.players[pk].games=S.players[pk].games||{};{const e={p:P};if(T)e.t=T;if(rv!=='')e.r=+rv;if(av!=='')e.a=+av;if(fav!==''){e.fa=+fav;e.fm=+(fmv||0)}if(mv)e.m=mv;S.players[pk].games[g.id]=e}savePlayers();
   S.plAsk=null;S.plErr='';S.plDraft=null;track('pl_game');toast('נשמר');render();return}
+  const prf=e.target.closest('form[data-presform]');if(prf){e.preventDefault();const g=GAMES[S.presG];if(!g)return;const hv=prf.querySelector('#pr-h').value.trim(),av=prf.querySelector('#pr-a').value.trim();S.presDraft={hs:hv,as:av};
+    if(!/^\d{1,3}$/.test(hv)||!/^\d{1,3}$/.test(av)||+hv>250||+av>250){S.pErr='חסרות נקודות לאחת הקבוצות';render();return}
+    if(+hv===+av){S.pErr='בכדורסל אין תיקו. כדאי לבדוק שוב';render();return}
+    const m=MYRES();m[g.id]={hs:+hv,as:+av};store.set('tipoff.myres',m);S.presG=null;S.presDraft=null;S.pErr='';track('p_res_save');toast('נשמר בטלפון שלכם');render();return}
   const rf=e.target.closest('form[data-repform]');if(rf){e.preventDefault();const g=GAMES[S.repG];if(!g)return;
     const hs=parseInt(S.repDraft.h,10),as=parseInt(S.repDraft.a,10);
     if(!(hs>=0&&hs<=250&&as>=0&&as<=250)){S.pErr='חסרות נקודות לאחת הקבוצות';render();return}
