@@ -1,5 +1,5 @@
 // Puts a sample schedule into the test copy's storage: the season as it was on 28.10.2026 (test/sample-pack-v1.json),
-// moved forward by whole weeks so that "today" falls in early November of that season. Weekdays stay the same, games before
+// moved forward by whole weeks so that "today" falls between 4.11 and 10.11 of that season. Weekdays stay the same, games before
 // 28.10 keep their results, and later ones have none yet (so קט-סל games can be reported).
 // Usage: node test/e2e/seed.mjs   (writes test/e2e/.data/pack.json and loads it into the local KV of test-copy.toml)
 import fs from 'node:fs';
@@ -7,7 +7,8 @@ import { execFileSync } from 'node:child_process';
 import { buildPack } from '../../src/ibba.js';
 import { rawFromV1 } from '../make-raw.mjs';
 
-const DAY = 864e5, REF = Date.UTC(2026, 10, 3); // Tue 3.11.2026 in the sample season
+// "today" always lands between 4.11 and 10.11 of the sample (a week or more after it was taken on 28.10), whatever the weekday
+const DAY = 864e5, REF = Date.UTC(2026, 10, 4);
 const weeks = Math.max(0, Math.floor((Date.now() - REF) / (7 * DAY)));
 const shift = weeks * 7 * DAY;
 const raw = rawFromV1();

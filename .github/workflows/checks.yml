@@ -4,7 +4,7 @@
 name: בדיקות
 on:
   push:
-    branches: [main, 'claude/**']
+    branches: [main]
   workflow_dispatch:
     inputs:
       full:
