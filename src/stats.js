@@ -203,6 +203,10 @@ export async function statsPage(env, pack) {
   // 5) features: since launch and in the last 7 days
   const feats = await Promise.all(FEATURES.map(([label, types]) => one(`SELECT COUNT(DISTINCT device) c, COUNT(DISTINCT CASE WHEN day>=? THEN device END) w, MIN(day) since FROM activity WHERE type IN (${types.map(() => '?').join(',')})`, d7, ...types).then(r => ({ label, ...r }))));
 
+  // the same features, used on 2 days or more (a habit, not one look)
+  const feats2 = await Promise.all(FEATURES.map(([, types]) => one(`SELECT COUNT(*) c FROM (SELECT device FROM activity WHERE type IN (${types.map(() => '?').join(',')}) GROUP BY device HAVING COUNT(DISTINCT day) >= 2)`, ...types).catch(() => ({ c: null }))));
+  feats.forEach((f, i) => { f.c2 = feats2[i]?.c; });
+
   // folded details (unchanged sources)
   const sync = JSON.parse(await env.KV.get('sync:status') || 'null');
   const lastOk = JSON.parse(await env.KV.get('sync:last-ok') || 'null');
@@ -230,7 +234,7 @@ export async function statsPage(env, pack) {
     .all().then(r => r.results).catch(() => []);
   const PZN = { l: 'ההורה שמסיע', f: 'האוהד/ת השרוף/ה', p: 'שחקנ/ית' };
   const OD = { od_morning: 'בוקר', od_noon: 'צהריים', od_evening: 'ערב', od_night: 'לילה' };
-  const SV = { sv_my: 'המשחקים שלי', sv_team: 'עמוד קבוצה', sv_find: 'חיפוש קבוצה', sv_alerts: 'התראות ויומן', sv_help: 'עזרה', sv_season: 'עונה מלאה', sv_who: 'מי אתם?' };
+  const SV = { sv_my: 'המשחקים שלי', sv_team: 'עמוד קבוצה', sv_find: 'חיפוש קבוצה', sv_alerts: 'התראות ויומן', sv_help: 'עזרה', sv_season: 'עונה מלאה ותוצאות', sv_who: 'מי אתם?', sv_table: 'טבלת הליגה', sv_more: '"עוד על הקבוצה"', sv_results: 'תוצאות' };
   const pzOf = new Map(); let pzLater = 0, pzViewed = 0, pzFirst = null;
   for (const r of pzRows) {
     if (!r.type.startsWith('pz_')) continue;
@@ -242,8 +246,20 @@ export async function statsPage(env, pack) {
     const cur = pzOf.get(r.device);
     if (!cur || r.day >= cur.day) pzOf.set(r.device, { p: m, day: r.day, skip: r.type === 'pz_skip' || (cur && cur.skip && r.day === cur.day) });
   }
-  const pzAgg = new Map(Object.keys(PZN).map(k => [k, { k, name: PZN[k], n: 0, skip: 0, f: 0, back: 0, push: 0, fa: new Map(), od: new Map(), sv: new Map() }]));
-  for (const [d, x] of pzOf) { const a = pzAgg.get(x.p); a.n++; if (x.skip) a.skip++; if (follDevs.has(d)) a.f++; if ((opens.get(d)?.size || 0) >= 2) a.back++; if (pushDev.has(d)) a.push++; }
+  const pzAgg = new Map(Object.keys(PZN).map(k => [k, { k, name: PZN[k], n: 0, skip: 0, f: 0, back: 0, week: 0, weekN: 0, push: 0, ad: 0, par: 0, fa: new Map(), od: new Map(), sv: new Map(), ft: new Map() }]));
+  const pzAd = new Set(srcAdRows.filter(r => r.type.startsWith('ad_')).map(r => r.device)), pzSrc = new Map();
+  for (const r of srcAdRows) if (r.type.startsWith('src_')) pzSrc.set(r.device, r.type.slice(4));
+  for (const [d, x] of pzOf) {
+    const a = pzAgg.get(x.p), od = opens.get(d) || new Set(); a.n++; if (x.skip) a.skip++; if (follDevs.has(d)) a.f++; if (od.size >= 2) a.back++; if (pushDev.has(d)) a.push++;
+    if (addD(x.day, 7) <= today) { a.weekN++; if ([...od].some(o => o >= addD(x.day, 7))) a.week++; }
+    if (pzAd.has(d)) a.ad++; else if (SRC_GROUP(pzSrc.get(d) || 'none') === 'קישור מהורה') a.par++;
+  }
+  if (pzOf.size) {
+    const ftTypes = [...new Set(FEATURES.flatMap(([, t]) => t))], label = new Map(FEATURES.flatMap(([l, t]) => t.map(x => [x, l])));
+    const ftRows = await DB.prepare(`SELECT DISTINCT device, type FROM activity WHERE type IN (${ftTypes.map(() => '?').join(',')})`).bind(...ftTypes).all().then(r => r.results).catch(() => []);
+    const seen = new Set();
+    for (const r of ftRows) { const x = pzOf.get(r.device); if (!x) continue; const l = label.get(r.type), k = r.device + '|' + l; if (seen.has(k)) continue; seen.add(k); const a = pzAgg.get(x.p); a.ft.set(l, (a.ft.get(l) || 0) + 1); }
+  }
   for (const r of pzRows) {
     const x = pzOf.get(r.device); if (!x) continue; const a = pzAgg.get(x.p);
     if (r.type.startsWith('fa_')) a.fa.set(r.type, (a.fa.get(r.type) || 0) + 1);
@@ -251,7 +267,8 @@ export async function statsPage(env, pack) {
     else if (r.type.startsWith('sv_') && r.type !== 'sv_my' && r.type !== 'sv_who') a.sv.set(r.type, (a.sv.get(r.type) || 0) + (r.n || 1));
   }
   const topOf = (m, names) => { const e = [...m].sort((a, b) => b[1] - a[1])[0]; return e ? (names ? names[e[0]] || e[0] : e[0].slice(3)) : '—'; };
-  const pzStat = [...pzAgg.values()].map(a => ({ ...a, faTop: topOf(a.fa), odTop: topOf(a.od, OD), svTop: topOf(a.sv, SV) }));
+  const pzStat = [...pzAgg.values()].map(a => ({ ...a, faTop: topOf(a.fa), odTop: topOf(a.od, OD), svTop: topOf(a.sv, SV),
+    ft5: [...a.ft].sort((x, y) => y[1] - x[1]).slice(0, 5).map(([l, c]) => `${l.replace(/ \(.*\)$/, '')} (${pct(c, a.n)})`).join(' · ') || '—' }));
 
   const tile = (n, label, sub = '') => `<div class="t"><b>${typeof n === 'string' ? n : fmt(n)}</b><span>${label}</span>${sub ? `<small>${sub}</small>` : ''}</div>`;
   const table = (rows, cols, head) => `<table>${head ? `<thead><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr></thead>` : ''}<tbody>${rows.map(r => `<tr>${cols.map(c => `<td>${c(r)}</td>`).join('')}</tr>`).join('') || '<tr><td>אין עדיין נתונים</td></tr>'}</tbody></table>`;
@@ -367,13 +384,17 @@ ${table(pushes.filter(r => r.kind !== 'test'), [r => esc(PUSH_KIND[r.kind] || r.
 
 <section class="card"><h2>במה משתמשים?</h2>
 <p class="sub">כמה הורים השתמשו בכל אפשרות (מכשירים שונים)</p>
-<div class="ft">${table(feats.sort((a, b) => (b.c || 0) - (a.c || 0)), [r => esc(r.label) + (r.since ? `<div class="sub">מ־${dmy(r.since)}</div>` : ''), r => fmt(r.c) + `<span class="bar" style="width:${Math.round(60 * (r.c || 0) / Math.max(1, ...feats.map(f => f.c || 0)))}px"></span>`, r => pc(r.c, teamEver.size), r => fmt(r.w)],
-  ['', 'מאז שעלה', 'ממי שבחר קבוצה', 'ב־7 ימים'])}</div></section>
+<div class="ft">${table(feats.sort((a, b) => (b.c || 0) - (a.c || 0)), [r => esc(r.label) + (r.since ? `<div class="sub">מ־${dmy(r.since)}</div>` : ''), r => fmt(r.c) + `<span class="bar" style="width:${Math.round(60 * (r.c || 0) / Math.max(1, ...feats.map(f => f.c || 0)))}px"></span>`, r => pc(r.c, teamEver.size), r => r.c2 == null ? '—' : fmt(r.c2), r => fmt(r.w)],
+  ['', 'מאז שעלה', 'ממי שבחר קבוצה', 'השתמשו ב־2 ימים או יותר', 'ב־7 ימים'])}</div></section>
 
 <section class="card"><h2>לפי דמות</h2>
 <p class="sub">הדמות שכל טלפון בחר במסך "מי אתם?" (האחרונה, אם שינה)${pzFirst ? `, מ־${dmy(pzFirst)}` : ''}. "דלגו" נספר כהורה שמסיע.</p>
-${table(pzStat, [r => esc(r.name), r => fmt(r.n) + (r.skip ? `<div class="sub">${fmt(r.skip)} דילגו</div>` : ''), r => pc(r.f, r.n), r => pc(r.back, r.n), r => pc(r.push, r.n), r => esc(r.faTop), r => esc(r.odTop), r => esc(r.svTop)],
-  ['', 'בחרו', 'עוקבים היום', 'פתחו ב־2 ימים ומעלה', 'התראות פעילות', 'הלחיצה הראשונה הנפוצה', 'מתי פותחים הכי הרבה', 'מסך נוסף נפוץ'])}
+${table(pzStat, [r => esc(r.name), r => fmt(r.n) + (r.skip ? `<div class="sub">${fmt(r.skip)} דילגו</div>` : ''), r => pc(r.f, r.n), r => pc(r.back, r.n), r => r.weekN ? pc(r.week, r.weekN) : '—', r => pc(r.push, r.n), r => `${pc(r.ad, r.n)} מודעה<div class="sub">${pc(r.par, r.n)} קישור מהורה</div>`],
+  ['', 'בחרו', 'עוקבים היום', 'פתחו ב־2 ימים ומעלה', 'חזרו אחרי שבוע', 'התראות פעילות', 'מאיפה הגיעו'])}
+<h3>מה כל דמות עושה</h3>
+${table(pzStat, [r => esc(r.name), r => esc(r.ft5), r => esc(r.faTop), r => esc(r.odTop), r => esc(r.svTop)],
+  ['', 'חמשת הפיצ\'רים שלה (כמה מהטלפונים)', 'הלחיצה הראשונה הנפוצה', 'מתי פותחים הכי הרבה', 'מסך נוסף נפוץ'])}
+<p class="sub">"חזרו אחרי שבוע" נספר רק למי שבחר דמות לפני שבוע ויותר. "הלחיצה הראשונה" היא הלחיצה הראשונה בכל פתיחה של האפליקציה.</p>
 <p class="sub">ראו את המסך: ${fmt(pzViewed)} · ענו "לא עכשיו" (משפחות מלפני השינוי): ${fmt(pzLater)}</p></section>
 
 <section class="card"><h2>מה ההורים כתבו</h2>

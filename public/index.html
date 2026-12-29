@@ -2402,6 +2402,7 @@ function render(){
   if(q)q.addEventListener('input',e=>{S.q=e.target.value;S.qAdults=false;if(!S.fT3&&S.q.trim().length>=2&&S.findMode!=='res'){S.fT3=1;track('find_search')}const pos=e.target.selectionStart;render();const n=document.getElementById('q');n.focus();n.setSelectionRange(pos,pos)});
 }
 document.addEventListener('click',e=>{
+  {const sm=e.target.closest('summary'),dt=sm&&sm.parentElement;if(dt&&!dt.open&&dt.closest('#app')){if(dt.classList.contains('pz-more'))track('sv_more');else if(dt.classList.contains('tbl'))track('sv_table')}}
   if(!S.faT){const el=e.target.closest('a[data-ev],button,a[href]');if(el){S.faT=1;const k=el.dataset.ev||Object.keys(el.dataset)[0]||(el.closest('nav.tabs')?'tab':el.tagName==='A'?'link':'btn');track(('fa_'+k).toLowerCase().replace(/[^a-z0-9_]/g,'').slice(0,24))}}
   {const ng=e.target.closest('[data-ngdone]');if(ng){const id=ng.dataset.ngdone;NG.no[id]=true;saveNg();S.ngCur=null;S.ngHide=true;track('ng_'+id+'_go')}}
   {const ca=e.target.closest('a[data-ev="cal_sub"],a[data-ev="upd_cal"],a[data-ev="ng_upd_cal"],a[data-ev="added_cal"],a[data-ev="moved_cal"],a[data-ev="hero_cal"],a[data-ev="pa_cal"]');if(ca){store.set('tipoff.calTry',Date.now());if(ca.dataset.pagone)S.paGone=1;setTimeout(render,400)}}
