@@ -125,9 +125,11 @@ test('next game card: navigation, calendar and sharing lead to the right places'
   await expect(card).toBeVisible();
   const href = async name => decodeURIComponent(await card.getByRole('link', { name }).first().getAttribute('href'));
   expect(await href('ניווט ב-Waze')).toMatch(/^https:\/\/waze\.com\/ul\?/);
-  expect(await href('גוגל מפות')).toMatch(/^https:\/\/www\.google\.com\/maps\//);
   const cal = await href('ליומן');
   expect(cal).toContain(`/cal/${device}.ics`);
+  // maps, sharing and coffee sit under one "עוד" button
+  await card.getByRole('button', { name: 'עוד', exact: true }).click();
+  expect(await href('גוגל מפות')).toMatch(/^https:\/\/www\.google\.com\/maps\//);
   const share = await href('שיתוף');
   expect(share).toMatch(/^https:\/\/wa\.me\/\?text=/);
   expect(share).toContain('?t=' + teamId);

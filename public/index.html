@@ -571,6 +571,48 @@ button.prow{width:100%;background:none;border:0;border-bottom:1px solid var(--li
 .v2 .seg{background:var(--card)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .gtag{background:#1E3354;color:#C9DAF5}:root:not([data-theme="light"]) .gtag.f{background:#4A1F33;color:#F6C9DC}}
 :root[data-theme="dark"] .gtag{background:#1E3354;color:#C9DAF5}:root[data-theme="dark"] .gtag.f{background:#4A1F33;color:#F6C9DC}
+/* design round (29.12): game day, "עוד", same buttons everywhere, the character on top, dark-mode table row */
+.hero.gday{background:linear-gradient(160deg,#F07A35 0%,#DF5419 70%);color:#fff;box-shadow:0 6px 20px rgba(223,84,25,.35)}
+.hero.gday .h-when,.hero.gday .h-teams .vs,.hero.gday .fact svg,.hero.gday .h-league,.hero.gday .sub,.hero.gday .p-cd{color:rgba(255,255,255,.88)}
+.hero.gday .h-time small{font-size:30px;font-weight:700;letter-spacing:0;margin-inline-end:4px}
+.hero.gday .facts{border-top-color:rgba(255,255,255,.35)}
+.hero.gday .fact.warn,.hero.gday .fact.warn svg{color:#fff;font-weight:700}
+.hero.gday .opp-link,.hero.gday .dots-btn{color:#fff}#app .hero.gday .linkbtn{color:#fff;background:transparent;border-color:rgba(255,255,255,.7)}
+.hero.gday .act{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.7);color:#fff}
+.hero.gday .act.primary{background:#fff;border-color:#fff;color:#C2410C;font-size:16px;font-weight:800}
+.hero.gday .st-btn{border-color:#fff;color:#fff}
+.hero.gday .p-chip{background:rgba(255,255,255,.18);color:#fff}
+.nx.gday{background:color-mix(in srgb,var(--accent) 12%,transparent);border:2px solid var(--accent);border-radius:16px;padding:12px}
+.nx.gday .nx-rel{background:var(--accent);color:#fff;border-radius:999px;padding:2px 10px}
+.actions.two{grid-template-columns:1.4fr 1fr}.actions.three{grid-template-columns:1.2fr 1fr 1fr}
+.nx-a.two{grid-template-columns:1.4fr 1fr}.nx-a.three{grid-template-columns:1.2fr 1fr 1fr}
+.act[data-hmore],.nx-a [data-hmore]{cursor:pointer;font:inherit;font-weight:600;color:inherit}
+.act[aria-expanded="true"],.nx-a [aria-expanded="true"]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.h-more{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin-top:-6px}
+.nx .h-more{margin-top:0}.nx .h-more a{display:flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;border:1.5px solid var(--line-2);background:var(--bg);border-radius:10px;padding:8px 4px;font-size:13.5px;font-weight:600}.nx .h-more svg{width:15px;height:15px}
+.h-more [data-ev="hero_cafe"]{color:var(--accent)}
+.hero.gday .h-more [data-ev="hero_cafe"]{color:#fff}
+.p-none{margin:4px 0 12px;padding:12px 14px;border-radius:14px;background:var(--fill);color:var(--muted);font-size:14px}
+.pt-h{display:flex;align-items:center;gap:10px}
+.pz-av{display:flex;align-items:flex-end;justify-content:center;width:52px;height:44px;padding:0 2px;border:2px solid var(--accent);border-radius:14px;overflow:hidden;cursor:pointer;flex:none}
+.pz-av img{height:40px;width:auto;margin:0 -5px}
+/* same buttons everywhere: a frame on every button, orange for what is selected */
+.act,.nx-a a,.nx-a button{border-width:1.5px}
+.seg{background:var(--fill)!important;border:1px solid var(--line-2);padding:4px;gap:4px}
+.seg button{min-height:42px;border:1.5px solid var(--line-2);background:var(--card);color:var(--ink);font-weight:700;cursor:pointer}
+.seg button[aria-pressed="true"],.seg button[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:#fff;box-shadow:none}
+.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.addbtn.ghost{border-color:color-mix(in srgb,var(--ink) 45%,transparent)}
+#app .linkbtn:not(.pz-skip):not(.wrong){display:inline-flex;align-items:center;gap:4px;min-height:36px;padding:4px 12px;border:1.5px solid var(--line-2);border-radius:999px;text-decoration:none;background:var(--card)}
+#app .sharecard .linkbtn,#app .pk-cal .linkbtn,#app .pk-main .linkbtn{border:0;padding:0;background:none;text-decoration:underline}
+#app .linkbtn:active,.p-btn:active{background:var(--accent);border-color:var(--accent);color:#fff}
+.pl-chip{border-style:solid;border-width:1.5px}
+#app .tbl > summary{border:1.5px solid var(--line-2);border-radius:12px;padding:12px 14px;margin:6px 0;background:var(--card)}
+#app .tbl[open] > summary{border-color:var(--accent)}
+.more-row .wrong{text-decoration:underline}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .p-tbl tr.me td,:root:not([data-theme="light"]) .p-lg.me{background:#5C2A12;color:#FFE4D4}:root:not([data-theme="light"]) .p-lg.me .p-lg-d{color:#F4C2A6}}
+:root[data-theme="dark"] .p-tbl tr.me td,:root[data-theme="dark"] .p-lg.me{background:#5C2A12;color:#FFE4D4}:root[data-theme="dark"] .p-lg.me .p-lg-d{color:#F4C2A6}
+
 /* the player's main screen (29.12) */
 .p-seg{background:var(--fill)!important;border:1px solid var(--line-2);padding:4px;gap:4px}
 .p-seg button{min-height:42px;border:1.5px solid var(--line-2);background:var(--card);color:var(--ink);font-weight:700;cursor:pointer}
@@ -941,11 +983,17 @@ function header(){return `<header class="top"><div class="brand">
   <svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="var(--accent)"/><path d="M2 20h36M20 2v36M7 7c7 6 7 20 0 26M33 7c-7 6-7 20 0 26" stroke="var(--bg)" stroke-width="2.4" fill="none"/></svg>
   <b>טיפ-אוף</b></div></header>`}
 
+const gday=g=>rel(g.date)==='היום'&&!isPast(g); // game day (29.12): the card turns orange
+const IMORE='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>';
+/* Waze and the calendar stay in view, the rest sits under one "עוד" button (29.12) */
+function moreActs(g,t,cls){const o=S.hmore===g.id,c=cls?' class="'+cls+'"':'';
+  const items=[noCafe()?'':`<a${c} href="${gmaps(g)}" target="_blank" rel="noopener" data-ev="hero_gmaps">${ic.pin}<span>גוגל מפות</span></a>`,`<a${c} href="${wa(g,t)}" target="_blank" rel="noopener" data-ev="hero_share">${ic.share}<span>שיתוף</span></a>`,noCafe()?'':`<a${c} href="${cafe(g)}" target="_blank" rel="noopener" data-ev="hero_cafe">${ic.cup}<span>קפה ליד האולם</span></a>`].filter(Boolean);
+  return {btn:`<button${c} data-hmore="${g.id}" aria-expanded="${o}" aria-controls="hm-${g.id}">${IMORE}<span>עוד</span></button>`,list:o?`<div class="h-more" id="hm-${g.id}">${items.join('')}</div>`:''}}
 function hero(g,t){
-  const home=g.h===t.i,o=TEAMS[home?g.a:g.h],V=VEN[g.v],lite=touched&&S.pz==='L'; // the parent who drives: story and details vs. the opponent sit in the fold
-  return `<section class="hero" aria-label="המשחק הבא">
-   <div class="h-when"><span class="h-rel">${rel(g.date)}</span><span>${DAYS[g.date.getDay()]} ${dm(g.date)}</span>${menuBtn(t)}</div>
-   <div class="h-time">${hm(g.date)}</div>
+  const home=g.h===t.i,o=TEAMS[home?g.a:g.h],V=VEN[g.v],lite=touched&&S.pz==='L',gd=gday(g),M=moreActs(g,t,'act'); // the parent who drives: story and details vs. the opponent sit in the fold
+  return `<section class="hero${gd?' gday':''}" aria-label="המשחק הבא">
+   <div class="h-when">${gd?'':`<span class="h-rel">${rel(g.date)}</span>`}<span>${DAYS[g.date.getDay()]} ${dm(g.date)}</span>${menuBtn(t)}</div>
+   <div class="h-time">${gd?'<small>היום ב־</small>':''}${hm(g.date)}</div>
    <div class="h-teams"><span>${esc(t.name)}</span>${nickOf(t.key)?`<span class="nick-pill">${esc(nickOf(t.key))}</span>`:''}<span class="vs">נגד</span><button class="opp-link" data-opp="${o.i}" data-oppf="${t.i}" aria-label="הלו״ז של ${esc(o.name)}">${esc(o.name)}${ic.prev}</button>${isCup(g)?'<span class="cup">גביע</span>':''}</div>
    <div class="facts">
      <div class="fact">${ic.pin}<span><b>${esc(V.name)}</b>${V.addr?`<span class="sub">${esc(V.addr)}</span>`:''}</span></div>
@@ -956,13 +1004,12 @@ function hero(g,t){
      ${CH.has(g.id)?`<div class="fact warn">${ic.warn}<span>${chText(g)}</span></div>`:''}
    </div>
    ${liveLine(g,t)}${liveBtn(g)}${rptRow(g,t)}
-   <div class="actions ${connected()?'three':'four'}">
+   <div class="actions ${connected()?'two':'three'}">
      <a class="act primary" href="${waze(g)}" target="_blank" rel="noopener" data-ev="hero_waze" aria-label="ניווט ב-Waze">${ic.go}<span>Waze</span></a>
-     <a class="act" href="${gmaps(g)}" target="_blank" rel="noopener" data-ev="hero_gmaps">${ic.pin}<span>גוגל מפות</span></a>
      ${connected()?'':`<a class="act" href="${IOS?CAL_WEBCAL:`https://calendar.google.com/calendar/r?cid=${encodeURIComponent(CAL_WEBCAL)}`}"${IOS?'':' target="_blank" rel="noopener"'} data-ev="hero_cal">${ic.cal}<span>ליומן</span></a>`}
-     <a class="act" href="${wa(g,t)}" target="_blank" rel="noopener" data-ev="hero_share">${ic.share}<span>שיתוף</span></a>
-   </div>
-   ${noCafe()?'':`<a class="act cafe" href="${cafe(g)}" target="_blank" rel="noopener" data-ev="hero_cafe">${ic.cup}<span>קפה ליד האולם</span></a>`}${STORY2()&&!lite?`<button class="st-btn st-nx" data-stnext="${g.i}" data-st="${t.i}">${ic.ishare}<span>המשחק הבא לסטורי</span></button>`:''}
+     ${M.btn}
+   </div>${M.list}
+   ${STORY2()&&!lite?`<button class="st-btn st-nx" data-stnext="${g.i}" data-st="${t.i}">${ic.ishare}<span>המשחק הבא לסטורי</span></button>`:''}
    ${lite?'':moreRow(g,t)}
    <div class="h-league">${esc(LEAGUES[g.lg].full)}</div></section>`}
 
@@ -1473,15 +1520,15 @@ const tcolor=key=>{const i=S.follows.indexOf(key);return TC[(i<0?0:i)%TC.length]
 const dot=key=>`<i class="dot" style="background:${tcolor(key)}"></i>`;
 
 function nextCard(g,t){
-  const home=g.h===t.i,o=TEAMS[home?g.a:g.h],V=VEN[g.v];
-  return `<div class="nx">
-   <div class="nx-h">${dot(t.key)}<b>${esc(t.name)}</b>${nickOf(t.key)?`<span class="nick-pill">${esc(nickOf(t.key))}</span>`:`<span class="sub">${ageLabel(t.lg)}</span>`}<span class="nx-rel">${rel(g.date)}</span>${menuBtn(t)}</div>
+  const home=g.h===t.i,o=TEAMS[home?g.a:g.h],V=VEN[g.v],M=moreActs(g,t);
+  return `<div class="nx${gday(g)?' gday':''}">
+   <div class="nx-h">${dot(t.key)}<b>${esc(t.name)}</b>${nickOf(t.key)?`<span class="nick-pill">${esc(nickOf(t.key))}</span>`:`<span class="sub">${ageLabel(t.lg)}</span>`}<span class="nx-rel">${gday(g)?'היום ב־'+hm(g.date):rel(g.date)}</span>${menuBtn(t)}</div>
    <div class="nx-b"><span class="nx-t">${hm(g.date)}</span><div class="nx-d">
      <div><b>${DAYS[g.date.getDay()]} ${dm(g.date)}</b>. נגד <button class="opp-link sm" data-opp="${o.i}" data-oppf="${t.i}" aria-label="הלו״ז של ${esc(o.name)}">${esc(o.name)}${ic.prev}</button>${isCup(g)?'<span class="cup">גביע</span>':''}</div>
      <div class="sub">${esc(V.name)}${V.addr?', '+esc(V.addr):''}</div>
      ${meetRow(g)}<div class="nx-kit">${ic.shirt}${kitText(g,t)}. שימו לב לצבע הגופייה</div>${pracKit(t)}${repFact(g,t)}${CH.has(g.id)?`<div class="nx-kit warn">${ic.warn}${chText(g)}</div>`:''}</div></div>
-   <div class="nx-a ${connected()?'three':'four'}"><a href="${waze(g)}" target="_blank" rel="noopener" data-ev="hero_waze" aria-label="ניווט ב-Waze">${ic.go}Waze</a>${noCafe()?'':`<a href="${gmaps(g)}" target="_blank" rel="noopener" data-ev="hero_gmaps">גוגל מפות</a>`}${connected()?'':heroCal()}${noCafe()?'':`<a href="${wa(g,t)}" target="_blank" rel="noopener" data-ev="hero_share">${ic.share}שיתוף</a>`}</div>
-   ${liveLine(g,t)}${liveBtn(g)}${rptRow(g,t)}${noCafe()?'':`<a class="nx-cafe" href="${cafe(g)}" target="_blank" rel="noopener" data-ev="hero_cafe">${ic.cup}קפה ליד האולם</a>`}
+   <div class="nx-a ${connected()?'two':'three'}"><a href="${waze(g)}" target="_blank" rel="noopener" data-ev="hero_waze" aria-label="ניווט ב-Waze">${ic.go}Waze</a>${connected()?'':heroCal()}${M.btn}</div>${M.list}
+   ${liveLine(g,t)}${liveBtn(g)}${rptRow(g,t)}
    ${moreRow(g,t)}
   </div>`}
 
@@ -1845,8 +1892,8 @@ function forgetSheet(){return sheet(`<h2 tabindex="-1" data-autofocus>למחוק
   <p class="sub">נמחקים מהשרת: הקבוצות שבחרתם, הכינויים, האימונים, הגדרות והרשמת ההתראות, נתוני השימוש וההודעות ששלחתם. גם הנתונים בטלפון הזה יתאפסו.</p>
   <p class="sub">יומן שחיברתם יפסיק להתעדכן. אפשר להסיר אותו מאפליקציית היומן.</p>
   <button class="btn wide danger" data-forget="yes">מחיקה</button><button class="linkbtn sh-skip" data-forget="no">ביטול</button>`,'מחיקת המידע שלי')}
-function overlay(){return S.pimg?pimgSheet():S.cityOpen?citySheet():S.liveG!=null?liveSheet():S.newPop?newSheet():S.plPick?plPickSheet():S.plAsk?plSheet():S.story?storySheet():S.ksPop?ksPopSheet():S.followAsk!=null?followSheet():S.repG!=null?repSheet():S.forgetAsk?forgetSheet():S.pracTeam?practiceSheet():S.pday?pdaySheet():S.pracPick?pracPickSheet():S.menu?teamMenu():S.edit?editSheet():S.pushDone?pushDoneSheet():S.rshare?rshareSheet():S.inappSh?inappSheet():S.howto?howtoSheet():S.pushAsk?pushAskSheet():S.invite?inviteSheet():S.installed?installedSheet():S.presG!=null?presSheet():S.pzAsk&&S.view==='my'?pzSheet():S.promo&&S.view==='my'?promoSheet():S.welcome&&S.view==='my'?welcomeSheet():''}
-function closeSmall(){if(S.presG!=null){S.presG=null;S.presDraft=null;S.pErr='';return}if(S.pzAsk){S.pzAsk=false;store.set('tipoff.pzAsked',1);track('pz_later');return}if(S.pimg){S.pimg=null;S.pimEdit=null;return}if(S.cityOpen){S.cityOpen=false;S.cityQ='';return}if(S.liveG!=null){S.liveG=null;return}if(S.newPop){S.newPop=false;store.set('tipoff.new2',true);return}if(S.plPick){S.plPick=false;return}if(S.plAsk){S.plAsk=null;S.plErr='';S.plDraft=null;S.plDelAsk=false;return}if(S.story){S.story=null;return}if(S.followAsk!=null){S.followAsk=null;return}if(S.repG!=null){S.repG=null;S.pErr='';return}if(S.occ){S.occ=null;S.pErr='';return}if(S.pday){S.pday=null;S.pdayDel=false;return}if(S.pracTeam){S.pracTeam=null;S.pracDraft=null;S.pdelAsk=null;S.pErr='';S.pdemo=false;return}if(S.pracPick){S.pracPick=false;return}if(S.promo){S.promo=false;S.onb.promoPrac=true;saveOnb();return}if(S.menu&&S.edit){S.menu=null;S.menuConfirm=false;return}S.menu=null;S.menuConfirm=false;S.forgetAsk=false;S.howto=false;S.howtoAuto=false;S.inappSh=false;S.pushDone=false;S.rshare=null;S.edit=false;S.editConfirm=null;S.pushAsk=false;if(S.installed){S.installed=false;S.onb.installedSeen=true;saveOnb()}}
+function overlay(){return S.pzOpen?pzSwitchSheet():S.pimg?pimgSheet():S.cityOpen?citySheet():S.liveG!=null?liveSheet():S.newPop?newSheet():S.plPick?plPickSheet():S.plAsk?plSheet():S.story?storySheet():S.ksPop?ksPopSheet():S.followAsk!=null?followSheet():S.repG!=null?repSheet():S.forgetAsk?forgetSheet():S.pracTeam?practiceSheet():S.pday?pdaySheet():S.pracPick?pracPickSheet():S.menu?teamMenu():S.edit?editSheet():S.pushDone?pushDoneSheet():S.rshare?rshareSheet():S.inappSh?inappSheet():S.howto?howtoSheet():S.pushAsk?pushAskSheet():S.invite?inviteSheet():S.installed?installedSheet():S.presG!=null?presSheet():S.pzAsk&&S.view==='my'?pzSheet():S.promo&&S.view==='my'?promoSheet():S.welcome&&S.view==='my'?welcomeSheet():''}
+function closeSmall(){if(S.pzOpen){S.pzOpen=false;return}if(S.presG!=null){S.presG=null;S.presDraft=null;S.pErr='';return}if(S.pzAsk){S.pzAsk=false;store.set('tipoff.pzAsked',1);track('pz_later');return}if(S.pimg){S.pimg=null;S.pimEdit=null;return}if(S.cityOpen){S.cityOpen=false;S.cityQ='';return}if(S.liveG!=null){S.liveG=null;return}if(S.newPop){S.newPop=false;store.set('tipoff.new2',true);return}if(S.plPick){S.plPick=false;return}if(S.plAsk){S.plAsk=null;S.plErr='';S.plDraft=null;S.plDelAsk=false;return}if(S.story){S.story=null;return}if(S.followAsk!=null){S.followAsk=null;return}if(S.repG!=null){S.repG=null;S.pErr='';return}if(S.occ){S.occ=null;S.pErr='';return}if(S.pday){S.pday=null;S.pdayDel=false;return}if(S.pracTeam){S.pracTeam=null;S.pracDraft=null;S.pdelAsk=null;S.pErr='';S.pdemo=false;return}if(S.pracPick){S.pracPick=false;return}if(S.promo){S.promo=false;S.onb.promoPrac=true;saveOnb();return}if(S.menu&&S.edit){S.menu=null;S.menuConfirm=false;return}S.menu=null;S.menuConfirm=false;S.forgetAsk=false;S.howto=false;S.howtoAuto=false;S.inappSh=false;S.pushDone=false;S.rshare=null;S.edit=false;S.editConfirm=null;S.pushAsk=false;if(S.installed){S.installed=false;S.onb.installedSeen=true;saveOnb()}}
 function saveNicks(){store.set('tipoff.nicks',S.nicks)}
 function removeTeam(key){const t=TEAMS[KEY[key]];delete S.nicks[key];saveNicks();if(S.filter===key)S.filter='all';
   setFollows(S.follows.filter(k=>k!==key));if(S.follows.length<2)S.filter='all';track('remove_team');toast((t?t.name:'הקבוצה')+' הוסרה')}
@@ -2045,10 +2092,10 @@ function pTop(t){const lg=t.lg,by=S.ptSort||'pts';
    ${rows.map((x,i)=>`<tr class="${x.id===t.i?'me':''}"><td>${i+1}</td><td class="tn">${x.id===t.i?esc(TEAMS[x.id].name):tlink(TEAMS[x.id],t.i)}</td><td>${x.p}</td><td>${x.w}</td><td>${x.l}</td><td dir="ltr">${x.p?(x.d>0?'+':'')+x.d.toFixed(1):'–'}</td><td>${by==='pct'?(x.p?Math.round(x.pct*100)+'%':'–'):x.pts}</td></tr>`).join('')}
    </tbody></table></div><p class="sub">הפרש = ממוצע הפרש הנקודות למשחק.${Object.keys(MYRES()).length?' כולל תוצאות שהזנתם בטלפון הזה.':''}</p></section>`}
 function pNext(g,t){if(!g)return `<div class="empty"><p>אין משחקים קרובים בלוח.</p></div>`;
-  const home=g.h===t.i,o=TEAMS[home?g.a:g.h],V=VEN[g.v],ins=pInsights(g,t);
-  return `<section class="hero p-next" aria-label="המשחק הבא">
-   <div class="h-when"><span class="h-rel">${rel(g.date)}</span><span>${DAYS[g.date.getDay()]} ${dm(g.date)}${g.rd?` · מחזור ${g.rd}`:''}</span>${menuBtn(t)}</div>
-   <div class="h-time">${hm(g.date)}</div><p class="p-cd">${pCount(g)}</p>
+  const home=g.h===t.i,o=TEAMS[home?g.a:g.h],V=VEN[g.v],ins=pInsights(g,t),gd=gday(g);
+  return `<section class="hero p-next${gd?' gday':''}" aria-label="המשחק הבא">
+   <div class="h-when">${gd?'':`<span class="h-rel">${rel(g.date)}</span>`}<span>${DAYS[g.date.getDay()]} ${dm(g.date)}${g.rd?` · מחזור ${g.rd}`:''}</span>${menuBtn(t)}</div>
+   <div class="h-time">${gd?'<small>היום ב־</small>':''}${hm(g.date)}</div><p class="p-cd">${pCount(g)}</p>
    <div class="h-teams"><span>${esc(t.name)}</span><span class="vs">${home?'בבית נגד':'בחוץ אצל'}</span><button class="opp-link" data-opp="${o.i}" data-oppf="${t.i}" aria-label="הלו״ז של ${esc(o.name)}">${esc(o.name)}${ic.prev}</button>${isCup(g)?'<span class="cup">גביע</span>':''}</div>
    ${ins.length?`<div class="p-ins" aria-label="על היריבה">${ins.map(pChip).join('')}</div>`:''}
    <div class="facts">
@@ -2082,13 +2129,13 @@ function pResults(t){const R=pRes(t),kids=kidsOf(t.key);
   const pS=pk=>{const es=Object.entries((S.players[pk]||{}).games||{}).map(([gid,e])=>({g:GAMES.find(x=>x.id===+gid),...e})).filter(e=>e.g&&!e.dnp&&e.p!=null).sort((a,b)=>a.g.date-b.g.date);return es};
   const tiles=[];if(kids.length){const es=pS(kids[0]);if(es.length)tiles.push([String(Math.round(es.reduce((a,e)=>a+e.p,0)/es.length*10)/10),'שלי: נק׳ למשחק',1])}
   tiles.push([String(avg('my')),'נק׳ למשחק'],[String(avg('op')),'ספיגות למשחק'],[`${wl(hr)} · ${wl(ar)}`,'בית · חוץ'],[s?(s.n===1?(s.w?'ניצחון אחד':'הפסד אחד'):`${s.n} ${s.w?'ניצחונות':'הפסדים'}`):'–','רצף'],[last5||'–','5 אחרונים']);
-  const strip=`<div class="p-strip">${tiles.map(([v,l,me])=>`<div class="${me?'me':''}"><b>${esc(v)}</b><span>${l}</span></div>`).join('')}</div>`;
+  const strip=n?`<div class="p-strip">${tiles.map(([v,l,me])=>`<div class="${me?'me':''}"><b>${esc(v)}</b><span>${l}</span></div>`).join('')}</div>`:`<p class="p-none">אחרי המשחק הראשון עם תוצאה יופיעו כאן הנתונים של הקבוצה.</p>`;
   const card=pk=>{const es=pS(pk),name=esc(plName(pk));if(!es.length)return `<section class="sec p-pl"><h3>הנתונים של ${name}</h3><p class="sub">ליד כל משחק למטה לוחצים "הנקודות שלי".</p></section>`;
     const tot=es.reduce((a,e)=>a+e.p,0),avgP=Math.round(tot/es.length*10)/10,ft=es.filter(e=>e.fa!=null),fm=ft.reduce((a,e)=>a+(e.fm||0),0),fa=ft.reduce((a,e)=>a+(e.fa||0),0),best=es.reduce((a,e)=>e.p>a.p?e:a,es[0]),l3=es.slice(-3),max=Math.max(...es.map(e=>e.p),1);
     const ob=TEAMS[best.g.h===t.i?best.g.a:best.g.h];
     const kp=[[avgP,'נק׳ למשחק'],[ft.length?`${Math.round(fm/ft.length*10)/10}/${Math.round(fa/ft.length*10)/10}`:'–','עונשין למשחק'],[fa?Math.round(fm/fa*100)+'%':'–','אחוז עונשין'],[best.p,`שיא, מול ${ob.name}`],[tot,'סה״כ נקודות'],[Math.round(l3.reduce((a,e)=>a+e.p,0)/l3.length*10)/10,'ממוצע 3 אחרונים']];
     const bars=es.slice(-10);
-    return `<section class="sec p-pl"><h3>הנתונים של ${name}</h3><div class="p-kpi">${kp.map(([v,l])=>`<div><b>${esc(String(v))}</b><span>${esc(l)}</span></div>`).join('')}</div>
+    return `<section class="sec p-pl"><h3>הנתונים של ${name}</h3><div class="p-kpi">${kp.filter(([v])=>v!=='–').map(([v,l])=>`<div><b>${esc(String(v))}</b><span>${esc(l)}</span></div>`).join('')}</div>
      <div class="p-chart" role="img" aria-label="נקודות בכל משחק, ממוצע ${avgP}"><div class="p-avg" style="bottom:${Math.round(avgP/max*100)}%"><span>ממוצע ${avgP}</span></div>${bars.map(e=>`<div class="p-bar"><span>${e.p}</span><i style="height:${Math.max(3,Math.round(e.p/max*100))}%"></i><small>${dm(e.g.date)}</small></div>`).join('')}</div>
      ${STORY2()?`<button class="st-btn" data-stseason="${esc(pk)}">${ic.ishare}<span>לסטורי</span></button>`:''}</section>`};
   const games=[...t.games].filter(g=>isPast(g)).sort((a,b)=>b.date-a.date).map(g=>{const x=pScore(g),home=g.h===t.i,o=TEAMS[home?g.a:g.h],my=x&&(home?x.hs:x.as),op=x&&(home?x.as:x.hs);
@@ -2111,11 +2158,13 @@ function setPz(k,how){S.pz=k;store.set('tipoff.pz',k);store.set('tipoff.pzAsked'
 const pzCards=attr=>Object.entries(PZ).map(([k,p])=>`<button class="pz-card" ${attr}="${k}" aria-pressed="${S.pz===k}"><span class="pz-figs" style="background:${p.bg}" aria-hidden="true"><img src="/media/pz/${p.img}-a.webp" alt=""><img src="/media/pz/${p.img}-b.webp" alt=""></span><span class="pz-t"><b>${p.n}</b><span class="sub">${p.s}</span></span></button>`).join('');
 function viewWho(){if(!S.pzT){S.pzT=1;setTimeout(()=>track('pz_view'))}
   return `<section class="sec pz"><p class="pz-pre">כל המשחקים של הילד או הילדה, במקום אחד</p><h1>מי אתם?</h1><p class="sub">בחרו לפי מה שמעניין אתכם. כל אחד במשפחה יכול לבחור כל דמות, ואפשר לשנות בכל רגע בעזרה.</p><div class="pz-list">${pzCards('data-pz')}</div><button class="linkbtn pz-skip" data-pz="skip">דלגו</button></section>`}
+function pzSwitchSheet(){return sheet(`<h2 tabindex="-1" data-autofocus>הדמות שלי</h2><p class="sub">קובעת מה מופיע קודם במסך הראשי. כל השאר נמצא ב"עוד על הקבוצה".</p><div class="pz-list">${pzCards('data-pzm')}</div><button class="btn ghost" data-pzm="no">ביטול</button>`,'הדמות שלי')}
 function pzSheet(){return sheet(`<h2 tabindex="-1" data-autofocus>מי אתם?</h2><p class="sub">בחרו דמות, והמסך הראשי יציג קודם את מה שחשוב לה. שום דבר לא נעלם: השאר נמצא בלחיצה, ואפשר לשנות בכל רגע בעזרה.</p><div class="pz-list">${pzCards('data-pzs')}</div><button class="btn ghost" data-pzs="no">לא עכשיו</button>`,'מי אתם?')}
 const pzMore=h=>h&&h.trim()?`<details class="tbl pz-more"><summary>עוד על הקבוצה</summary><div class="pz-more-b">${h}</div></details>`:'';
 const openTbl=h=>h.replace('<details class="tbl">','<details class="tbl" open>');
 function viewMy(){
-  const title=`<div class="ptitle"><h1>הקבוצות שלי</h1><div class="pt-btns">${touched&&S.follows.length?'<button class="addbtn ghost" data-edit="1">עריכה</button><button class="addbtn ghost" data-paddtop="1">'+(S.prac.some(p=>S.follows.includes(p.team))?'אימונים':'+ אימון')+'</button>':''}${plBtns(S.follows.map(k=>TEAMS[KEY[k]]).filter(Boolean))}<button class="addbtn" data-go="find">+ קבוצה</button></div></div>`;
+  const av=touched&&S.pz&&S.follows.length?`<button class="pz-av" data-pzopen="1" aria-label="הדמות שלי: ${PZ[S.pz].n}. לחיצה מחליפה דמות" style="background:${PZ[S.pz].bg}"><img src="/media/pz/${PZ[S.pz].img}-a.webp" alt=""><img src="/media/pz/${PZ[S.pz].img}-b.webp" alt=""></button>`:'';
+  const title=`<div class="ptitle"><div class="pt-h">${av}<h1>הקבוצות שלי</h1></div><div class="pt-btns">${touched&&S.follows.length?'<button class="addbtn ghost" data-edit="1">עריכה</button><button class="addbtn ghost" data-paddtop="1">'+(S.prac.some(p=>S.follows.includes(p.team))?'אימונים':'+ אימון')+'</button>':''}${plBtns(S.follows.map(k=>TEAMS[KEY[k]]).filter(Boolean))}<button class="addbtn" data-go="find">+ קבוצה</button></div></div>`;
   if(!S.follows.length) return `${title}<div class="empty"><h2>עוד לא בחרתם קבוצה</h2><p class="sub">מחפשים את הקבוצה של הילד, והמשחק הבא מופיע כאן.</p><button class="btn" data-go="find">מציאת קבוצה</button></div>${resultsBlock()}`;
   if(S.follows.length>1&&!S.follows.includes(S.filter)){const nx=k=>{const t=TEAMS[KEY[k]],g=t&&t.games.find(g=>!isPast(g));return g?+g.date:Infinity};S.filter=[...S.follows].sort((a,b)=>nx(a)-nx(b))[0]}
   const keys=S.filter==='all'?S.follows:[S.filter];const ts=keys.map(k=>TEAMS[KEY[k]]);
@@ -2553,6 +2602,9 @@ document.addEventListener('click',e=>{
   if(d.pldnp){const A=S.plAsk,g=GAMES[A.gi],pk=A.pk;S.players[pk].games=S.players[pk].games||{};S.players[pk].games[g.id]={dnp:1};savePlayers();S.plAsk=null;S.plErr='';S.plDraft=null;track('pl_dnp');toast('נשמר: לא שיחקת');render();return}
   if(d.pz){if(d.pz==='skip')setPz('L','skip');else if(PZ[d.pz])setPz(d.pz);render();scrollTo(0,0);return}
   if(d.pzs){if(d.pzs==='no')closeSmall();else if(PZ[d.pzs]){setPz(d.pzs,'a_'+d.pzs.toLowerCase());S.pzAsk=false;toast('המסך הראשי סודר בשביל '+PZ[d.pzs].n)}render();return}
+  if(d.pzopen){S.pzOpen=true;track('pz_m_open');render();return}
+  if(d.pzm){S.pzOpen=false;if(PZ[d.pzm]&&S.pz!==d.pzm){setPz(d.pzm,'m_'+d.pzm.toLowerCase());toast('המסך הראשי סודר בשביל '+PZ[d.pzm].n)}render();return}
+  if(d.hmore){const id=+d.hmore;S.hmore=S.hmore===id?null:id;if(S.hmore!=null)track('hero_more');render();return}
   if(d.pzh){if(PZ[d.pzh]&&S.pz!==d.pzh){setPz(d.pzh,'h_'+d.pzh.toLowerCase());toast('המסך הראשי סודר בשביל '+PZ[d.pzh].n)}render();return}
   if(d.tpick){const t=TEAMS[+d.tpick];if(!t)return;if(S.smartOn)track('smart_pick');if(!(touched&&S.follows.includes(t.key)))toggleFollow(t.key);leaveTeam();return}
   if(d.qclear){S.q='';S.qClub=null;S.qAdults=false;render();const n=document.getElementById('q');if(n)n.focus();return}
