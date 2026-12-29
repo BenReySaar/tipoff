@@ -27,17 +27,3 @@ jobs:
       - if: failure()
         uses: actions/upload-artifact@v4
         with: { name: live-report, path: 'playwright-report', retention-days: 7 }
-  alert:
-    name: מייל על תקלה
-    needs: [live]
-    if: always() && github.event_name == 'schedule'
-    runs-on: ubuntu-24.04
-    permissions:
-      issues: write
-    steps:
-      - uses: actions/checkout@v4
-      - env:
-          GH_TOKEN: ${{ github.token }}
-          RESULT: ${{ needs.live.result == 'failure' && 'fail' || 'ok' }}
-          WHAT: הבדיקה של האתר החי
-        run: bash test/e2e/alert.sh

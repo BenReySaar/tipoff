@@ -1,6 +1,6 @@
 # טיפ-אוף: the tests before every release, and once a night.
 # On main: when everything passes, the same version is moved to the "live" branch, which Cloudflare puts on the air.
-# When something fails, an issue opens in this repository (GitHub mails the owner), and closes when it passes again.
+# Failures are followed up by Claude (an hourly look at these runs), not by mail.
 name: בדיקות
 on:
   push:
@@ -80,17 +80,3 @@ jobs:
       - name: Move "live" to this version (only forward)
         run: git push origin "${GITHUB_SHA}:refs/heads/live"
 
-  alert:
-    name: מייל על תקלה
-    needs: [code, app, release]
-    if: always() && github.ref == 'refs/heads/main' && github.event_name != 'workflow_dispatch'
-    runs-on: ubuntu-24.04
-    permissions:
-      issues: write
-    steps:
-      - uses: actions/checkout@v4
-      - env:
-          GH_TOKEN: ${{ github.token }}
-          RESULT: ${{ (needs.code.result == 'failure' || needs.app.result == 'failure' || needs.release.result == 'failure') && 'fail' || 'ok' }}
-          WHAT: ${{ github.event_name == 'schedule' && 'הבדיקה הלילית' || 'הבדיקה לפני עלייה לאוויר' }}
-        run: bash test/e2e/alert.sh
