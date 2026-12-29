@@ -12,6 +12,9 @@ test('first visit: find the team, follow it, see the next game', async ({ page, 
   await page.goto('/');
   await appReady(page);
   await closeOverlays(page);
+  // first the characters: each one decides what the main screen shows first
+  await expect(page.getByRole('heading', { name: 'מי אתם?' })).toBeVisible();
+  await page.getByRole('button', { name: /ההורה שמסיע/ }).click();
   const q = page.locator('#q');
   await expect(q).toBeVisible();
   await q.fill(KS_TEAM.name);
@@ -27,6 +30,58 @@ test('first visit: find the team, follow it, see the next game', async ({ page, 
   await expect(page.getByRole('region', { name: 'המשחק הבא' })).toBeVisible();
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('tipoff.follows') || '[]'));
   expect(saved).toContain(KS_TEAM.key);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('tipoff.pz') || 'null'))).toBe('L');
+  expect(errors).toEqual([]);
+});
+
+test('first visit: "דלגו" skips the characters straight to the search', async ({ page, baseURL }) => {
+  const errors = await guard(page, baseURL);
+  await page.goto('/');
+  await appReady(page);
+  await closeOverlays(page);
+  await page.getByRole('button', { name: 'דלגו' }).click();
+  await expect(page.locator('#q')).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+for (const pz of ['L', 'F', 'P']) {
+  test(`main screen of character ${pz}: the next game on top, the rest one tap away`, async ({ page, baseURL }) => {
+    const errors = await guard(page, baseURL);
+    await seedPhone(page, { follows: [KS_TEAM.key], pz });
+    await page.goto('/');
+    await appReady(page);
+    await closeOverlays(page);
+    await expect(page.getByRole('region', { name: 'המשחק הבא' })).toBeVisible();
+    const more = page.locator('details.pz-more');
+    await expect(more).toHaveCount(1);
+    await more.locator('summary').click();
+    await expect(more).toHaveAttribute('open', '');
+    // the character can be changed in help, and the main screen still opens
+    await closeOverlays(page);
+    await tabs(page).getByRole('button', { name: 'עזרה' }).click();
+    const other = pz === 'P' ? /ההורה שמסיע/ : /שחקנ/;
+    await page.locator('.pz-card').filter({ hasText: other }).click();
+    await closeOverlays(page);
+    await tabs(page).getByRole('button', { name: 'המשחקים שלי' }).click();
+    await closeOverlays(page);
+    await expect(page.getByRole('region', { name: 'המשחק הבא' })).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+}
+
+test('a family from before is asked once who they are, and "לא עכשיו" keeps the screen as it was', async ({ page, baseURL }) => {
+  const errors = await guard(page, baseURL);
+  await seedPhone(page, { follows: [KS_TEAM.key], asked: false });
+  await page.goto('/');
+  await appReady(page);
+  const dlg = page.getByRole('dialog', { name: 'מי אתם?' });
+  await expect(dlg).toBeVisible();
+  await dlg.getByRole('button', { name: 'לא עכשיו' }).click();
+  await expect(dlg).toBeHidden();
+  await expect(page.locator('details.pz-more')).toHaveCount(0);
+  await page.reload();
+  await appReady(page);
+  await expect(page.getByRole('dialog', { name: 'מי אתם?' })).toBeHidden();
   expect(errors).toEqual([]);
 });
 

@@ -9,7 +9,11 @@ const KS_TEAM = ksTeam(3); // its own team: pressing buttons here never touches 
 const teamId = KS_TEAM.id;
 const nav = name => async page => { await page.getByRole('navigation', { name: 'ניווט ראשי' }).getByRole('button', { name }).click(); await page.waitForTimeout(200); };
 const SCREENS = [
-  { name: 'first screen (no team yet)', follows: [], path: '/' },
+  { name: 'who are you (no team, no character yet)', follows: [], path: '/' },
+  { name: 'first screen (no team yet)', follows: [], pz: 'L', path: '/' },
+  { name: 'my games, the parent who drives', follows: [KS_TEAM.key], pz: 'L', path: '/' },
+  { name: 'my games, the fan', follows: [KS_TEAM.key], pz: 'F', path: '/' },
+  { name: 'my games, the player', follows: [KS_TEAM.key], pz: 'P', path: '/' },
   { name: 'my games', follows: [KS_TEAM.key], path: '/' },
   { name: 'alerts and calendar', follows: [KS_TEAM.key], path: '/', then: nav('התראות ויומן') },
   { name: 'help', follows: [KS_TEAM.key], path: '/', then: nav('עזרה') },
@@ -27,7 +31,7 @@ for (const s of SCREENS) {
     const origin = new URL(baseURL).origin;
     page.context().on('page', p => p.close().catch(() => {})); // links that open a new tab
     const errors = await guard(page, baseURL);
-    await seedPhone(page, { follows: s.follows });
+    await seedPhone(page, { follows: s.follows, pz: s.pz });
     const open = async () => {
       await page.goto(s.path);
       await appReady(page);

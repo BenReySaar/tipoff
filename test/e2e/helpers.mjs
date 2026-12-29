@@ -30,16 +30,19 @@ export async function guard(page, baseURL, { readOnly = false } = {}) {
 }
 
 // A phone that already follows these teams (and has seen the one-time notices).
-export async function seedPhone(page, { follows = [], device = crypto.randomUUID() } = {}) {
-  await page.addInitScript(([follows, device]) => {
+// pz: the character chosen in "מי אתם?" ('L', 'F', 'P'; none = the screen as before). asked: the one-time "מי אתם?" window was already answered.
+export async function seedPhone(page, { follows = [], device = crypto.randomUUID(), pz = null, asked = true } = {}) {
+  await page.addInitScript(([follows, device, pz, asked]) => {
     // runs in every page the browser opens, including blocked or error pages where storage is closed: only on the app itself
     try { if (!/^https?:$/.test(location.protocol) || sessionStorage.getItem('seeded')) return; sessionStorage.setItem('seeded', '1'); } catch (e) { return; }
     const set = (k, v) => localStorage.setItem(k, JSON.stringify(v));
     set('tipoff.device', device);
     if (follows.length) { set('tipoff.touched', true); set('tipoff.follows', follows); }
     set('tipoff.kspop', true); set('tipoff.new2', true);
+    if (asked) set('tipoff.pzAsked', 1);
+    if (pz) set('tipoff.pz', pz);
     set('tipoff.onb', { welcomed: true, promoPrac: true, installedSeen: true, visits: 3, nudged: true });
-  }, [follows, device]);
+  }, [follows, device, pz, asked]);
   return device;
 }
 

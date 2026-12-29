@@ -571,6 +571,18 @@ button.prow{width:100%;background:none;border:0;border-bottom:1px solid var(--li
 .v2 .seg{background:var(--card)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .gtag{background:#1E3354;color:#C9DAF5}:root:not([data-theme="light"]) .gtag.f{background:#4A1F33;color:#F6C9DC}}
 :root[data-theme="dark"] .gtag{background:#1E3354;color:#C9DAF5}:root[data-theme="dark"] .gtag.f{background:#4A1F33;color:#F6C9DC}
+/* who are you: the three characters (29.12) */
+.pz h1{margin:0}.pz-pre{margin:0;color:var(--accent);font-weight:700;font-size:14px}
+.pz-list{display:flex;flex-direction:column;gap:10px}
+.pz-card{display:flex;gap:12px;align-items:center;text-align:start;background:var(--card);border:1.5px solid var(--line);border-radius:18px;padding:10px 12px;color:var(--ink);font:inherit;cursor:pointer;width:100%}
+.pz-card[aria-pressed=true]{border-color:var(--navy);box-shadow:0 0 0 2px var(--navy) inset}
+.pz-figs{position:relative;width:132px;height:100px;flex-shrink:0;border-radius:14px;display:flex;align-items:flex-end;justify-content:center;overflow:visible}
+.pz-figs img{height:108px;width:auto;margin-bottom:-2px;transform-origin:50% 100%;filter:drop-shadow(0 4px 5px rgba(16,25,43,.22))}
+.pz-figs img+img{margin-inline-start:-6px}
+.pz-t{display:flex;flex-direction:column;gap:2px}.pz-t b{font-size:17px;color:var(--navy)}
+.pz-skip{align-self:center}
+.pz-more>summary{font-weight:700}.pz-more-b{display:flex;flex-direction:column;gap:14px;padding-bottom:8px}
+@media (prefers-reduced-motion:no-preference){.pz-figs img{animation:pzsway 2.4s ease-in-out infinite}.pz-figs img+img{animation-delay:.3s}@keyframes pzsway{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-4px) rotate(2deg)}}}
 </style>
 <script>try{const t=JSON.parse(localStorage.getItem("tipoff.theme")||"null");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
 <style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}[hidden]{display:none!important}</style>
@@ -648,6 +660,7 @@ let touched=store.get('tipoff.touched',false);
 const S={view:'my',dev:null,pushTried:false,weekOff:0,day:null,dayWeek:null,findMode:'full',justAdded:null,res:store.get('tipoff.res',[]).filter(k=>k in KEY),follows:(touched?store.get('tipoff.follows',[]):sampleFollows()).filter(k=>k in KEY),
   filter:'all',gender:'M',age:null,league:null,q:'',showUp:6,
   alerts:store.get('tipoff.alerts',{change:true,eve:true,result:!touched})}; // results on for new families; families from before keep what they had
+{const z=store.get('tipoff.pz',null);S.pz=['L','F','P'].includes(z)?z:null} // the character the family chose (29.12): sets what the main screen shows first
 
 /* ---------- helpers ---------- */
 const DAYS=['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'];
@@ -1624,6 +1637,7 @@ if(inv){if(touched&&S.follows.includes(inv.key))S.filter=inv.key;else S.invite=i
 S.onb=store.get('tipoff.onb',{});
 {const m=location.pathname.match(/^\/team\/(\d+)\/?$/);if(m){const t=TEAMS.find(x=>x.id===+m[1]);if(t){S.team={ti:t.i,from:null,all:false};S.teamDepth=0;try{history.replaceState({tp:1,ti:t.i,from:null},'',location.pathname)}catch(e){}S.teamLink=1}else{try{history.replaceState(null,'','/')}catch(e){}}}}
 if(params.get('g')==='home'&&!/FBAN|FBAV|FB_IAB|FB4A|Instagram/i.test(navigator.userAgent||'')&&!(matchMedia('(display-mode: standalone)').matches||navigator.standalone===true)&&!store.get('tipoff.hgAuto',0))store.set('tipoff.hgWant',1);
+S.pzAsk=touched&&S.follows.length>0&&!S.pz&&!store.get('tipoff.pzAsked',0)&&!S.team&&!S.invite;
 S.welcome=false;S.newcomer=!S.team&&!S.invite&&!touched&&!S.onb.welcomed;if(S.newcomer){S.view='find';S.onb.welcomed=true;store.set('tipoff.onb',S.onb)}
 {const sl=params.get('l'),li=sl?LEAGUES.findIndex(L=>L.slug===sl):-1;if(li>=0&&!S.team&&!S.invite){S.view='find';S.findMode=null;S.age=LEAGUES[li].age;S.league=li;S.fromRound=li;S.newcomer=false;S.onb.welcomed=true;store.set('tipoff.onb',S.onb)}}
 {const rf=(params.get('ref')||'').toLowerCase();if(/^[a-f0-9]{6}$/.test(rf))S.refIn=rf}
@@ -1805,8 +1819,8 @@ function forgetSheet(){return sheet(`<h2 tabindex="-1" data-autofocus>למחוק
   <p class="sub">נמחקים מהשרת: הקבוצות שבחרתם, הכינויים, האימונים, הגדרות והרשמת ההתראות, נתוני השימוש וההודעות ששלחתם. גם הנתונים בטלפון הזה יתאפסו.</p>
   <p class="sub">יומן שחיברתם יפסיק להתעדכן. אפשר להסיר אותו מאפליקציית היומן.</p>
   <button class="btn wide danger" data-forget="yes">מחיקה</button><button class="linkbtn sh-skip" data-forget="no">ביטול</button>`,'מחיקת המידע שלי')}
-function overlay(){return S.pimg?pimgSheet():S.cityOpen?citySheet():S.liveG!=null?liveSheet():S.newPop?newSheet():S.plPick?plPickSheet():S.plAsk?plSheet():S.story?storySheet():S.ksPop?ksPopSheet():S.followAsk!=null?followSheet():S.repG!=null?repSheet():S.forgetAsk?forgetSheet():S.pracTeam?practiceSheet():S.pday?pdaySheet():S.pracPick?pracPickSheet():S.menu?teamMenu():S.edit?editSheet():S.pushDone?pushDoneSheet():S.rshare?rshareSheet():S.inappSh?inappSheet():S.howto?howtoSheet():S.pushAsk?pushAskSheet():S.invite?inviteSheet():S.installed?installedSheet():S.promo&&S.view==='my'?promoSheet():S.welcome&&S.view==='my'?welcomeSheet():''}
-function closeSmall(){if(S.pimg){S.pimg=null;S.pimEdit=null;return}if(S.cityOpen){S.cityOpen=false;S.cityQ='';return}if(S.liveG!=null){S.liveG=null;return}if(S.newPop){S.newPop=false;store.set('tipoff.new2',true);return}if(S.plPick){S.plPick=false;return}if(S.plAsk){S.plAsk=null;S.plErr='';S.plDraft=null;S.plDelAsk=false;return}if(S.story){S.story=null;return}if(S.followAsk!=null){S.followAsk=null;return}if(S.repG!=null){S.repG=null;S.pErr='';return}if(S.occ){S.occ=null;S.pErr='';return}if(S.pday){S.pday=null;S.pdayDel=false;return}if(S.pracTeam){S.pracTeam=null;S.pracDraft=null;S.pdelAsk=null;S.pErr='';S.pdemo=false;return}if(S.pracPick){S.pracPick=false;return}if(S.promo){S.promo=false;S.onb.promoPrac=true;saveOnb();return}if(S.menu&&S.edit){S.menu=null;S.menuConfirm=false;return}S.menu=null;S.menuConfirm=false;S.forgetAsk=false;S.howto=false;S.howtoAuto=false;S.inappSh=false;S.pushDone=false;S.rshare=null;S.edit=false;S.editConfirm=null;S.pushAsk=false;if(S.installed){S.installed=false;S.onb.installedSeen=true;saveOnb()}}
+function overlay(){return S.pimg?pimgSheet():S.cityOpen?citySheet():S.liveG!=null?liveSheet():S.newPop?newSheet():S.plPick?plPickSheet():S.plAsk?plSheet():S.story?storySheet():S.ksPop?ksPopSheet():S.followAsk!=null?followSheet():S.repG!=null?repSheet():S.forgetAsk?forgetSheet():S.pracTeam?practiceSheet():S.pday?pdaySheet():S.pracPick?pracPickSheet():S.menu?teamMenu():S.edit?editSheet():S.pushDone?pushDoneSheet():S.rshare?rshareSheet():S.inappSh?inappSheet():S.howto?howtoSheet():S.pushAsk?pushAskSheet():S.invite?inviteSheet():S.installed?installedSheet():S.pzAsk&&S.view==='my'?pzSheet():S.promo&&S.view==='my'?promoSheet():S.welcome&&S.view==='my'?welcomeSheet():''}
+function closeSmall(){if(S.pzAsk){S.pzAsk=false;store.set('tipoff.pzAsked',1);track('pz_later');return}if(S.pimg){S.pimg=null;S.pimEdit=null;return}if(S.cityOpen){S.cityOpen=false;S.cityQ='';return}if(S.liveG!=null){S.liveG=null;return}if(S.newPop){S.newPop=false;store.set('tipoff.new2',true);return}if(S.plPick){S.plPick=false;return}if(S.plAsk){S.plAsk=null;S.plErr='';S.plDraft=null;S.plDelAsk=false;return}if(S.story){S.story=null;return}if(S.followAsk!=null){S.followAsk=null;return}if(S.repG!=null){S.repG=null;S.pErr='';return}if(S.occ){S.occ=null;S.pErr='';return}if(S.pday){S.pday=null;S.pdayDel=false;return}if(S.pracTeam){S.pracTeam=null;S.pracDraft=null;S.pdelAsk=null;S.pErr='';S.pdemo=false;return}if(S.pracPick){S.pracPick=false;return}if(S.promo){S.promo=false;S.onb.promoPrac=true;saveOnb();return}if(S.menu&&S.edit){S.menu=null;S.menuConfirm=false;return}S.menu=null;S.menuConfirm=false;S.forgetAsk=false;S.howto=false;S.howtoAuto=false;S.inappSh=false;S.pushDone=false;S.rshare=null;S.edit=false;S.editConfirm=null;S.pushAsk=false;if(S.installed){S.installed=false;S.onb.installedSeen=true;saveOnb()}}
 function saveNicks(){store.set('tipoff.nicks',S.nicks)}
 function removeTeam(key){const t=TEAMS[KEY[key]];delete S.nicks[key];saveNicks();if(S.filter===key)S.filter='all';
   setFollows(S.follows.filter(k=>k!==key));if(S.follows.length<2)S.filter='all';track('remove_team');toast((t?t.name:'הקבוצה')+' הוסרה')}
@@ -1967,6 +1981,16 @@ function todayBlock(ts){const day=d=>d.toDateString(),seen=new Set(),list=[];
       <b>${esc(t.name)} נגד ${esc(o.name)}</b>${done?`<span class="td-res">${my>op?'ניצחון':my<op?'הפסד':'תיקו'} ${my}–${op}</span>`:`<span class="sub">${esc(V.name)}${V.addr?', '+esc(V.addr):''}</span>`}</div></div>
       ${done?'':`${liveLine(g,t)}${liveBtn(g)}<div class="td-a"><a class="pr" href="${waze(g)}" target="_blank" rel="noopener" data-ev="today_waze">${ic.go}Waze</a><a href="${gmaps(g)}" target="_blank" rel="noopener" data-ev="today_gmaps">${ic.pin}מפות</a><a href="${cafe(g)}" target="_blank" rel="noopener" data-ev="today_cafe">${ic.cup}קפה</a></div>`}</div>`};
   return `<section class="sec tdy"><h2>המשחקים של היום</h2><p class="sub">${nGames(list.length)}, כל הקבוצות שלכם במקום אחד</p>${list.filter(x=>played(x.g)).map(card).join('')}${warn}${open.map(card).join('')}</section>`}
+/* ---------- who are you: three characters, each sees its own main screen first (29.12). Nothing is removed: what a character
+   doesn't need on top is one tap away, in "עוד על הקבוצה". No choice yet = the main screen as before. ---------- */
+const PZ={L:{n:'ההורה שמסיע',s:'מתי, איפה, ואם משהו זז',img:'driver',bg:'#E3EAF6'},F:{n:'האוהד/ת השרוף/ה',s:'גם טבלה, יריבות ונקודות של השחקן',img:'fan',bg:'#FBE3D7'},P:{n:'שחקנ/ית',s:'הטבלה, המשחק הבא והנקודות שלי',img:'player',bg:'#FDEBC8'}};
+function setPz(k,how){S.pz=k;store.set('tipoff.pz',k);store.set('tipoff.pzAsked',1);track('pz_'+(how||k.toLowerCase()))}
+const pzCards=attr=>Object.entries(PZ).map(([k,p])=>`<button class="pz-card" ${attr}="${k}" aria-pressed="${S.pz===k}"><span class="pz-figs" style="background:${p.bg}" aria-hidden="true"><img src="/media/pz/${p.img}-a.webp" alt=""><img src="/media/pz/${p.img}-b.webp" alt=""></span><span class="pz-t"><b>${p.n}</b><span class="sub">${p.s}</span></span></button>`).join('');
+function viewWho(){if(!S.pzT){S.pzT=1;setTimeout(()=>track('pz_view'))}
+  return `<section class="sec pz"><p class="pz-pre">כל המשחקים של הילד או הילדה, במקום אחד</p><h1>מי אתם?</h1><p class="sub">בחרו לפי מה שמעניין אתכם. כל אחד במשפחה יכול לבחור כל דמות, ואפשר לשנות בכל רגע בעזרה.</p><div class="pz-list">${pzCards('data-pz')}</div><button class="linkbtn pz-skip" data-pz="skip">דלגו</button></section>`}
+function pzSheet(){return sheet(`<h2 tabindex="-1" data-autofocus>מי אתם?</h2><p class="sub">בחרו דמות, והמסך הראשי יציג קודם את מה שחשוב לה. שום דבר לא נעלם: השאר נמצא בלחיצה, ואפשר לשנות בכל רגע בעזרה.</p><div class="pz-list">${pzCards('data-pzs')}</div><button class="btn ghost" data-pzs="no">לא עכשיו</button>`,'מי אתם?')}
+const pzMore=h=>h&&h.trim()?`<details class="tbl pz-more"><summary>עוד על הקבוצה</summary><div class="pz-more-b">${h}</div></details>`:'';
+const openTbl=h=>h.replace('<details class="tbl">','<details class="tbl" open>');
 function viewMy(){
   const title=`<div class="ptitle"><h1>הקבוצות שלי</h1><div class="pt-btns">${touched&&S.follows.length?'<button class="addbtn ghost" data-edit="1">עריכה</button><button class="addbtn ghost" data-paddtop="1">'+(S.prac.some(p=>S.follows.includes(p.team))?'אימונים':'+ אימון')+'</button>':''}${plBtns(S.follows.map(k=>TEAMS[KEY[k]]).filter(Boolean))}<button class="addbtn" data-go="find">+ קבוצה</button></div></div>`;
   if(!S.follows.length) return `${title}<div class="empty"><h2>עוד לא בחרתם קבוצה</h2><p class="sub">מחפשים את הקבוצה של הילד, והמשחק הבא מופיע כאן.</p><button class="btn" data-go="find">מציאת קבוצה</button></div>${resultsBlock()}`;
@@ -1978,8 +2002,19 @@ function viewMy(){
      ${S.follows.map(k=>{const t=TEAMS[KEY[k]];return `<button class="chip" data-f="${esc(k)}" aria-pressed="${S.filter===k}">${dot(k)}${esc(t.name)}<small>${nickOf(k)?esc(nickOf(k)):ageLabel(t.lg)}</small></button>`}).join('')}</div>`:'';
   const up=upcomingOf(ts),past=[];ts.forEach(t=>t.games.forEach(g=>{if(isPast(g))past.push({g,t})}));past.sort((x,y)=>y.g.date-x.g.date);
   const demo=!touched?'<div class="banner">אלה שתי קבוצות לדוגמה מהלוח האמיתי. לחצו "+ קבוצה" כדי לבחור את שלכם.</div>':'';
-  const head=`${title}${inAppBar()}${plOpenBlock(all)}<p class="summary">${summary(all)}</p>${topShare(ts[0])}${demo}${chips}${(n=>n||pimgNewCard()||homeCard())(nudgeCard(all,ts))}${weekStrip(all)}`;
+  const pz=touched?S.pz:null,wk=weekStrip(all);
+  const head=`${title}${inAppBar()}${plOpenBlock(all)}<p class="summary">${summary(all)}</p>${topShare(ts[0])}${demo}${chips}${(n=>n||pimgNewCard()||homeCard())(nudgeCard(all,ts))}${pz&&pz!=='L'?'':wk}`;
   const pastBlock=past.length?`<section class="sec"><h2>תוצאות אחרונות</h2><div class="list">${past.slice(0,4).map((x,i)=>row(x.g,x.t,multi)).join('')}</div></section>`:'';
+  const pastOne=past.length?`<section class="sec"><h2>התוצאה האחרונה</h2><div class="list">${row(past[0].g,past[0].t,multi)}</div></section>`:'';
+  const pastRest=past.length>1?`<section class="sec"><h2>תוצאות קודמות</h2><div class="list">${past.slice(1,4).map(x=>row(x.g,x.t,multi)).join('')}</div></section>`:'';
+  const invite=touched?inviteBlock(ts):'';
+  if(multi&&pz){
+    const nexts=ts.map(t=>({t,g:t.games.find(g=>!isPast(g))})).filter(x=>x.g).sort((a,b)=>a.g.date-b.g.date);
+    const nx=`<section class="sec"><h2>המשחק הבא של כל קבוצה</h2>${nexts.map(x=>nextCard(x.g,x.t)).join('')||'<p class="sub">אין משחקים קרובים.</p>'}</section>`;
+    const month=comingMonth(ts,new Set(nexts.map(x=>x.g.i))),rounds=roundCards(ts),res=resultsBlock();
+    if(pz==='L')return `${head}${todayBlock(ts)}${nx}${month}${pastOne}${invite}${pzMore(rounds+pastRest+res)}`;
+    if(pz==='F')return `${head}${todayBlock(ts)}${nx}${rounds}${pastBlock}${res}${pzMore(wk+month+invite)}`;
+    return `${head}${todayBlock(ts)}${nx}${rounds}${month}${pastBlock}${pzMore(wk+res+invite)}`}
   if(multi){
     const nexts=ts.map(t=>({t,g:t.games.find(g=>!isPast(g))})).filter(x=>x.g).sort((a,b)=>a.g.date-b.g.date);
     return `${head}${todayBlock(ts)}
@@ -1988,6 +2023,12 @@ function viewMy(){
      ${comingMonth(ts,new Set(nexts.map(x=>x.g.i)))}
      ${pastBlock}${resultsBlock()}${touched?inviteBlock(ts):''}`}
   const t=ts[0],next=up[0],rest=up.slice(1);
+  if(pz){
+    const heroH=next?hero(next.g,next.t):`<div class="empty"><p>אין משחקים קרובים בלוח.</p><button class="linkbtn" data-menu-open="${esc(t.key)}">אפשרויות לקבוצה</button></div>`;
+    const pl=plAddLine(ts),rounds=roundCards(ts),month=comingMonth(ts,new Set(next?[next.g.i]:[])),tbl=standings(t.lg,t.i),res=resultsBlock();
+    if(pz==='L')return `${head}${heroH}${month}${pastOne}${invite}${pzMore(pl+rounds+pastRest+tbl+res)}`;
+    if(pz==='F')return `${head}${heroH}${pl}${openTbl(tbl)}${pastBlock}${rounds}${res}${pzMore(wk+month+invite)}`;
+    return `${head}${openTbl(tbl)}${heroH}${pl}${month}${pastBlock}${rounds}${pzMore(wk+res+invite)}`}
   return `${head}
    ${next?hero(next.g,next.t):`<div class="empty"><p>אין משחקים קרובים בלוח.</p>${touched?`<button class="linkbtn" data-menu-open="${esc(t.key)}">אפשרויות לקבוצה</button>`:''}</div>`}
    ${plAddLine(ts)}${roundCards(ts)}
@@ -2074,6 +2115,7 @@ function parentsLine(){
   if(S.pc===undefined){S.pc=null;fetch('/api/count').then(r=>r.json()).then(j=>{S.pc=+j.n||0;if(S.view==='find')render()}).catch(()=>{S.pc=0})}
   const n=Math.floor((S.pc||0)/100)*100;return n>=100?`<p class="val">יותר מ-${n} הורים כבר עוקבים אחרי הקבוצות שלהם</p>`:''}
 function viewFind(){
+  if(!S.pz&&!(touched&&S.follows.length)&&S.findMode==='full')return viewWho();
   const q=S.q.trim();
   const root=!S.age&&q.length<2&&S.findMode!=='res';
   if(!S.fvT&&!(touched&&S.follows.length)&&S.findMode!=='res'){S.fvT=1;setTimeout(()=>track('find_view'))}
@@ -2307,6 +2349,7 @@ function viewHelp(){
    <section class="sec"><h2>שאלות נפוצות</h2><div class="faqs">${faq}</div></section>
    <section class="sec"><h2>במה אפשר לעזור?</h2><div class="topics">${topics}</div></section>
    ${ideaBox()}
+   <section class="sec"><h2>הדמות שלי</h2><p class="sub">קובעת מה מופיע קודם במסך הראשי. כל השאר נמצא ב"עוד על הקבוצה".</p><div class="pz-list">${pzCards('data-pzh')}</div></section>
    <section class="sec"><h2>תצוגה</h2><div class="seg seg3" role="group" aria-label="תצוגה בהירה או כהה">${[['auto','לפי הטלפון'],['light','בהירה'],['dark','כהה']].map(([k,l])=>`<button data-theme-set="${k}" aria-pressed="${(store.get('tipoff.theme','auto')||'auto')===k}">${l}</button>`).join('')}</div></section>
    <section class="sec privacy-box"><h2>הפרטיות שלכם</h2><p class="sub">אין הרשמה. נשמרות רק הקבוצות וההגדרות, ואפשר למחוק הכול בלחיצה.</p>
      <button class="btn ghost danger-t" data-forget="ask">מחיקת המידע שלי</button>
@@ -2332,6 +2375,8 @@ function render(){
   if(store.get('tipoff.hgWant',0)&&!IN_SOCIAL&&touched&&S.follows.length&&!S.team&&!overlay()){store.set('tipoff.hgWant',0);const k=installKind();
     if(k!=='done'&&k!=='desktop'){S.howto=true;S.howtoAuto=false;store.set('tipoff.hgAuto',1);setTimeout(()=>track('howto_inapp'))}}
   window.__view=S.team?'team':S.view;
+  {const v=S.team?'team':S.view==='find'&&!S.pz&&!(touched&&S.follows.length)&&S.findMode==='full'?'who':S.view;if(S.svLast!==v){S.svLast=v;setTimeout(()=>track('sv_'+v))}}
+  if(!S.odT){S.odT=1;const h=new Date().getHours();setTimeout(()=>track('od_'+(h<6?'night':h<12?'morning':h<17?'noon':h<22?'evening':'night')))}
   if(S.openPimg&&S.follows.length&&!overlayOpen()){S.openPimg=0;store.set('tipoff.pimgNew',1);openPrac()}
   if(S.ksWant&&!S.ksPop&&!overlayOpen()&&!S.view.startsWith('find')){S.ksWant=false;setTimeout(()=>{if(!overlayOpen()&&!store.get('tipoff.kspop',false)){S.ksPop=true;track('ks_pop');render()}},600)}
   const app=document.getElementById('app');
@@ -2357,12 +2402,13 @@ function render(){
   if(q)q.addEventListener('input',e=>{S.q=e.target.value;S.qAdults=false;if(!S.fT3&&S.q.trim().length>=2&&S.findMode!=='res'){S.fT3=1;track('find_search')}const pos=e.target.selectionStart;render();const n=document.getElementById('q');n.focus();n.setSelectionRange(pos,pos)});
 }
 document.addEventListener('click',e=>{
+  if(!S.faT){const el=e.target.closest('a[data-ev],button,a[href]');if(el){S.faT=1;const k=el.dataset.ev||Object.keys(el.dataset)[0]||(el.closest('nav.tabs')?'tab':el.tagName==='A'?'link':'btn');track(('fa_'+k).toLowerCase().replace(/[^a-z0-9_]/g,'').slice(0,24))}}
   {const ng=e.target.closest('[data-ngdone]');if(ng){const id=ng.dataset.ngdone;NG.no[id]=true;saveNg();S.ngCur=null;S.ngHide=true;track('ng_'+id+'_go')}}
   {const ca=e.target.closest('a[data-ev="cal_sub"],a[data-ev="upd_cal"],a[data-ev="ng_upd_cal"],a[data-ev="added_cal"],a[data-ev="moved_cal"],a[data-ev="hero_cal"],a[data-ev="pa_cal"]');if(ca){store.set('tipoff.calTry',Date.now());if(ca.dataset.pagone)S.paGone=1;setTimeout(render,400)}}
   {const mv=e.target.closest('[data-movedgo]');if(mv){S.movedHide=true;track('moved_ask_'+mv.dataset.movedgo)}}
   const a=e.target.closest('a[data-ev]');if(a){track(a.dataset.ev);if(a.dataset.pkdone){S.onb.nudged=true;saveOnb()}if(a.dataset.ngdone)setTimeout(render,300);if(a.dataset.pushdone){S.pushDone=false;setTimeout(render,300)}if(a.dataset.rsdone){S.rshare=null;setTimeout(render,300)}if(a.dataset.upddone){S.pushAsk=false;setTimeout(()=>{render();toast('המשחקים בדרך ליומן שלכם')},400)}if(a.dataset.growdone){if(a.dataset.growdone==='prac')S.pshare=null;else S.chgSess=null;setTimeout(render,300)}return}
   if(e.target.closest('.scrim')&&S.ksPop){S.ksPop=false;store.set('tipoff.kspop',true);track('ks_new_no');render();return}
-  if(e.target.closest('.scrim')&&(S.pimg||S.cityOpen||S.liveG!=null||S.newPop||S.plPick||S.plAsk||S.story||S.followAsk!=null||S.opp||S.repG!=null||S.menu||S.forgetAsk||S.howto||S.inappSh||S.pushDone||S.rshare||S.installed||S.edit||S.pushAsk||S.pracTeam||S.pracPick||S.promo||S.pday)){closeSmall();render();return}
+  if(e.target.closest('.scrim')&&(S.pzAsk||S.pimg||S.cityOpen||S.liveG!=null||S.newPop||S.plPick||S.plAsk||S.story||S.followAsk!=null||S.opp||S.repG!=null||S.menu||S.forgetAsk||S.howto||S.inappSh||S.pushDone||S.rshare||S.installed||S.edit||S.pushAsk||S.pracTeam||S.pracPick||S.promo||S.pday)){closeSmall();render();return}
   if(e.target.closest('.scrim')){if(S.invite)track('invite_dismiss');if(S.invite){S.invite=null;syncURL()}S.welcome=false;S.onb.welcomed=true;saveOnb();render();return}
   const b=e.target.closest('button');if(!b)return;
   if(b.closest('nav.tabs')){if(S.team){S.team=null;S.teamDepth=0;try{history.replaceState(null,'','/')}catch(e){}}S.view=b.dataset.v;S.findMode='full';if(S.view==='help')S.me=null;if(S.view==='my')afterFirstTeam();render();scrollTo(0,0);return}
@@ -2371,6 +2417,9 @@ document.addEventListener('click',e=>{
   if(d.growx){if(d.growx==='prac')S.pshare=null;else{S.chgSess=null;store.set('tipoff.chgNo',store.get('tipoff.chgNo',0)+1)}track('grow_'+d.growx+'_no');render();return}
   if(d.opp){openTeam(+d.opp,d.oppf!=null?+d.oppf:null);return}
   if(d.pv){openTeam(+d.pv,null,true);return}
+  if(d.pz){if(d.pz==='skip')setPz('L','skip');else if(PZ[d.pz])setPz(d.pz);render();scrollTo(0,0);return}
+  if(d.pzs){if(d.pzs==='no')closeSmall();else if(PZ[d.pzs]){setPz(d.pzs,'a_'+d.pzs.toLowerCase());S.pzAsk=false;toast('המסך הראשי סודר בשביל '+PZ[d.pzs].n)}render();return}
+  if(d.pzh){if(PZ[d.pzh]&&S.pz!==d.pzh){setPz(d.pzh,'h_'+d.pzh.toLowerCase());toast('המסך הראשי סודר בשביל '+PZ[d.pzh].n)}render();return}
   if(d.tpick){const t=TEAMS[+d.tpick];if(!t)return;if(S.smartOn)track('smart_pick');if(!(touched&&S.follows.includes(t.key)))toggleFollow(t.key);leaveTeam();return}
   if(d.qclear){S.q='';S.qClub=null;S.qAdults=false;render();const n=document.getElementById('q');if(n)n.focus();return}
   if(d.qset){S.q=d.qset;S.qClub=null;S.qAdults=false;track('find_suggest');render();return}
@@ -2548,7 +2597,7 @@ document.addEventListener('click',e=>{
   else if(d.topic){S.helpOpen=S.helpOpen===d.topic?null:d.topic;render();if(S.helpOpen){const el=document.querySelector('.topic.open');if(el)el.scrollIntoView({block:'nearest',behavior:'smooth'})}}
   else if(d.al){S.alerts[d.al]=!S.alerts[d.al];store.set('tipoff.alerts',S.alerts);syncState('prefs');render()}
 });
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.ksPop){S.ksPop=false;store.set('tipoff.kspop',true);render();return}if(e.key==='Escape'&&(S.newPop||S.plPick||S.plAsk||S.story||S.followAsk!=null||S.opp||S.repG!=null||S.menu||S.forgetAsk||S.howto||S.inappSh||S.pushDone||S.rshare||S.installed||S.edit||S.pushAsk||S.pracTeam||S.pracPick||S.promo||S.pday)){const k=S.menu;closeSmall();render();const b=k&&document.querySelector(`[data-menu-open="${CSS.escape(k)}"]`);if(b)b.focus();return}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.ksPop){S.ksPop=false;store.set('tipoff.kspop',true);render();return}if(e.key==='Escape'&&S.pzAsk){closeSmall();render();return}if(e.key==='Escape'&&(S.newPop||S.plPick||S.plAsk||S.story||S.followAsk!=null||S.opp||S.repG!=null||S.menu||S.forgetAsk||S.howto||S.inappSh||S.pushDone||S.rshare||S.installed||S.edit||S.pushAsk||S.pracTeam||S.pracPick||S.promo||S.pday)){const k=S.menu;closeSmall();render();const b=k&&document.querySelector(`[data-menu-open="${CSS.escape(k)}"]`);if(b)b.focus();return}
   if(e.key==='Escape'&&(S.invite||S.welcome)){if(S.invite){S.invite=null;syncURL()}S.welcome=false;S.onb.welcomed=true;saveOnb();render()}});
 document.addEventListener('submit',e=>{const plf=e.target.dataset&&e.target.dataset.plform;if(plf){e.preventDefault();const f=e.target;
   if(plf==='setup'){const k=S.plAsk.setup,nm=f.querySelector('#pl-n').value.trim().slice(0,16),num=f.querySelector('#pl-num').value.replace(/\D/g,'').slice(0,3),isNew=!S.players[k];

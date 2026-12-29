@@ -225,6 +225,34 @@ export async function statsPage(env, pack) {
   const slow = await DB.prepare(`SELECT day, type, COUNT(DISTINCT device) d, SUM(n) n FROM activity WHERE type IN ('slow_open5','slow_open15','stale_open','stale_reload') AND day >= ? GROUP BY day, type ORDER BY day DESC`)
     .bind(daysAgo(13)).all().then(r => r.results).catch(() => []);
 
+  // by character ("מי אתם?", from 29.12): the last character each phone chose, and how those phones use the app
+  const pzRows = await DB.prepare("SELECT device, type, day, n FROM activity WHERE (type >= 'pz_' AND type < 'pz`') OR (type >= 'fa_' AND type < 'fa`') OR (type >= 'od_' AND type < 'od`') OR (type >= 'sv_' AND type < 'sv`')")
+    .all().then(r => r.results).catch(() => []);
+  const PZN = { l: 'ההורה שמסיע', f: 'האוהד/ת השרוף/ה', p: 'שחקנ/ית' };
+  const OD = { od_morning: 'בוקר', od_noon: 'צהריים', od_evening: 'ערב', od_night: 'לילה' };
+  const SV = { sv_my: 'המשחקים שלי', sv_team: 'עמוד קבוצה', sv_find: 'חיפוש קבוצה', sv_alerts: 'התראות ויומן', sv_help: 'עזרה', sv_season: 'עונה מלאה', sv_who: 'מי אתם?' };
+  const pzOf = new Map(); let pzLater = 0, pzViewed = 0, pzFirst = null;
+  for (const r of pzRows) {
+    if (!r.type.startsWith('pz_')) continue;
+    if (!pzFirst || r.day < pzFirst) pzFirst = r.day;
+    if (r.type === 'pz_later') { pzLater++; continue; }
+    if (r.type === 'pz_view') { pzViewed++; continue; }
+    const m = r.type === 'pz_skip' ? 'l' : (r.type.match(/^pz_(?:a_|h_)?([lfp])$/) || [])[1];
+    if (!m) continue;
+    const cur = pzOf.get(r.device);
+    if (!cur || r.day >= cur.day) pzOf.set(r.device, { p: m, day: r.day, skip: r.type === 'pz_skip' || (cur && cur.skip && r.day === cur.day) });
+  }
+  const pzAgg = new Map(Object.keys(PZN).map(k => [k, { k, name: PZN[k], n: 0, skip: 0, f: 0, back: 0, push: 0, fa: new Map(), od: new Map(), sv: new Map() }]));
+  for (const [d, x] of pzOf) { const a = pzAgg.get(x.p); a.n++; if (x.skip) a.skip++; if (follDevs.has(d)) a.f++; if ((opens.get(d)?.size || 0) >= 2) a.back++; if (pushDev.has(d)) a.push++; }
+  for (const r of pzRows) {
+    const x = pzOf.get(r.device); if (!x) continue; const a = pzAgg.get(x.p);
+    if (r.type.startsWith('fa_')) a.fa.set(r.type, (a.fa.get(r.type) || 0) + 1);
+    else if (r.type.startsWith('od_')) a.od.set(r.type, (a.od.get(r.type) || 0) + (r.n || 1));
+    else if (r.type.startsWith('sv_') && r.type !== 'sv_my' && r.type !== 'sv_who') a.sv.set(r.type, (a.sv.get(r.type) || 0) + (r.n || 1));
+  }
+  const topOf = (m, names) => { const e = [...m].sort((a, b) => b[1] - a[1])[0]; return e ? (names ? names[e[0]] || e[0] : e[0].slice(3)) : '—'; };
+  const pzStat = [...pzAgg.values()].map(a => ({ ...a, faTop: topOf(a.fa), odTop: topOf(a.od, OD), svTop: topOf(a.sv, SV) }));
+
   const tile = (n, label, sub = '') => `<div class="t"><b>${typeof n === 'string' ? n : fmt(n)}</b><span>${label}</span>${sub ? `<small>${sub}</small>` : ''}</div>`;
   const table = (rows, cols, head) => `<table>${head ? `<thead><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr></thead>` : ''}<tbody>${rows.map(r => `<tr>${cols.map(c => `<td>${c(r)}</td>`).join('')}</tr>`).join('') || '<tr><td>אין עדיין נתונים</td></tr>'}</tbody></table>`;
   const sortMap = m => [...m].sort((a, b) => b[1] - a[1]);
@@ -341,6 +369,12 @@ ${table(pushes.filter(r => r.kind !== 'test'), [r => esc(PUSH_KIND[r.kind] || r.
 <p class="sub">כמה הורים השתמשו בכל אפשרות (מכשירים שונים)</p>
 <div class="ft">${table(feats.sort((a, b) => (b.c || 0) - (a.c || 0)), [r => esc(r.label) + (r.since ? `<div class="sub">מ־${dmy(r.since)}</div>` : ''), r => fmt(r.c) + `<span class="bar" style="width:${Math.round(60 * (r.c || 0) / Math.max(1, ...feats.map(f => f.c || 0)))}px"></span>`, r => pc(r.c, teamEver.size), r => fmt(r.w)],
   ['', 'מאז שעלה', 'ממי שבחר קבוצה', 'ב־7 ימים'])}</div></section>
+
+<section class="card"><h2>לפי דמות</h2>
+<p class="sub">הדמות שכל טלפון בחר במסך "מי אתם?" (האחרונה, אם שינה)${pzFirst ? `, מ־${dmy(pzFirst)}` : ''}. "דלגו" נספר כהורה שמסיע.</p>
+${table(pzStat, [r => esc(r.name), r => fmt(r.n) + (r.skip ? `<div class="sub">${fmt(r.skip)} דילגו</div>` : ''), r => pc(r.f, r.n), r => pc(r.back, r.n), r => pc(r.push, r.n), r => esc(r.faTop), r => esc(r.odTop), r => esc(r.svTop)],
+  ['', 'בחרו', 'עוקבים היום', 'פתחו ב־2 ימים ומעלה', 'התראות פעילות', 'הלחיצה הראשונה הנפוצה', 'מתי פותחים הכי הרבה', 'מסך נוסף נפוץ'])}
+<p class="sub">ראו את המסך: ${fmt(pzViewed)} · ענו "לא עכשיו" (משפחות מלפני השינוי): ${fmt(pzLater)}</p></section>
 
 <section class="card"><h2>מה ההורים כתבו</h2>
 ${fb.length ? `<div class="fbl">${fb.map(f => {
