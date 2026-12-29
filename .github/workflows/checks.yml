@@ -12,7 +12,7 @@ on:
         type: boolean
         default: false
   schedule:
-    - cron: '0 1 * * *'   # every night, 03:00 in Israel (winter)
+    - cron: '29 0 * * *'   # every night, 02:29 in Israel (winter); off the round hour, where GitHub drops many scheduled runs
 concurrency:
   group: checks-${{ github.ref }}
   cancel-in-progress: false
