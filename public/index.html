@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="לוח משחקי הכדורסל של הילדים: המשחק הבא, ניווט לאולם, יומן שמתעדכן לבד והתראות כשמשהו משתנה. בלי הרשמה.">
-<meta name="theme-color" content="#1C3358">
+<meta name="theme-color" content="#f6f2ee">
 <link rel="manifest" href="/manifest.webmanifest?v=2">
 <link rel="icon" type="image/png" sizes="32x32" href="/icons/icon-32.png?v=2">
 <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png?v=2">
@@ -23,7 +23,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <title>טיפ-אוף</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Hebrew:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Hebrew:wght@400;600;700&family=Rubik:wght@400;500;600;700;800&display=swap">
 <style>
 /* טיפ-אוף. One face (IBM Plex Sans Hebrew), numbers carry the hierarchy.
    Ink on white; orange only where a parent acts or must notice (main button, today, a changed game).
@@ -647,6 +647,94 @@ button.prow{width:100%;background:none;border:0;border-bottom:1px solid var(--li
 .pz-skip{align-self:center}
 .pz-more>summary{font-weight:700}.pz-more-b{display:flex;flex-direction:column;gap:14px;padding-bottom:8px}
 @media (prefers-reduced-motion:no-preference){.pz-figs img{animation:pzsway 2.4s ease-in-out infinite}.pz-figs img+img{animation-delay:.3s}@keyframes pzsway{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-4px) rotate(2deg)}}}
+/* ===== design 3 (29.12): like "המשחקים של בן" — warm paper page, white cards (22px, soft shadow), Rubik,
+   orange only for the next game's time, "today" and one main button per card; selected = white on grey with a small shadow ===== */
+:root.v2{--f:Rubik,"IBM Plex Sans Hebrew",-apple-system,"Segoe UI",Arial,sans-serif;
+  --page:#f6f2ee;--card:#ffffff;--bg:#ffffff;--fill:#f3f1ef;--ink:#1d2024;--muted:#61666e;--line:#ece7e2;--line-2:#ddd6cf;
+  --accent:#c24f0c;--accent-ink:#ffffff;--accent-soft:#ffe3cf;--ball:#f26a1b;--hl:#fdf0a8;--hl-ink:#1d2024;
+  --win:#2b8050;--loss:#c8463f;--sel:var(--ink);--sel-ink:#fff;--hero:var(--card);--head:var(--ink);
+  --shadow:0 1px 2px rgba(0,0,0,.04),0 6px 24px rgba(60,40,20,.05);--r:14px}
+@media (prefers-color-scheme:dark){:root.v2:not([data-theme="light"]){
+  --page:#111315;--card:#1b1e22;--bg:#1b1e22;--fill:#23272c;--ink:#eef0f2;--muted:#9aa2ab;--line:#2a2e34;--line-2:#3a3f46;
+  --accent:#ff9a5c;--accent-ink:#1d1006;--accent-soft:#3a2516;--hl:#4a4012;--hl-ink:#fff8d6;
+  --win:#5fd394;--loss:#ff7b74;--sel:#eef0f2;--sel-ink:#111315;--hero:var(--card);--head:var(--ink);--shadow:none;color-scheme:dark}}
+:root.v2[data-theme="dark"]{
+  --page:#111315;--card:#1b1e22;--bg:#1b1e22;--fill:#23272c;--ink:#eef0f2;--muted:#9aa2ab;--line:#2a2e34;--line-2:#3a3f46;
+  --accent:#ff9a5c;--accent-ink:#1d1006;--accent-soft:#3a2516;--hl:#4a4012;--hl-ink:#fff8d6;
+  --win:#5fd394;--loss:#ff7b74;--sel:#eef0f2;--sel-ink:#111315;--hero:var(--card);--head:var(--ink);--shadow:none;color-scheme:dark}
+.v2 body,.v2 body::before{background:var(--page)}
+h1{font-weight:800}
+/* cards */
+.v2 .app>section,.v2 .app>details,.v2 .app>footer.foot,.v2 .pl-open,.v2 .tp,.v2 .app>.list,.v2 .app>.push,.v2 .rd,.v2 .tdy .td,.v2 .rd-in,.v2 .hc{border-radius:22px;box-shadow:var(--shadow)}
+.v2 .app>section h2,.v2 .app>details summary,.v2 .sec-h h2,.pz-t b,.ages-h{color:var(--head)}
+.hc{border:0}.hc-n{background:var(--ink);color:var(--card)}
+.sheet,.ov-card,#ov .card{border-radius:22px}
+/* the next game: big orange time, white card on every day; on game day only "היום" and the time are orange */
+.h-time,.nx-t{color:var(--ball)}
+.h-rel{color:var(--accent)}
+.hero.gday{background:var(--card);color:var(--ink);box-shadow:var(--shadow)}
+.hero.gday .h-when,.hero.gday .h-teams .vs,.hero.gday .fact svg,.hero.gday .h-league,.hero.gday .sub,.hero.gday .p-cd{color:var(--muted)}
+.hero.gday .h-rel,.nx.gday .nx-rel{background:var(--accent);color:var(--accent-ink);border-radius:6px;padding:0 8px}
+.hero.gday .facts{border-top-color:var(--line)}
+.hero.gday .fact.warn,.hero.gday .fact.warn svg{color:var(--warn)}
+.hero.gday .opp-link,.hero.gday .dots-btn{color:inherit}
+.hero.gday .h-more [data-ev="hero_cafe"]{color:var(--accent)}
+.nx.gday{background:none;border:0;padding:12px 0 4px}
+/* buttons: one orange main button, the rest light grey with no frame */
+.act,.nx-a a,.nx-a button,.nx .h-more a,.td-a a,.hero.gday .act{background:var(--fill);border:0;color:var(--ink);border-radius:12px;min-height:44px}
+.act.primary,.nx-a a:first-child,.td-a a.pr,.hero.gday .act.primary{background:var(--accent);color:var(--accent-ink);font-size:15px;font-weight:700}
+.act[aria-expanded="true"],.nx-a [aria-expanded="true"]{background:var(--ink);color:var(--card)}
+.v2 .diag .btn,.v2 .app>section .btn+.btn{background:var(--fill);color:var(--ink);border:0}
+#app .linkbtn:not(.pz-skip):not(.wrong){border:0;background:none;padding:4px 2px;color:var(--muted);font-weight:500;text-decoration:underline;text-underline-offset:3px;border-radius:6px}
+#app .linkbtn:active{background:none;color:var(--ink)}
+.p-btn,.p-btn.p-arr{border:0;background:var(--fill);color:var(--ink);border-radius:10px;font-weight:600}
+.p-btn:active{background:var(--line-2);color:var(--ink)}
+#app .p-btn[data-pres]{background:none;padding:4px 2px;min-height:32px;color:var(--muted);font-weight:500;font-size:13px;text-decoration:underline;text-underline-offset:3px}
+.pl-chip,.p-gr-a .pl-chip{border:1px solid var(--accent);color:var(--accent);background:var(--card);border-radius:10px;font-weight:600}
+.pl-chip.on,.p-gr-a .pl-chip.on{background:var(--accent-soft);border-color:transparent;color:var(--ink)}
+.rep-btn,.st-btn{border-width:1px}
+.addbtn,.addbtn.ghost{border:0;background:var(--fill)}
+.follow{border:0;background:var(--fill)}
+.lv-b button{background:var(--fill);color:var(--ink)}.lv-b button:first-child{background:var(--card);border:1px solid var(--line)}
+.lvbtn{border-width:1px}
+/* tabs and switches: one grey bar, the chosen one white with a small shadow */
+.seg,.p-seg,.lv-p{background:var(--fill)!important;border:0;border-radius:12px;padding:4px;gap:4px}
+.seg button,.p-seg button,.lv-p button{min-height:44px;border:0;border-radius:9px;background:transparent;color:var(--muted);font-weight:500;box-shadow:none}
+.seg button[aria-pressed="true"],.seg button[aria-selected="true"],.p-seg button[aria-pressed="true"],.p-seg button[aria-selected="true"],.lv-p button[aria-pressed="true"]{background:var(--card);border:0;color:var(--ink);font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.chip{border:0;background:var(--fill);color:var(--muted)}
+.chip[aria-pressed="true"]{background:var(--card);color:var(--ink);font-weight:700;border:0;box-shadow:0 1px 3px rgba(0,0,0,.14)}
+.v2 .wpick.on{background:var(--card);color:var(--ink);border-color:transparent;font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.14)}
+#app .tbl > summary{border:0;background:var(--fill);border-radius:12px}
+#app .tbl[open] > summary{border:0}
+/* the table: our row in highlighter yellow */
+th{background:var(--fill);color:var(--ink);font-weight:700}
+tr.me td,.p-tbl tr.me td,.p-lg.me{background:var(--hl)!important;color:var(--hl-ink)!important;font-weight:800}
+.p-lg.me .p-lg-d{color:inherit;opacity:.75}
+/* results: a small green or red square with נ / ה, the score in the same colour; last 5 as dots */
+.wl{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:7px;font-size:13px;font-weight:800;color:#fff;margin-inline-end:6px;vertical-align:middle;flex:none}
+.wl.w{background:var(--win)}.wl.l{background:var(--loss)}
+:root.v2[data-theme="dark"] .wl{color:#111315}
+@media (prefers-color-scheme:dark){:root.v2:not([data-theme="light"]) .wl{color:#111315}}
+.score.w{color:var(--win);font-weight:800}.score.l{color:var(--loss);font-weight:800}
+.wlr{display:inline-flex;align-items:center;gap:0;white-space:nowrap}
+.wdot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-inline-end:4px}.wdot.w{background:var(--win)}.wdot.l{background:var(--loss)}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.p-gr-h b.win{color:var(--win)}.p-gr-h b.loss{color:var(--loss)}
+/* data tiles: 3 in a row on light grey, bold number, small label */
+.p-strip div,.p-kpi div,.pl-stats div{background:var(--fill);border:0;border-radius:12px;padding:10px}
+.p-strip b{font-size:19px}.p-strip div.me{background:var(--accent-soft);color:var(--ink)}.p-strip div.me span{color:var(--muted)}
+.p-bar i{background:var(--ball)}.p-avg{border-top-color:var(--muted)}
+/* find a team, "who are you?", the character */
+.search.big{border:1px solid var(--line-2);border-radius:14px;background:var(--card)}.search.big svg{color:var(--muted)}
+.search{background:var(--fill)}
+.pz-card{border:1.5px solid transparent;box-shadow:var(--shadow)}
+.pz-card[aria-pressed=true]{border-color:var(--accent);box-shadow:var(--shadow)}
+.pz-pre{color:var(--accent)}
+.pz-av{border:0;background:var(--fill)!important}
+/* bottom bar: white, the current tab bold with a small orange dot */
+.v2 .tabs{background:color-mix(in srgb,var(--card) 96%,transparent)}
+.v2 .tabs button[aria-current="page"]{color:var(--ink);font-weight:800;position:relative}
+.v2 .tabs button[aria-current="page"]::after{content:"";position:absolute;top:4px;left:50%;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:var(--ball)}
 </style>
 <script>try{const t=JSON.parse(localStorage.getItem("tipoff.theme")||"null");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
 <style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}[hidden]{display:none!important}</style>
@@ -732,6 +820,8 @@ const p2=n=>String(n).padStart(2,'0');
 const hm=d=>p2(d.getHours())+':'+p2(d.getMinutes());
 const dm=d=>d.getDate()+'.'+(d.getMonth()+1);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+/* a result as a small green or red square with נ / ה (design 3, 29.12); screen readers hear the whole word */
+const wlB=w=>`<span class="wl ${w?'w':'l'}"><span aria-hidden="true">${w?'נ':'ה'}</span><span class="vh">${w?'ניצחון':'הפסד'}</span></span>`;
 function rel(d){const a=new Date(NOW.getFullYear(),NOW.getMonth(),NOW.getDate()),b=new Date(d.getFullYear(),d.getMonth(),d.getDate()),k=Math.round((b-a)/864e5);
   if(k===0)return 'היום';if(k===1)return 'מחר';if(k<7)return 'בעוד '+k+' ימים';const w=Math.round(k/7);return w===1?'בעוד שבוע':'בעוד '+w+' שבועות'}
 const ageOf=id=>AGES.find(a=>a.id===id);
@@ -1135,7 +1225,7 @@ function teamLine(t){
   const last=t.games.filter(g=>NOW>=g.date&&scoreOf(g)).sort((a,b)=>b.date-a.date)[0];
   let lastTxt=ksLg(t.lg)?'עוד לא דווחה תוצאה':'עוד לא שיחקה';
   if(last){const x=scoreOf(last),home=last.h===t.i,my=home?x.hs:x.as,op=home?x.as:x.hs;
-    lastTxt=`<span class="res ${my>op?'w':'l'}">${my>op?'ניצחון':'הפסד'}</span> <span class="score">${my}–${op}</span> נגד ${esc(TEAMS[home?last.a:last.h].name)}, ${dm(last.date)}${x.rep?' <span class="rep-tag">דיווח הורה</span>':''}`}
+    lastTxt=`<span class="wlr">${wlB(my>op)}<span class="score ${my>op?'w':'l'}">${my}–${op}</span></span> נגד ${esc(TEAMS[home?last.a:last.h].name)}, ${dm(last.date)}${x.rep?' <span class="rep-tag">דיווח הורה</span>':''}`}
   return {pos:r&&r.p?`${i+1} מתוך ${rows.length}`:'עוד אין',rec:r&&r.p?`${r.w} נצ׳, ${r.l} הפ׳`:'—',last:lastTxt}}
 function details(g,t){
   const o=TEAMS[g.h===t.i?g.a:g.h],A=teamLine(t),B=teamLine(o);
@@ -1342,7 +1432,7 @@ function rshareSheet(){const g=GAMES[S.rshare.g],t=TEAMS[S.rshare.t],x=g&&scoreO
 /* any team name opens that team's schedule and results; from there, the next team (back goes one step) */
 const tlink=(t,from)=>!t.id?esc(t.name):`<button class="opp-link sm" data-opp="${t.i}"${from!=null?` data-oppf="${from}"`:''} aria-label="הלו״ז והתוצאות של ${esc(t.name)}">${esc(t.name)}</button>`;
 function oppRow(g,o,mine){let sh='';const op=TEAMS[g.h===o.i?g.a:g.h],home=g.h===o.i,ours=mine!=null&&(g.h===mine||g.a===mine);
-  let right;const x=NOW>=g.date&&scoreOf(g);if(x){const my=home?x.hs:x.as,them=home?x.as:x.hs;right=`<span class="res ${my>them?'w':'l'}">${my>them?'ניצחון':'הפסד'}</span> <span class="score">${my}–${them}</span>${x.rep?' '+repInfo(g,S.rep[g.id]):''}`}
+  let right;const x=NOW>=g.date&&scoreOf(g);if(x){const my=home?x.hs:x.as,them=home?x.as:x.hs;right=`<span class="wlr">${wlB(my>them)}<span class="score ${my>them?'w':'l'}">${my}–${them}</span></span>${x.rep?' '+repInfo(g,S.rep[g.id]):''}`}
   else right=isPast(g)?(isKs(g)?'':'<span class="res p">טרם עודכן</span>'):`<span class="op-t">${hm(g.date)}</span>`;
   if(x&&((touched&&S.follows.includes(o.key))||S.res.includes(o.key)))right+=shIco(g,o);
   return `<li class="op-row${ours?' ours':''}"><span class="op-d">${dm(g.date)}</span><span class="op-n">נגד ${tlink(op,mine)}${ours?' <span class="rep-tag">המשחק שלכם</span>':''}</span><span class="op-r">${right}</span>${sh}</li>`}
@@ -1386,8 +1476,8 @@ function teamView(){const o=TEAMS[S.team.ti],from=S.team.from;
 function row(g,t,showTeam){
   const home=g.h===t.i,o=TEAMS[home?g.a:g.h];let right,act='';
   if(played(g)){const my=home?g.hs:g.as,op=home?g.as:g.hs,w=my>op;
-    right=`<span class="score">${my}–${op}</span><span class="res ${w?'w':'l'}">${w?'ניצחון':'הפסד'}</span>${shIco(g,t)}`}
-  else if(repScore(g,t)){const r=repScore(g,t);right=`<span class="score">${r.my}–${r.op}</span><span class="res ${r.w?'w':'l'}">${r.w?'ניצחון':'הפסד'}</span>${repInfo(g,S.rep[g.id])}${shIco(g,t)}`}
+    right=`<span class="wlr">${wlB(w)}<span class="score ${w?'w':'l'}">${my}–${op}</span></span>${shIco(g,t)}`}
+  else if(repScore(g,t)){const r=repScore(g,t);right=`<span class="wlr">${wlB(r.w)}<span class="score ${r.w?'w':'l'}">${r.my}–${r.op}</span></span>${repInfo(g,S.rep[g.id])}${shIco(g,t)}`}
   else if(repOf(g)&&repOf(g).alts) right=`<button class="rep-btn" data-repask="${g.i}">דיווחים שונים</button>`;
   else if(repOk(g)) right=`<button class="rep-btn" data-rep="${g.i}">איך נגמר?</button>`;
   else if(isPast(g)) right=isKs(g)?'':`<span class="res p">טרם עודכן</span>`;
@@ -1593,7 +1683,7 @@ function resultsBlock(){
     const ask=t.games.filter(g=>NOW>=g.date&&!scoreOf(g)&&!S.rep[g.id]&&!played(g)&&repTime(g)&&(!last||g.date>last.date)).sort((a,b)=>b.date-a.date)[0];
     let r=ksLg(t.lg)?'עוד לא דווחה תוצאה':'עוד לא שיחקה העונה';
     if(last){const x=scoreOf(last),home=last.h===t.i,my=home?x.hs:x.as,op=home?x.as:x.hs,o=TEAMS[home?last.a:last.h];
-      r=`<span class="res ${my>op?'w':'l'}">${my>op?'ניצחה':'הפסידה'}</span> <span class="score">${my}–${op}</span> נגד ${esc(o.name)} · ${dm(last.date)}${x.rep?' '+repInfo(last,S.rep[last.id]):''}`}
+      r=`<span class="wlr">${wlB(my>op)}<span class="score ${my>op?'w':'l'}">${my}–${op}</span></span> נגד ${esc(o.name)} · ${dm(last.date)}${x.rep?' '+repInfo(last,S.rep[last.id]):''}`}
     if(ask)r+=`<div class="sm"><button class="rep-btn" data-rep="${ask.i}">איך נגמר נגד ${esc(TEAMS[ask.h===t.i?ask.a:ask.h].name)}?</button></div>`;
     return `<div class="rr"><div class="rr-x"><div class="ttl">${esc(t.name)} <span class="sub">${ageLabel(t.lg)}</span></div>
       <div class="sm">${r}</div>${nx?`<div class="sm">הבא: ${DAYS[nx.date.getDay()]} ${dm(nx.date)} ${hm(nx.date)}</div>`:''}</div>
@@ -2125,11 +2215,11 @@ function pLeague(t){const lg=t.lg,G=GAMES.filter(g=>g.lg===lg),mode=S.plgMode||'
    <div class="list">${list.map(row).join('')||'<p class="sub">אין משחקים בטווח הזה.</p>'}</div>`}
 function pResults(t){const R=pRes(t),kids=kidsOf(t.key);
   const n=R.length,avg=f=>n?Math.round(R.reduce((a,r)=>a+r[f],0)/n*10)/10:'–',hr=R.filter(r=>r.home),ar=R.filter(r=>!r.home),wl=x=>`${x.filter(r=>r.w).length}–${x.filter(r=>!r.w).length}`;
-  const s=pStreak(t),last5=R.slice(-5).reverse().map(r=>r.w?'נ':'ה').join(' ');
+  const s=pStreak(t),last5=R.slice(-5).reverse().map(r=>`<i class="wdot ${r.w?'w':'l'}" aria-hidden="true"></i>`).join('')+(R.length?`<span class="vh">${R.slice(-5).reverse().map(r=>r.w?'ניצחון':'הפסד').join(', ')}</span>`:'');
   const pS=pk=>{const es=Object.entries((S.players[pk]||{}).games||{}).map(([gid,e])=>({g:GAMES.find(x=>x.id===+gid),...e})).filter(e=>e.g&&!e.dnp&&e.p!=null).sort((a,b)=>a.g.date-b.g.date);return es};
   const tiles=[];if(kids.length){const es=pS(kids[0]);if(es.length)tiles.push([String(Math.round(es.reduce((a,e)=>a+e.p,0)/es.length*10)/10),'שלי: נק׳ למשחק',1])}
   tiles.push([String(avg('my')),'נק׳ למשחק'],[String(avg('op')),'ספיגות למשחק'],[`${wl(hr)} · ${wl(ar)}`,'בית · חוץ'],[s?(s.n===1?(s.w?'ניצחון אחד':'הפסד אחד'):`${s.n} ${s.w?'ניצחונות':'הפסדים'}`):'–','רצף'],[last5||'–','5 אחרונים']);
-  const strip=n?`<div class="p-strip">${tiles.map(([v,l,me])=>`<div class="${me?'me':''}"><b>${esc(v)}</b><span>${l}</span></div>`).join('')}</div>`:`<p class="p-none">אחרי המשחק הראשון עם תוצאה יופיעו כאן הנתונים של הקבוצה.</p>`;
+  const strip=n?`<div class="p-strip">${tiles.map(([v,l,me])=>`<div class="${me?'me':''}"><b>${l==='5 אחרונים'?v:esc(v)}</b><span>${l}</span></div>`).join('')}</div>`:`<p class="p-none">אחרי המשחק הראשון עם תוצאה יופיעו כאן הנתונים של הקבוצה.</p>`;
   const card=pk=>{const es=pS(pk),name=esc(plName(pk));if(!es.length)return `<section class="sec p-pl"><h3>הנתונים של ${name}</h3><p class="sub">ליד כל משחק למטה לוחצים "הנקודות שלי".</p></section>`;
     const tot=es.reduce((a,e)=>a+e.p,0),avgP=Math.round(tot/es.length*10)/10,ft=es.filter(e=>e.fa!=null),fm=ft.reduce((a,e)=>a+(e.fm||0),0),fa=ft.reduce((a,e)=>a+(e.fa||0),0),best=es.reduce((a,e)=>e.p>a.p?e:a,es[0]),l3=es.slice(-3),max=Math.max(...es.map(e=>e.p),1);
     const ob=TEAMS[best.g.h===t.i?best.g.a:best.g.h];
@@ -2139,7 +2229,7 @@ function pResults(t){const R=pRes(t),kids=kidsOf(t.key);
      <div class="p-chart" role="img" aria-label="נקודות בכל משחק, ממוצע ${avgP}"><div class="p-avg" style="bottom:${Math.round(avgP/max*100)}%"><span>ממוצע ${avgP}</span></div>${bars.map(e=>`<div class="p-bar"><span>${e.p}</span><i style="height:${Math.max(3,Math.round(e.p/max*100))}%"></i><small>${dm(e.g.date)}</small></div>`).join('')}</div>
      ${STORY2()?`<button class="st-btn" data-stseason="${esc(pk)}">${ic.ishare}<span>לסטורי</span></button>`:''}</section>`};
   const games=[...t.games].filter(g=>isPast(g)).sort((a,b)=>b.date-a.date).map(g=>{const x=pScore(g),home=g.h===t.i,o=TEAMS[home?g.a:g.h],my=x&&(home?x.hs:x.as),op=x&&(home?x.as:x.hs);
-    return `<div class="p-gr"><div class="p-gr-h"><span class="sub">${DAYS[g.date.getDay()]} ${dm(g.date)}</span><span>${home?'נגד':'אצל'} ${esc(o.name)}</span>${x?`<b class="${my>op?'win':'loss'}">${my>op?'ניצחון':'הפסד'} ${my}–${op}</b>${x.mine?'<span class="rep-tag">שלי</span>':''}`:'<span class="sub">אין תוצאה</span>'}</div>
+    return `<div class="p-gr"><div class="p-gr-h"><span class="sub">${DAYS[g.date.getDay()]} ${dm(g.date)}</span><span>${home?'נגד':'אצל'} ${esc(o.name)}</span>${x?`<span class="wlr">${wlB(my>op)}<span class="score ${my>op?'w':'l'}">${my}–${op}</span></span>${x.mine?'<span class="rep-tag">שלי</span>':''}`:'<span class="sub">אין תוצאה</span>'}</div>
      <div class="p-gr-a">${kids.map(pk=>{const e=plGameRaw(pk,g.id);return `<button class="pl-chip${e?' on':''}" data-plg="${g.i}" data-plt="${t.i}" data-plk="${esc(pk)}">${kids.length>1?esc(plName(pk))+': ':''}${e?(e.dnp?'לא שיחקתי':`${e.p} נק׳`):'הנקודות שלי'}</button>`}).join('')}<button class="p-btn" data-pres="${g.i}">${x&&!x.mine?'תיקון התוצאה':x?'עריכת התוצאה':'הזנת תוצאה'}</button>${scoreOf(g)&&STORY2()?`<button class="p-btn" data-story="${g.i}" data-st="${t.i}">${ic.ishare}לסטורי</button>`:''}</div></div>`}).join('');
   return `${strip}${kids.length?kids.map(card).join(''):`<section class="pl-top"><button class="pl-line pl-add1" data-plsetup="${esc(t.key)}"><span class="pl-ic" aria-hidden="true">+</span><span><b>השחקן שלי</b><span class="sub">הנקודות וזריקות העונשין שלי בכל משחק, עם גרף</span></span></button></section>`}
    <div class="list">${games||'<p class="sub">עוד אין משחקים שהסתיימו.</p>'}</div>`}
