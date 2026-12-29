@@ -687,6 +687,7 @@ const isCup=g=>LEAGUES[g.lg].cup;
 const waze=g=>'https://waze.com/ul?q='+encodeURIComponent(VEN[g.v].full)+'&navigate=yes';
 const gmaps=g=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(VEN[g.v].full);
 /* coffee near the hall: a Google Maps search, for parents who wait through the game */
+const noCafe=()=>touched&&S.pz==='P'; // the player is in the game, not waiting by the hall (29.12)
 const cafe=g=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent('בית קפה ליד '+VEN[g.v].full);
 /* LIVE from the hall: a parent at the game sends the score; the other parents see it here and get a push */
 const liveWin=g=>!played(g)&&Date.now()-g.date>=-15*6e4&&Date.now()-g.date<=150*6e4;
@@ -939,7 +940,7 @@ function hero(g,t){
      ${connected()?'':`<a class="act" href="${IOS?CAL_WEBCAL:`https://calendar.google.com/calendar/r?cid=${encodeURIComponent(CAL_WEBCAL)}`}"${IOS?'':' target="_blank" rel="noopener"'} data-ev="hero_cal">${ic.cal}<span>ליומן</span></a>`}
      <a class="act" href="${wa(g,t)}" target="_blank" rel="noopener" data-ev="hero_share">${ic.share}<span>שיתוף</span></a>
    </div>
-   <a class="act cafe" href="${cafe(g)}" target="_blank" rel="noopener" data-ev="hero_cafe">${ic.cup}<span>קפה ליד האולם</span></a>${STORY2()?`<button class="st-btn st-nx" data-stnext="${g.i}" data-st="${t.i}">${ic.ishare}<span>המשחק הבא לסטורי</span></button>`:''}
+   ${noCafe()?'':`<a class="act cafe" href="${cafe(g)}" target="_blank" rel="noopener" data-ev="hero_cafe">${ic.cup}<span>קפה ליד האולם</span></a>`}${STORY2()?`<button class="st-btn st-nx" data-stnext="${g.i}" data-st="${t.i}">${ic.ishare}<span>המשחק הבא לסטורי</span></button>`:''}
    ${moreRow(g,t)}
    <div class="h-league">${esc(LEAGUES[g.lg].full)}</div></section>`}
 
@@ -1455,7 +1456,7 @@ function nextCard(g,t){
      <div class="sub">${esc(V.name)}${V.addr?', '+esc(V.addr):''}</div>
      ${meetRow(g)}<div class="nx-kit">${ic.shirt}${kitText(g,t)}. שימו לב לצבע הגופייה</div>${pracKit(t)}${repFact(g,t)}${CH.has(g.id)?`<div class="nx-kit warn">${ic.warn}${chText(g)}</div>`:''}</div></div>
    <div class="nx-a ${connected()?'three':'four'}"><a href="${waze(g)}" target="_blank" rel="noopener" data-ev="hero_waze" aria-label="ניווט ב-Waze">${ic.go}Waze</a><a href="${gmaps(g)}" target="_blank" rel="noopener" data-ev="hero_gmaps">גוגל מפות</a>${connected()?'':heroCal()}<a href="${wa(g,t)}" target="_blank" rel="noopener" data-ev="hero_share">${ic.share}שיתוף</a></div>
-   ${liveLine(g,t)}${liveBtn(g)}${rptRow(g,t)}<a class="nx-cafe" href="${cafe(g)}" target="_blank" rel="noopener" data-ev="hero_cafe">${ic.cup}קפה ליד האולם</a>
+   ${liveLine(g,t)}${liveBtn(g)}${rptRow(g,t)}${noCafe()?'':`<a class="nx-cafe" href="${cafe(g)}" target="_blank" rel="noopener" data-ev="hero_cafe">${ic.cup}קפה ליד האולם</a>`}
    ${moreRow(g,t)}
   </div>`}
 
@@ -1979,7 +1980,7 @@ function todayBlock(ts){const day=d=>d.toDateString(),seen=new Set(),list=[];
     return `<div class="td${done?' done':''}"><div class="td-r"><div class="td-t"><b>${hm(g.date)}</b><span class="${done?'sub':'td-st'}">${st}</span></div>
       <div class="td-d"><div class="td-h">${dot(t.key)}<span class="td-tag">${esc(name({t}))}</span><span class="sub">${home?'בית':'חוץ'}</span></div>
       <b>${esc(t.name)} נגד ${esc(o.name)}</b>${done?`<span class="td-res">${my>op?'ניצחון':my<op?'הפסד':'תיקו'} ${my}–${op}</span>`:`<span class="sub">${esc(V.name)}${V.addr?', '+esc(V.addr):''}</span>`}</div></div>
-      ${done?'':`${liveLine(g,t)}${liveBtn(g)}<div class="td-a"><a class="pr" href="${waze(g)}" target="_blank" rel="noopener" data-ev="today_waze">${ic.go}Waze</a><a href="${gmaps(g)}" target="_blank" rel="noopener" data-ev="today_gmaps">${ic.pin}מפות</a><a href="${cafe(g)}" target="_blank" rel="noopener" data-ev="today_cafe">${ic.cup}קפה</a></div>`}</div>`};
+      ${done?'':`${liveLine(g,t)}${liveBtn(g)}<div class="td-a"><a class="pr" href="${waze(g)}" target="_blank" rel="noopener" data-ev="today_waze">${ic.go}Waze</a><a href="${gmaps(g)}" target="_blank" rel="noopener" data-ev="today_gmaps">${ic.pin}מפות</a>${noCafe()?'':`<a href="${cafe(g)}" target="_blank" rel="noopener" data-ev="today_cafe">${ic.cup}קפה</a>`}</div>`}</div>`};
   return `<section class="sec tdy"><h2>המשחקים של היום</h2><p class="sub">${nGames(list.length)}, כל הקבוצות שלכם במקום אחד</p>${list.filter(x=>played(x.g)).map(card).join('')}${warn}${open.map(card).join('')}</section>`}
 /* ---------- who are you: three characters, each sees its own main screen first (29.12). Nothing is removed: what a character
    doesn't need on top is one tap away, in "עוד על הקבוצה". No choice yet = the main screen as before. ---------- */
