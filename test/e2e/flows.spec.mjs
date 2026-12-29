@@ -15,6 +15,7 @@ test('first visit: find the team, follow it, see the next game', async ({ page, 
   // first the characters: each one decides what the main screen shows first
   await expect(page.getByRole('heading', { name: 'מי אתם?' })).toBeVisible();
   await page.getByRole('button', { name: /ההורה שמסיע/ }).click();
+  await page.waitForLoadState('networkidle'); // the search screen loads its club list and count right after the choice
   const q = page.locator('#q');
   await expect(q).toBeVisible();
   await q.fill(KS_TEAM.name);
@@ -54,7 +55,7 @@ for (const pz of ['L', 'F', 'P']) {
     await expect(page.getByRole('region', { name: 'המשחק הבא' })).toBeVisible();
     const more = page.locator('details.pz-more');
     await expect(more).toHaveCount(1);
-    await more.locator('summary').click();
+    await more.locator(':scope > summary').click();
     await expect(more).toHaveAttribute('open', '');
     // the character can be changed in help, and the main screen still opens
     await closeOverlays(page);

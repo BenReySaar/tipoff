@@ -25,7 +25,7 @@ test('live: find a team and open its page', async ({ page, baseURL }, info) => {
   await appReady(page);
   await closeOverlays(page);
   const skip = page.getByRole('button', { name: 'דלגו' }); // the "מי אתם?" characters come first (from 29.12)
-  if (await skip.isVisible().catch(() => false)) await skip.click();
+  if (await skip.isVisible().catch(() => false)) { await skip.click(); await page.waitForLoadState('networkidle'); }
   await page.locator('#q').fill('מכבי');
   const result = page.locator('#app').getByText('מכבי').nth(1);
   await expect(result).toBeVisible();
