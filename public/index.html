@@ -777,6 +777,7 @@ html.v2{background:var(--page)}
 .p-gr-a{padding-inline-start:86px}
 /* 30.12: the player's screen built from the same parts as the parent's and the fan's */
 .p-ins1{margin:2px 0 0}
+#app .p-row{cursor:default}#app .p-row:hover{background:none}
 #app .p-gr{padding:0 0 8px}#app .p-gr .row{border-bottom:0;padding-bottom:2px}
 .p-tabs button{white-space:nowrap;font-size:14px;padding-inline:6px}
 /* 30.12: smaller actions under each player result */
@@ -1160,8 +1161,8 @@ const IBELL='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-w
 const IMORE='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>';
 /* Waze and the calendar stay in view, the rest sits under one "עוד" button (29.12) */
 function moreActs(g,t,cls,extra){const o=S.hmore===g.id,c=cls?' class="'+cls+'"':'';
-  const items=[noCafe()?'':`<a${c} href="${gmaps(g)}" target="_blank" rel="noopener" data-ev="hero_gmaps">${ic.pin}<span>גוגל מפות</span></a>`,`<a${c} href="${wa(g,t)}" target="_blank" rel="noopener" data-ev="hero_share">${ic.share}<span>שיתוף</span></a>`,noCafe()?'':`<a${c} href="${cafe(g)}" target="_blank" rel="noopener" data-ev="hero_cafe">${ic.cup}<span>קפה ליד האולם</span></a>`,extra?extra.replace('<a ','<a'+c+' '):''].filter(Boolean);
-  return {btn:`<button${c} data-hmore="${g.id}" aria-expanded="${o}" aria-controls="hm-${g.id}">${IMORE}<span>עוד</span></button>`,list:o?`<div class="h-more" id="hm-${g.id}">${items.join('')}</div>`:''}}
+  const items=extra&&noCafe()?[extra.replace('<a ','<a'+c+' ')]:[noCafe()?'':`<a${c} href="${gmaps(g)}" target="_blank" rel="noopener" data-ev="hero_gmaps">${ic.pin}<span>גוגל מפות</span></a>`,`<a${c} href="${wa(g,t)}" target="_blank" rel="noopener" data-ev="hero_share">${ic.share}<span>שיתוף</span></a>`,noCafe()?'':`<a${c} href="${cafe(g)}" target="_blank" rel="noopener" data-ev="hero_cafe">${ic.cup}<span>קפה ליד האולם</span></a>`,extra?extra.replace('<a ','<a'+c+' '):''];const list=items.filter(Boolean);
+  return {btn:`<button${c} data-hmore="${g.id}" aria-expanded="${o}" aria-controls="hm-${g.id}">${IMORE}<span>עוד</span></button>`,list:o?`<div class="h-more" id="hm-${g.id}">${list.join('')}</div>`:''}}
 function hero(g,t){
   const home=g.h===t.i,o=TEAMS[home?g.a:g.h],V=VEN[g.v],lite=touched&&S.pz==='L',gd=gday(g),M=moreActs(g,t,'act'); // the parent who drives: story and details vs. the opponent sit in the fold
   return `<section class="hero${gd?' gday':''}" aria-label="המשחק הבא">
@@ -1296,9 +1297,9 @@ function pimgSheet(){const P=S.pimg,t=TEAMS[KEY[P.team]];if(!t){S.pimg=null;retu
 const pimGo=()=>`<div class="pim-go"><label class="btn wide" for="pimgf">${ic.cal}מתמונה של הלו״ז</label><input type="file" id="pimgf" accept="image/*" hidden><button class="btn wide ghost" data-pimtext="1">מהודעה בוואטסאפ</button><span class="sub">כל החודש בבת אחת. בודקים לפני שמוסיפים.</span></div>`;
 const meetRow=g=>{const m=meets()[g.id];if(!m||isPast(g))return '';if(!S.meetSeen){S.meetSeen=1;setTimeout(()=>track('meet_seen'))}
   return `<div class="leave meet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 19c0-3 3-5 6-5s6 2 6 5M15 19c0-2 1.5-3.5 4-3.5"/></svg><span><b>נפגשים ב-${m}</b><span class="sub">לפי לו״ז האימונים של הקבוצה</span></span></div>`};
-function moreRow(g,t){const open=S.det.has(g.i);
+function moreRow(g,t,all){const open=S.det.has(g.i);
   return `<div class="more-row"><button class="linkbtn" data-det="${g.i}" aria-expanded="${open}" aria-controls="det-${g.i}">פירוט מול היריבה${ic.prev}</button>
-    ${noCafe()?'':`<button class="linkbtn wrong" data-wrong="${g.i}" data-wt="${t.i}">משהו לא נכון?</button>`}</div>${open?details(g,t):''}`}
+    ${noCafe()&&!all?'':`<button class="linkbtn wrong" data-wrong="${g.i}" data-wt="${t.i}">משהו לא נכון?</button>`}</div>${open?details(g,t):''}`}
 function tableRows(lg,skip){
   const L=LEAGUES[lg],T={};L.teams.forEach(id=>T[id]={id,p:0,w:0,l:0,f:0,a:0});
   GAMES.forEach(g=>{if(g.lg!==lg||!played(g)||!T[g.h]||!T[g.a]||(skip&&skip.has(g.i)))return;const h=T[g.h],a=T[g.a];h.p++;a.p++;h.f+=g.hs;h.a+=g.as;a.f+=g.as;a.a+=g.hs;if(g.hs>g.as){h.w++;a.l++}else{a.w++;h.l++}});
@@ -2270,7 +2271,7 @@ function pNext(g,t){if(!g)return `<div class="empty"><p>אין משחקים קר
    <div class="h-when">${gd?'':`<span class="h-rel">${rel(g.date)}</span>`}<span>${DAYS[g.date.getDay()]} ${dm(g.date)}${g.rd?` · מחזור ${g.rd}`:''}</span>${menuBtn(t)}</div>
    <div class="h-time">${gd?'<small>היום ב־</small>':''}${hm(g.date)}</div>
    <div class="h-teams"><span>${esc(t.name)}</span><span class="vs">נגד</span><button class="opp-link" data-opp="${o.i}" data-oppf="${t.i}" aria-label="הלו״ז של ${esc(o.name)}">${esc(o.name)}${ic.prev}</button>${isCup(g)?'<span class="cup">גביע</span>':''}</div>
-   ${ins.length?`<p class="sub p-ins1" aria-label="על היריבה">${ins.slice(0,3).map(c=>esc(c.x)).join(' · ')}</p>`:''}
+   ${ins.length?`<p class="sub p-ins1" aria-label="על היריבה">${ins.map(c=>esc(c.x)).join(' · ')}</p>`:''}
    <div class="facts">
      <div class="fact">${ic.pin}<span><b>${esc(V.name)}</b>${V.addr?`<span class="sub">${esc(V.addr)}</span>`:''}</span></div>
      <div class="fact">${ic.shirt}<span><b>${kitText(g,t)}</b>. שימו לב לצבע הגופייה</span></div>
@@ -2278,14 +2279,14 @@ function pNext(g,t){if(!g)return `<div class="empty"><p>אין משחקים קר
      ${CH.has(g.id)?`<div class="fact warn">${ic.warn}<span>${chText(g)}</span></div>`:''}
    </div>
    ${liveLine(g,t)}${liveBtn(g)}
-   <div class="actions ${connected()?'two':'three'}"><a class="act primary" href="${waze(g)}" target="_blank" rel="noopener" data-ev="hero_waze" aria-label="ניווט ב-Waze">${ic.go}<span>Waze</span></a>${connected()?'':heroCal().replace('<a ','<a class="act" ')}${M.btn}</div>${M.list}${S.hmore===g.id?rptRow(g,t):''}
+   <div class="actions ${connected()?'two':'three'}"><a class="act primary" href="${waze(g)}" target="_blank" rel="noopener" data-ev="hero_waze" aria-label="ניווט ב-Waze">${ic.go}<span>Waze</span></a>${connected()?'':heroCal().replace('<a ','<a class="act" ')}${M.btn}</div>${M.list}${rptRow(g,t)}
    ${STORY2()?`<button class="st-btn st-nx" data-stnext="${g.i}" data-st="${t.i}">${ic.ishare}<span>המשחק הבא לסטורי</span></button>`:''}
-   ${moreRow(g,t)}
+   ${moreRow(g,t,1)}
    <div class="h-league">${esc(lgName(g.lg))}</div></section>`}
 const pTabsBar=()=>`<div class="seg seg3 p-seg p-tabs" role="tablist" aria-label="עוד על הקבוצה">${['משחקים הבאים','כל הליגה','תוצאות'].map((x,i)=>`<button role="tab" data-ptab="${i}" aria-selected="${(S.ptab||0)===i}">${x}</button>`).join('')}</div>`;
 function pUpcoming(t,skip){const up=t.games.filter(g=>!isPast(g)&&g.i!==skip);if(!up.length)return '<p class="sub">אין עוד משחקים בלוח.</p>';
-  return `<div class="list">${up.slice(0,S.showUp||6).map(g=>{const home=g.h===t.i,o=TEAMS[home?g.a:g.h],r=row(g,t);
-    return r}).join('')}</div>${up.length>(S.showUp||6)?'<button class="p-btn" data-pmore="1">עוד משחקים</button>':''}`}
+  return `<div class="list">${up.slice(0,S.showUp||6).map(g=>{const home=g.h===t.i,o=TEAMS[home?g.a:g.h],c=pInsights(g,t)[0];
+    return `<div class="row p-row"><div class="date"><span class="dn">${DAYS[g.date.getDay()]}</span><span class="dd">${dm(g.date)}</span></div><div class="mid"><span class="vs">${home?'נגד':'אצל'} ${tlink(o,t.i)}${isCup(g)?'<span class="cup">גביע</span>':''}</span><span class="meta">${home?'בית':'חוץ'} · ${esc(VEN[g.v].name)}</span>${c?`<span class="meta">${esc(c.x)}</span>`:''}</div><div class="right"><span class="tm">${hm(g.date)}</span></div></div>`}).join('')}</div>${up.length>(S.showUp||6)?'<button class="p-btn" data-pmore="1">עוד משחקים</button>':''}`}
 function pLeague(t){const lg=t.lg,G=GAMES.filter(g=>g.lg===lg),mode=S.plgMode||'rd',place=new Map(pSorted(lg,'pts').map((r,i)=>[r.id,i+1]));
   const rds=[...new Set(G.map(g=>g.rd).filter(x=>x!=null))].sort((a,b)=>a-b);
   let list,head='';
@@ -2313,7 +2314,7 @@ function pResults(t){const R=pRes(t),kids=kidsOf(t.key);
      <div class="p-chart" role="img" aria-label="נקודות בכל משחק, ממוצע ${avgP}"><div class="p-avg" style="bottom:${Math.round(avgP/max*100)}%"><span>ממוצע ${avgP}</span></div>${bars.map(e=>`<div class="p-bar"><span>${e.p}</span><i style="height:${Math.max(3,Math.round(e.p/max*100))}%"></i><small>${dm(e.g.date)}</small></div>`).join('')}</div>
      ${STORY2()?`<button class="st-btn" data-stseason="${esc(pk)}">${ic.ishare}<span>לסטורי</span></button>`:''}</section>`};
   const games=[...t.games].filter(g=>isPast(g)).sort((a,b)=>b.date-a.date).map(g=>{const x=pScore(g),home=g.h===t.i,o=TEAMS[home?g.a:g.h],my=x&&(home?x.hs:x.as),op=x&&(home?x.as:x.hs);
-    return `<div class="p-gr"><div class="row"><div class="date"><span class="dn">${DAYS[g.date.getDay()]}</span><span class="dd">${dm(g.date)}</span></div><div class="mid"><span class="vs">נגד ${tlink(o,t.i)}${isCup(g)?'<span class="cup">גביע</span>':''}</span><span class="meta">${home?'בית':'חוץ'} · ${esc(LEAGUES[g.lg].cup?lgName(g.lg):LEAGUES[g.lg].short)}</span></div><div class="right">${x?`<span class="wlr">${wlB(my>op)}<span class="score ${my>op?'w':'l'}">${my}–${op}</span></span>${x.mine?'<span class="rep-tag">שלי</span>':''}${played(g)?shIco(g,t):''}`:'<span class="res sub">טרם עודכן</span>'}</div></div>
+    return `<div class="p-gr"><div class="row p-row"><div class="date"><span class="dn">${DAYS[g.date.getDay()]}</span><span class="dd">${dm(g.date)}</span></div><div class="mid"><span class="vs">${home?'נגד':'אצל'} ${esc(o.name)}</span></div><div class="right">${x?`<span class="wlr">${wlB(my>op)}<span class="score ${my>op?'w':'l'}">${my}–${op}</span></span>${x.mine?'<span class="rep-tag">שלי</span>':''}`:'<span class="res sub">טרם עודכן</span>'}</div></div>
      <div class="p-gr-a">${kids.map(pk=>{const e=plGameRaw(pk,g.id);return `<button class="pl-chip${e?' on':''}" data-plg="${g.i}" data-plt="${t.i}" data-plk="${esc(pk)}">${kids.length>1?esc(plName(pk))+': ':''}${e?(e.dnp?'לא שיחקתי':`${e.p} נק׳`):'הנקודות שלי'}</button>`}).join('')}<button class="p-btn" data-pres="${g.i}">${x&&!x.mine?'תיקון התוצאה':x?'עריכת התוצאה':'הזנת תוצאה'}</button>${scoreOf(g)&&STORY2()?`<button class="p-btn" data-story="${g.i}" data-st="${t.i}">${ic.ishare}לסטורי</button>`:''}</div></div>`}).join('');
   return `${strip}${kids.length?kids.map(card).join(''):`<section class="pl-top"><button class="pl-line pl-add1" data-plsetup="${esc(t.key)}"><span class="pl-ic" aria-hidden="true">+</span><span><b>השחקן שלי</b><span class="sub">הנקודות וזריקות העונשין שלי בכל משחק, עם גרף</span></span></button></section>`}
    <div class="list">${games||'<p class="sub">עוד אין משחקים שהסתיימו.</p>'}</div>`}
@@ -2749,7 +2750,7 @@ function render(){
   if(q)q.addEventListener('input',e=>{S.q=e.target.value;S.qAdults=false;if(!S.fT3&&S.q.trim().length>=2&&S.findMode!=='res'){S.fT3=1;track('find_search')}const pos=e.target.selectionStart;render();const n=document.getElementById('q');n.focus();n.setSelectionRange(pos,pos)});
 }
 /* design round 30.12: a tap anywhere on a game row opens the opponent, like a tap on its name */
-document.addEventListener('click',e=>{const r=e.target.closest&&e.target.closest('#app .row, #app tbody tr');if(!r||e.target.closest('a,button,input,select,textarea,summary,label'))return;const b=r.querySelector('.opp-link');if(b)b.click()});
+document.addEventListener('click',e=>{const r=e.target.closest&&e.target.closest('#app .row:not(.p-row), #app tbody tr');if(!r||e.target.closest('a,button,input,select,textarea,summary,label'))return;const b=r.querySelector('.opp-link');if(b)b.click()});
 document.addEventListener('click',e=>{
   {const sm=e.target.closest('summary'),dt=sm&&sm.parentElement;if(dt&&!dt.open&&dt.closest('#app')){if(dt.classList.contains('pz-more'))track('sv_more');else if(dt.classList.contains('tbl'))track('sv_table')}}
   if(!S.faT){const el=e.target.closest('a[data-ev],button,a[href]');if(el){S.faT=1;const k=el.dataset.ev||Object.keys(el.dataset)[0]||(el.closest('nav.tabs')?'tab':el.tagName==='A'?'link':'btn');track(('fa_'+k).toLowerCase().replace(/[^a-z0-9_]/g,'').slice(0,24))}}
