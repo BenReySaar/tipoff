@@ -2320,8 +2320,8 @@ function pResults(t){const R=pRes(t),kids=kidsOf(t.key);
      <div class="p-gr-a">${kids.map(pk=>{const e=plGameRaw(pk,g.id);return `<button class="pl-chip${e?' on':''}" data-plg="${g.i}" data-plt="${t.i}" data-plk="${esc(pk)}">${kids.length>1?esc(plName(pk))+': ':''}${e?(e.dnp?'לא שיחקתי':`${e.p} נק׳`):'הנקודות שלי'}</button>`}).join('')}<button class="p-btn" data-pres="${g.i}">${x&&!x.mine?'תיקון התוצאה':x?'עריכת התוצאה':'הזנת תוצאה'}</button>${scoreOf(g)&&STORY2()?`<button class="p-btn" data-story="${g.i}" data-st="${t.i}">${ic.ishare}לסטורי</button>`:''}</div></div>`}).join('');
   return `${strip}${kids.length?kids.map(card).join(''):`<section class="pl-top"><button class="pl-line pl-add1" data-plsetup="${esc(t.key)}"><span class="pl-ic" aria-hidden="true">+</span><span><b>השחקן שלי</b><span class="sub">הנקודות וזריקות העונשין שלי בכל משחק, עם גרף</span></span></button></section>`}
    <div class="list">${games||'<p class="sub">עוד אין משחקים שהסתיימו.</p>'}</div>`}
-function pView(t,head,more){const next=t.games.find(g=>!isPast(g)),tab=S.ptab||0;
-  return `${head}${pTop(t)}${pNext(next,t)}<section class="sec p-tabsec">${pTabsBar()}${tab===0?pUpcoming(t,next&&next.i):tab===1?pLeague(t):pResults(t)}</section>${more}`}
+function pView(t,head,more,share){const next=t.games.find(g=>!isPast(g)),tab=S.ptab||0;
+  return `${head}${pTop(t)}${pNext(next,t)}${share||''}<section class="sec p-tabsec">${pTabsBar()}${tab===0?pUpcoming(t,next&&next.i):tab===1?pLeague(t):pResults(t)}</section>${more}`}
 function presSheet(){const g=GAMES[S.presG];if(!g){S.presG=null;return ''}const m=MYRES()[g.id],x=m||scoreOf(g)||{},v=k=>esc(S.presDraft?.[k]??x[k]??'');
   return sheet(`<h2 tabindex="-1" data-autofocus>${m?'עריכת התוצאה':'הזנת תוצאה'}</h2><p class="sub">${DAYS[g.date.getDay()]} ${dm(g.date)}. נשמר רק בטלפון הזה, ונכנס לטבלה שלכם.</p>
    <form class="pform" data-presform="1" novalidate><div class="pl-3"><div><label class="st-l" for="pr-h">${esc(TEAMS[g.h].name)}</label><input id="pr-h" class="st-in" inputmode="numeric" maxlength="3" value="${v('hs')}" autocomplete="off"></div><div><label class="st-l" for="pr-a">${esc(TEAMS[g.a].name)}</label><input id="pr-a" class="st-in" inputmode="numeric" maxlength="3" value="${v('as')}" autocomplete="off"></div></div>
@@ -2363,8 +2363,8 @@ function viewMy(){
     const nx=`<section class="sec"><h2>המשחק הבא של כל קבוצה</h2>${nexts.map(x=>nextCard(x.g,x.t)).join('')||'<p class="sub">אין משחקים קרובים.</p>'}</section>`;
     const month=comingMonth(ts,new Set(nexts.map(x=>x.g.i))),rounds=roundCards(ts),res=resultsBlock();
     if(pz==='L')return `${top}${todayBlock(ts)}${nx}${after}${month}${pastOne}${invite}${pzMore(rounds+pastRest+res)}`;
-    if(pz==='F')return `${top}${todayBlock(ts)}${nx}${after}${rounds}${pastBlock}${res}${tail}${pzMore(wk+month+inv)}`;
-    return `${top}${todayBlock(ts)}${nx}${after}${rounds}${month}${pastBlock}${tail}${pzMore(inv+res)}`}
+    if(pz==='F')return `${top}${todayBlock(ts)}${nx}${tail}${after}${rounds}${pastBlock}${res}${pzMore(wk+month+inv)}`;
+    return `${top}${todayBlock(ts)}${nx}${tail}${after}${rounds}${month}${pastBlock}${pzMore(inv+res)}`}
   if(multi){
     const nexts=ts.map(t=>({t,g:t.games.find(g=>!isPast(g))})).filter(x=>x.g).sort((a,b)=>a.g.date-b.g.date);
     return `${top}${todayBlock(ts)}
@@ -2378,8 +2378,8 @@ function viewMy(){
     const pl=plAddLine(ts),rounds=roundCards(ts),month=comingMonth(ts,new Set(next?[next.g.i]:[])),tbl=standings(t.lg,t.i),res=resultsBlock();
     const nextMore=next?`<section class="sec"><h2>עוד על המשחק הבא</h2>${STORY2()?`<button class="st-btn st-nx" data-stnext="${next.g.i}" data-st="${next.t.i}">${ic.ishare}<span>המשחק הבא לסטורי</span></button>`:''}${moreRow(next.g,next.t)}</section>`:'';
     if(pz==='L')return `${top}${heroH}${after}${month}${pastOne}${invite}${pzMore(nextMore+pl+rounds+pastRest+tbl+res)}`;
-    if(pz==='F')return `${top}${heroH}${after}${pl}${openTbl(tbl)}${pastBlock}${rounds}${res}${tail}${pzMore(wk+month+inv)}`;
-    return pView(t,head,tail+pzMore(inv+res))} // 30.12: the player has no week strip (the upcoming tab lists the same games); sharing in view, as for the parent
+    if(pz==='F')return `${top}${heroH}${tail}${after}${pl}${openTbl(tbl)}${pastBlock}${rounds}${res}${pzMore(wk+month+inv)}`;
+    return pView(t,head,pzMore(inv+res),tail)} // 30.12: the player has no week strip (the upcoming tab lists the same games); sharing in view, as for the parent
   return `${top}
    ${next?hero(next.g,next.t):`<div class="empty"><p>אין משחקים קרובים בלוח.</p>${touched?`<button class="linkbtn" data-menu-open="${esc(t.key)}">אפשרויות לקבוצה</button>`:''}</div>`}
    ${after}${plAddLine(ts)}${roundCards(ts)}
