@@ -777,6 +777,8 @@ html.v2{background:var(--page)}
 .p-gr-a{padding-inline-start:86px}
 /* 30.12: the player's screen built from the same parts as the parent's and the fan's */
 .p-ins1{margin:2px 0 0}
+#app .tbl.tbl-flat>summary{background:none;border:0;padding:0 0 10px;margin:0;font-size:16px;font-weight:700;color:var(--head)}
+#app .tbl.tbl-flat:not([open])>summary{padding-bottom:0}
 #app .p-row{cursor:default}#app .p-row:hover{background:none}
 #app .p-gr{padding:0 0 8px}#app .p-gr .row{border-bottom:0;padding-bottom:2px}
 .p-tabs button{white-space:nowrap;font-size:14px;padding-inline:6px}
@@ -2336,7 +2338,7 @@ function viewWho(){if(!S.pzT){S.pzT=1;setTimeout(()=>track('pz_view'))}
 function pzSwitchSheet(){return sheet(`<h2 tabindex="-1" data-autofocus>הדמות שלי</h2><p class="sub">קובעת מה מופיע קודם במסך הראשי. כל השאר נמצא ב"עוד על הקבוצה".</p><div class="pz-list">${pzCards('data-pzm')}</div><button class="btn ghost" data-pzm="no">ביטול</button>`,'הדמות שלי')}
 function pzSheet(){return sheet(`<h2 tabindex="-1" data-autofocus>מי אתם?</h2><p class="sub">בחרו דמות, והמסך הראשי יציג קודם את מה שחשוב לה. שום דבר לא נעלם: השאר נמצא בלחיצה, ואפשר לשנות בכל רגע בעזרה.</p><div class="pz-list">${pzCards('data-pzs')}</div><button class="btn ghost" data-pzs="no">לא עכשיו</button>`,'מי אתם?')}
 const pzMore=h=>h&&h.trim()?`<details class="tbl pz-more"><summary>עוד על הקבוצה</summary><div class="pz-more-b">${h}</div></details>`:'';
-const openTbl=h=>{const m=String(h||'').trim().match(/^<details class="tbl"(?: open)?><summary>([\s\S]*?)<\/summary>([\s\S]*)<\/details>$/);return m?`<section class="sec tbl-flat"><h2>${m[1]}</h2>${m[2]}</section>`:h};
+const openTbl=h=>String(h||'').replace(/^(\s*)<details class="tbl"(?: open)?>/,'$1<details class="tbl tbl-flat" open>'); // open, still folds with a tap; the title looks like a plain heading
 function viewMy(){
   const av=touched&&S.pz&&S.follows.length?`<button class="pz-av" data-pzopen="1" aria-label="הדמות שלי: ${PZ[S.pz].n}. לחיצה מחליפה דמות" style="background:${PZ[S.pz].bg}"><img src="/media/pz/${PZ[S.pz].img}-a.webp" alt=""><img src="/media/pz/${PZ[S.pz].img}-b.webp" alt=""></button>`:'';
   const title=`<div class="ptitle"><div class="pt-h">${av}<h1>הקבוצות שלי</h1></div><div class="pt-btns">${touched&&S.follows.length?'<button class="addbtn ghost" data-edit="1">עריכה</button><button class="addbtn ghost" data-paddtop="1">'+(S.prac.some(p=>S.follows.includes(p.team))?'אימונים':'+ אימון')+'</button>':''}${plBtns(S.follows.map(k=>TEAMS[KEY[k]]).filter(Boolean))}<button class="addbtn" data-go="find">+ קבוצה</button></div></div>`;
