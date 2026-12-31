@@ -2284,25 +2284,34 @@ const pPlace=(lg,id)=>{const r=pSorted(lg,'pts');const i=r.findIndex(x=>x.id===i
 const pRes=(t)=>t.games.filter(g=>pScore(g)&&g.lg===t.lg).sort((a,b)=>a.date-b.date).map(g=>{const x=pScore(g),home=g.h===t.i,my=home?x.hs:x.as,op=home?x.as:x.hs;return {g,home,my,op,w:my>op}});
 function pStreak(t){const r=pRes(t);if(!r.length)return null;const last=r[r.length-1].w;let n=0;for(let i=r.length-1;i>=0&&r[i].w===last;i--)n++;return {w:last,n}}
 function pInsights(g,t){const o=TEAMS[g.h===t.i?g.a:g.h],lg=t.lg,out=[];if(ksLg(lg))return out;
-  const pl=pPlace(lg,o.i);if(pl.row&&pl.row.p){out.push({pl:1,x:`מקום ${pl.pos} בטבלה`,k:pl.pos<=3?'hot':pl.pos>pl.n-3?'cold':'neu'})}
-  const s=pStreak(o);if(s&&s.n>=2)out.push({st:1,x:s.w?`${s.n} ניצחונות ברצף`:`${s.n} הפסדים ברצף`,k:s.w?'hot':'cold'});
+  const pl=pPlace(lg,o.i);if(pl.row&&pl.row.p){out.push({x:`מקום ${pl.pos} בטבלה`,k:pl.pos<=3?'hot':pl.pos>pl.n-3?'cold':'neu'})}
+  const s=pStreak(o);if(s&&s.n>=2)out.push({x:s.w?`${s.n} ניצחונות ברצף`:`${s.n} הפסדים ברצף`,k:s.w?'hot':'cold'});
   const rows=pRows(lg).filter(r=>r.p),avgF=rows.reduce((a,r)=>a+r.f/r.p,0)/(rows.length||1);
   if(pl.row&&pl.row.p>=2&&avgF){const f=pl.row.f/pl.row.p,a=pl.row.a/pl.row.p;
     if(f>avgF*1.1)out.push({x:`התקפה חזקה, ${Math.round(f)} למשחק`,k:'hot'});else if(f<avgF*0.9)out.push({x:`התקפה חלשה, ${Math.round(f)} למשחק`,k:'cold'});
     if(a<avgF*0.9)out.push({x:`הגנה חזקה, ספגה ${Math.round(a)} למשחק`,k:'hot'});else if(a>avgF*1.1)out.push({x:`הגנה חלשה, ספגה ${Math.round(a)} למשחק`,k:'cold'})}
   const or=pRes(o),oh=g.h===o.i,side=or.filter(r=>r.home===oh);if(side.length)out.push({x:`${oh?'בבית':'בחוץ'}: ${side.filter(r=>r.w).length}–${side.filter(r=>!r.w).length}`,k:'neu'});
-  const prev=pRes(t).filter(r=>(r.g.h===o.i||r.g.a===o.i)&&r.g.date<g.date).pop();if(prev)out.push({pv:1,x:`במפגש הקודם: ${prev.w?'ניצחון':'הפסד'} ${prev.my}–${prev.op}`,k:'neu'});
-  const c=pCommon(g,t)[0];if(c)out.push({cm:1,x:`מול ${TEAMS[c.x].name}: אנחנו ${c.a.w?'ניצחנו':'הפסדנו'} ב־${Math.abs(c.a.my-c.a.op)}, הם ${c.b.w?'ניצחו':'הפסידו'} ב־${Math.abs(c.b.my-c.b.op)}`,k:'neu'});
+  const prev=pRes(t).filter(r=>(r.g.h===o.i||r.g.a===o.i)&&r.g.date<g.date).pop();if(prev)out.push({x:`במפגש הקודם: ${prev.w?'ניצחון':'הפסד'} ${prev.my}–${prev.op}`,k:'neu'});
   return out}
 /* teams both sides played this season (31.12): the latest game of each against that team, the biggest gap between the two first */
 function pCommon(g,t){const o=TEAMS[g.h===t.i?g.a:g.h],vs=r=>r.home?r.g.a:r.g.h,by=R=>{const m=new Map();R.forEach(r=>{const x=vs(r);if(x!==t.i&&x!==o.i)m.set(x,r)});return m};
   const A=by(pRes(t)),B=by(pRes(o)),out=[];A.forEach((a,x)=>{const b=B.get(x);if(b)out.push({x,a,b,gap:Math.abs((a.my-a.op)-(b.my-b.op))})});return out.sort((p,q)=>q.gap-p.gap)}
-/* the grey line under the next game (31.12, user: two main points, no more): the table place and one story, a common opponent first.
-   The rest sits in "פירוט מול היריבה" */
-const insTwo=ins=>{const a=[ins.find(c=>c.pl),ins.find(c=>c.cm)||ins.find(c=>c.pv)||ins.find(c=>c.st)].filter(Boolean);for(const c of ins)if(a.length<2&&!a.includes(c))a.push(c);return a};
-/* a few points on the opponent under each upcoming game (31.12, user: 2-3 points, no fold): the same two as the card, and the streak */
-const insRow=(g,t)=>{const all=pInsights(g,t),a=insTwo(all),k=all.find(c=>c.st&&!a.includes(c));if(k)a.push(k);return a.length?`<span class="meta">${a.map(c=>`<span${c.cm||!c.pl?' class="ins-new"':''}>${esc(c.x)}</span>`).join(' · ')}</span>`:''};
-const insLine=(g,t)=>{const ins=insTwo(pInsights(g,t));return ins.length?`<p class="sub p-ins1" aria-label="על היריבה">${ins.map(c=>`<span${c.cm?' class="ins-new"':''}>${esc(c.x)}</span>`).join(' · ')}</p>`:''};
+/* three points on the opponent (31.12, user's pick): how they score next to us, their form, and the last meeting
+   (no meeting yet: a common opponent, in short). Under the next game and under each upcoming game, player and fan */
+const shortN=n=>{const w=String(n).split(' '),x=w[0].replace(/["״׳'.]/g,'');return w.length>1&&/^(מכבי|הפועל|אליצור|בני|עירוני|ביתר|הכח|אס|מכ|אסא|הדר|אליצור|אחי)$/.test(x)?w.slice(1).join(' '):n};
+function oppPts(g,t){const o=TEAMS[g.h===t.i?g.a:g.h],out=[];if(ksLg(t.lg))return out;
+  const A=pRes(t),B=pRes(o),av=R=>Math.round(R.reduce((a,r)=>a+r.my,0)/R.length);
+  if(A.length&&B.length)out.push({x:`קולעים ${av(B)} למשחק, אנחנו ${av(A)}`});
+  if(B.length){const L=B.slice(-5),w=L.filter(r=>r.w).length,n=L.length;
+    out.push({x:n===1?(w?'ניצחו במשחק האחרון':'הפסידו במשחק האחרון'):w*2>=n?`ניצחו ${w} מ־${n} האחרונים`:`הפסידו ${n-w} מ־${n} האחרונים`})}
+  const prev=A.filter(r=>(r.g.h===o.i||r.g.a===o.i)&&r.g.date<g.date).pop();
+  if(prev)out.push({x:`בפעם הקודמת ${prev.w?'ניצחנו':'הפסדנו'} ב־${Math.abs(prev.my-prev.op)}`});
+  else{const c=pCommon(g,t)[0];if(c){const n=shortN(TEAMS[c.x].name),m=r=>Math.abs(r.my-r.op);
+    out.push({x:`${c.a.w?'את '+n+' ניצחנו':'ל'+n+' הפסדנו'} ב־${m(c.a)}, הם ${c.b.w?'ניצחו':'הפסידו'} ב־${m(c.b)}`})}}
+  return out}
+const ptsHtml=a=>a.map(c=>`<span class="ins-new">${esc(c.x)}</span>`).join(' · ');
+const insRow=(g,t)=>{const a=oppPts(g,t);return a.length?`<span class="meta">${ptsHtml(a)}</span>`:''};
+const insLine=(g,t)=>{const a=oppPts(g,t);return a.length?`<p class="sub p-ins1" aria-label="על היריבה">${ptsHtml(a)}</p>`:''};
 const pChip=c=>`<span class="pi ${c.k}">${esc(c.x)}</span>`;
 function pCount(g){const m=Math.round((g.date-Date.now())/6e4);if(m<=0)return 'עכשיו';const d=Math.floor(m/1440),h=Math.floor(m%1440/60);
   return 'בעוד '+(d?(d===1?'יום':d===2?'יומיים':d+' ימים')+(h?' ו־'+(h===1?'שעה':h+' שעות'):''):h?(h===1?'שעה':h+' שעות'):m+' דקות')}
