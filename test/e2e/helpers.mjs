@@ -14,11 +14,17 @@ export function linkProblem(href, origin) {
   return null;
 }
 
+// Waits until the local test server answers (up to a minute).
+async function serverUp(origin) {
+  for (let i = 0; i < 60; i++) { try { if ((await fetch(origin + '/api/count')).ok) return; } catch (e) {} await new Promise(r => setTimeout(r, 1000)); }
+}
+
 // Collects errors thrown in the page; blocks every other site (Meta Pixel, fonts, Waze…), so nothing leaves the test.
 export async function guard(page, baseURL, { readOnly = false } = {}) {
   const errors = [];
   page.on('pageerror', e => errors.push(String(e && e.message || e)));
   const origin = new URL(baseURL).origin;
+  if (!readOnly) await serverUp(origin); // the local test server may be starting again (test/e2e/serve.sh)
   await page.route('**/*', route => {
     const req = route.request(), u = new URL(req.url());
     if (u.origin !== origin) return route.abort();
