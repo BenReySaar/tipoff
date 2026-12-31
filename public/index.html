@@ -819,24 +819,22 @@ table{table-layout:auto}th,td{padding:9px 4px}td.tn,th.tn{min-width:0;width:44%;
 .op-d{white-space:nowrap;min-width:72px}
 /* LIVE only while the score is fresh */
 .livebox.stale{background:var(--fill)}.livebox.stale .lvchip{color:var(--muted)}
-/* the daily challenge (31.12): a white card like the rest; numbers as grey buttons; orange only for the result */
-.ch .ch-k{margin:0 0 2px;font-size:14px;color:var(--muted)}
-.ch h2{margin:0 0 8px}
-.ch .ch-w{margin:0 0 8px}
-.ch .ch-ask{margin:0 0 8px;font-weight:600}
-.ch-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:8px}
-.ch-g button,.ch-o button{min-height:48px;border:0;border-radius:12px;background:var(--fill);color:var(--ink);font:inherit;font-size:20px;font-weight:700;cursor:pointer}
-.ch-o{display:grid;gap:8px}.ch-o button{font-size:16px;font-weight:600;text-align:start;padding:0 14px}
-.ch-g button:active,.ch-o button:active{background:var(--ink);color:var(--card)}
-.ch-done{text-align:center}
-.ch-n{font-size:64px;font-weight:700;color:var(--ball);line-height:1;margin:4px 0}
-.ch-r{font-size:28px;font-weight:700;color:var(--ball);margin:4px 0}
-.ch-b{display:inline-block;background:var(--hl);color:var(--hl-ink);border-radius:8px;padding:2px 10px;font-weight:600;font-size:14px;margin:4px 0 0}
-.ch-wk{display:flex;gap:6px;justify-content:center;margin:14px 0 4px}
-.ch-wk span{width:30px;font-size:12px;color:var(--muted)}
-.ch-wk i{display:block;width:22px;height:22px;border-radius:50%;margin:0 auto 3px;background:var(--fill)}
-.ch-wk .y i{background:var(--ball)}.ch-wk .t i{box-shadow:0 0 0 3px var(--hl)}
-.ch-st{font-weight:700;margin:4px 0}
+/* the daily challenge (31.12): a small card, − and + like the points; once done, one line */
+.ch.sec{padding-top:12px;padding-bottom:12px}
+.ch .ch-k{margin:0;font-size:14px;color:var(--muted)}
+.ch .ch-t{margin:2px 0 8px;font-size:16px}
+.ch .ch-t .sub{font-size:14px}
+.ch-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.ch-v{min-width:52px;text-align:center;font-size:24px;font-weight:700}
+.ch-ok{min-height:44px;padding:0 18px;border:0;border-radius:12px;background:var(--fill);color:var(--ink);font:inherit;font-weight:700;cursor:pointer}
+.ch-o{display:flex;flex-wrap:wrap;gap:6px}
+.ch-o button{min-height:40px;padding:0 12px;border:0;border-radius:10px;background:var(--fill);color:var(--ink);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+.ch-o button:active,.ch-ok:active{background:var(--ink);color:var(--card)}
+.ch-line{margin:0;font-size:16px}
+.ch-line .ch-k{font-size:16px}
+.ch-b{background:var(--hl);color:var(--hl-ink);border-radius:6px;padding:0 6px;font-weight:600}
+.ch-undo{font-size:14px;margin-inline-start:4px}
+.ch-why{margin:4px 0 0}
 /* entering a game's numbers (31.12): − and + beside each kind, the number can still be typed; points also +2 and +3 */
 .stp{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid var(--line)}
 .stp:first-of-type{border-top:0}
@@ -2349,7 +2347,7 @@ function pResults(t){const R=pRes(t),kids=kidsOf(t.key);
    shooting, strength, ball handling, athletics, a game question. No weights. Kept only on this phone (tipoff.ch): the day's
    answer, the personal best per mission and the days done; nothing goes to the server except a count of "done" taps. ---------- */
 const CH_KIND={s:'זריקות',k:'כוח',d:'כדרור',a:'אתלטיקה',q:'חשיבה'};
-const CH_WARM='קודם 2 דקות חימום: ריצה קלה במקום וסיבובי ידיים. אם כואב, עוצרים.';
+const CH_WARM='קודם 2 דקות חימום. אם כואב, עוצרים.';
 const CHM={
  s:[{id:'ft',t:'10 זריקות עונשין',ask:'כמה נכנסו?',v:[0,1,2,3,4,5,6,7,8,9,10],u:'מתוך 10'},
     {id:'arc',t:'5 נקודות מסביב לסל, 2 זריקות מכל נקודה',ask:'כמה נכנסו?',v:[0,1,2,3,4,5,6,7,8,9,10],u:'מתוך 10'},
@@ -2373,17 +2371,16 @@ const chOf=d=>{const k=CH_DAY[d.getDay()],L=CHM[k],wk=Math.floor((+new Date(d.ge
 S.ch=store.get('tipoff.ch',{days:{},best:{}});
 const chSave=()=>store.set('tipoff.ch',S.ch);
 function chStreak(){let n=0;const d=new Date(NOW);if(!S.ch.days[chKey(d)])d.setDate(d.getDate()-1);while(S.ch.days[chKey(d)]){n++;d.setDate(d.getDate()-1)}return n}
-function chCard(){if(!touched||S.pz!=='P')return '';const m=chOf(NOW),done=S.ch.days[chKey(NOW)],head=`<p class="ch-k">האתגר של היום · ${CH_KIND[m.k]}</p><h2>${esc(m.t)}</h2>`;
+function chCard(){if(!touched||S.pz!=='P')return '';const m=chOf(NOW),done=S.ch.days[chKey(NOW)],lbl=`האתגר של היום · ${CH_KIND[m.k]}`;
   if(!S.chSeen){S.chSeen=1;setTimeout(()=>track('ch_view'))}
   if(!done){
-    if(m.k==='q')return `<section class="sec ch">${head}<p class="ch-ask">${esc(m.ask)}</p><div class="ch-o">${m.o.map((o,i)=>`<button data-chq="${i}">${esc(o)}</button>`).join('')}</div></section>`;
-    return `<section class="sec ch">${head}${m.k==='k'?`<p class="sub ch-w">${CH_WARM}</p>`:''}<p class="ch-ask">${esc(m.ask)}</p><div class="ch-g">${m.v.map((v,i)=>`<button data-chv="${v}"><span dir="ltr">${v}${i===m.v.length-1&&!m.low&&m.v.length<11?'+':''}</span></button>`).join('')}</div></section>`}
-  const st=chStreak(),wk=new Date(NOW);wk.setDate(wk.getDate()-wk.getDay());
-  const dots=`<div class="ch-wk" aria-label="${st} ימים ברצף">${Array.from({length:7},(_,i)=>{const d=new Date(wk);d.setDate(wk.getDate()+i);return `<span class="${S.ch.days[chKey(d)]?'y':''}${i===NOW.getDay()?' t':''}"><i></i>${'אבגדהוש'[i]}׳</span>`}).join('')}</div>`;
-  const tm=new Date(NOW);tm.setDate(tm.getDate()+1);const nx=chOf(tm);
-  const res=m.k==='q'?`<p class="ch-r">${done.v===m.c?'נכון':'הפעם לא'}</p><p class="sub">התשובה: ${esc(m.o[m.c])}. ${esc(m.why)}</p>`
-    :`<p class="ch-n" dir="ltr">${done.v}</p><p class="sub">${esc(m.u)}${done.nb?'':` · השיא שלך: ${S.ch.best[m.id]}`}</p>${done.nb?'<p class="ch-b">שיא אישי חדש</p>':''}`;
-  return `<section class="sec ch ch-done"><p class="ch-k">האתגר של היום · ${CH_KIND[m.k]}</p>${res}${dots}<p class="ch-st">${st>1?`${st} ימים ברצף`:'יום 1 ברצף'}</p><p class="sub">מחר: ${nx.k==='q'?'שאלה ממצב משחק':esc(nx.t)}</p><button class="linkbtn" data-chundo="1">טעיתי</button></section>`}
+    if(m.k==='q')return `<section class="sec ch"><p class="ch-k">${lbl}</p><p class="ch-t">${esc(m.t)} <b>${esc(m.ask)}</b></p><div class="ch-o">${m.o.map((o,i)=>`<button data-chq="${i}">${esc(o)}</button>`).join('')}</div></section>`;
+    if(S.chI==null||S.chI>=m.v.length)S.chI=Math.floor((m.v.length-1)/2);const top=!m.low&&m.v.length<11&&S.chI===m.v.length-1?'+':'';
+    return `<section class="sec ch"><p class="ch-k">${lbl}</p><p class="ch-t"><b>${esc(m.t)}.</b> ${esc(m.ask)}${m.k==='k'?` <span class="sub">${CH_WARM}</span>`:''}</p>
+      <div class="ch-row"><span class="stp-c"><button type="button" class="stp-b" data-chs="-1" aria-label="פחות">−</button><span class="ch-v" id="ch-v" dir="ltr" aria-live="polite">${m.v[S.chI]}${top}</span><button type="button" class="stp-b" data-chs="1" aria-label="יותר">+</button></span><button class="ch-ok" data-chsave="1">שמירה</button></div></section>`}
+  const st=chStreak(),ss=st>1?` · ${st} ימים ברצף`:'';
+  if(m.k==='q')return `<section class="sec ch ch-done"><p class="ch-line"><span class="ch-k">האתגר של היום:</span> <b>${done.v===m.c?'נכון':'הפעם לא'}${ss}</b> <button class="linkbtn ch-undo" data-chundo="1">טעיתי</button></p><p class="sub ch-why">התשובה: ${esc(m.o[m.c])}. ${esc(m.why)}</p></section>`;
+  return `<section class="sec ch ch-done"><p class="ch-line"><span class="ch-k">האתגר של היום:</span> <b><span dir="ltr">${done.v}</span> ${esc(m.u)}${ss}</b>${done.nb?' <span class="ch-b">שיא אישי</span>':''} <button class="linkbtn ch-undo" data-chundo="1">טעיתי</button></p></section>`}
 function chDone(v){const m=chOf(NOW),k=chKey(NOW);let nb=false;
   if(m.k!=='q'){const b=S.ch.best[m.id];nb=b!=null&&(m.low?v<b:v>b);if(b==null||(m.low?v<b:v>b))S.ch.best[m.id]=v}
   S.ch.days[k]={id:m.id,v,nb};chSave();track('ch_done_'+m.k);render()}
@@ -2848,9 +2845,10 @@ document.addEventListener('click',e=>{
   if(d.pldnp){const A=S.plAsk,g=GAMES[A.gi],pk=A.pk;S.players[pk].games=S.players[pk].games||{};S.players[pk].games[g.id]={dnp:1};savePlayers();S.plAsk=null;S.plErr='';S.plDraft=null;track('pl_dnp');toast('נשמר: לא שיחקת');render();return}
   if(d.pz){if(d.pz==='skip')setPz('L','skip');else if(PZ[d.pz])setPz(d.pz);render();scrollTo(0,0);return}
   if(d.pzs){if(d.pzs==='no')closeSmall();else if(PZ[d.pzs]){setPz(d.pzs,'a_'+d.pzs.toLowerCase());S.pzAsk=false;S.paSkip=true;toast('המסך הראשי סודר בשביל '+PZ[d.pzs].n)}render();return}
-  if(d.chv!=null){chDone(+d.chv);return}
+  if(d.chs){const m=chOf(NOW);S.chI=Math.max(0,Math.min(m.v.length-1,(S.chI??0)+ +d.chs));const el=document.getElementById('ch-v');if(el)el.textContent=m.v[S.chI]+(!m.low&&m.v.length<11&&S.chI===m.v.length-1?'+':'');return}
+  if(d.chsave){const m=chOf(NOW);chDone(m.v[S.chI??0]);return}
   if(d.chq!=null){chDone(+d.chq);return}
-  if(d.chundo){delete S.ch.days[chKey(NOW)];chSave();render();return}
+  if(d.chundo){delete S.ch.days[chKey(NOW)];chSave();S.chI=null;render();return}
   if(d.pzopen){S.pzOpen=true;track('pz_m_open');render();return}
   if(d.pzm){S.pzOpen=false;if(PZ[d.pzm]&&S.pz!==d.pzm){setPz(d.pzm,'m_'+d.pzm.toLowerCase());toast('המסך הראשי סודר בשביל '+PZ[d.pzm].n)}render();return}
   if(d.hmore){const id=+d.hmore;S.hmore=S.hmore===id?null:id;if(S.hmore!=null)track('hero_more');render();return}
