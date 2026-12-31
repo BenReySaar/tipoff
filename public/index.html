@@ -837,6 +837,16 @@ table{table-layout:auto}th,td{padding:9px 4px}td.tn,th.tn{min-width:0;width:44%;
 .ch-wk i{display:block;width:22px;height:22px;border-radius:50%;margin:0 auto 3px;background:var(--fill)}
 .ch-wk .y i{background:var(--ball)}.ch-wk .t i{box-shadow:0 0 0 3px var(--hl)}
 .ch-st{font-weight:700;margin:4px 0}
+/* entering a game's numbers (31.12): − and + beside each kind, the number can still be typed; points also +2 and +3 */
+.stp{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid var(--line)}
+.stp:first-of-type{border-top:0}
+.stp .st-l{margin:0;font-size:16px;font-weight:600;color:var(--ink)}
+.stp-c{display:flex;align-items:center;gap:6px;flex:none}
+.stp-b{width:44px;height:44px;border:0;border-radius:12px;background:var(--fill);color:var(--ink);font:inherit;font-size:22px;font-weight:600;cursor:pointer;display:grid;place-items:center}
+.stp-b:active{background:var(--ink);color:var(--card)}
+.stp-x{width:auto;padding:0 10px;font-size:16px}
+.stp-in.st-in{width:52px;height:44px;margin:0;padding:0;text-align:center;font-size:20px;font-weight:700;border-radius:12px}
+.stp-p{flex-wrap:wrap}.stp-p .stp-in.st-in{width:60px;font-size:24px}
 </style>
 <script>try{const t=JSON.parse(localStorage.getItem("tipoff.theme")||"null");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
 <style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}[hidden]{display:none!important}</style>
@@ -1507,10 +1517,7 @@ function plSheet(){const A=S.plAsk;
   const g=GAMES[A.gi],t=TEAMS[A.ti],pk=A.pk||t.key,o=TEAMS[g.h===t.i?g.a:g.h],e0=plGameRaw(pk,g.id)||{},e=S.plDraft||(e0.dnp?{}:e0);
   return sheet(`<h2 tabindex="-1">${esc(plName(pk))}: כמה נקודות?</h2><p class="sub">נגד ${esc(o.name)}, ${DAYS[g.date.getDay()]} ${dm(g.date)}</p>
     <form class="pform" data-plform="game" novalidate>
-    <label class="st-l" for="pl-p">נקודות</label><input id="pl-p" class="st-in pl-big" inputmode="numeric" maxlength="3" value="${e.p??''}" autocomplete="off" data-autofocus>
-    <div class="pl-3"><div><label class="st-l" for="pl-fm">זריקות עונשין: קלע</label><input id="pl-fm" class="st-in" inputmode="numeric" maxlength="2" value="${e.fm??''}" autocomplete="off"></div><div><label class="st-l" for="pl-fa">מתוך</label><input id="pl-fa" class="st-in" inputmode="numeric" maxlength="2" value="${e.fa??''}" autocomplete="off"></div></div>
-    <details class="pl-more"${e.t||e.r!=null&&e.r!==''||e.a!=null&&e.a!==''?' open':''}><summary>עוד: שלשות, ריבאונדים, אסיסטים</summary>
-      <div class="pl-3">${[['t','שלשות',e.t||''],['r','ריבאונדים',e.r??''],['a','אסיסטים',e.a??'']].map(([k,l,v])=>`<div><label class="st-l" for="pl-${k}">${l}</label><input id="pl-${k}" class="st-in" inputmode="numeric" maxlength="2" value="${v}" autocomplete="off"></div>`).join('')}</div></details>
+    ${[['p','נקודות',e.p??'',1],['t','שלשות',e.t||''],['fm','עונשין: נכנסו',e.fm??''],['fa','עונשין: ניסיונות',e.fa??''],['r','ריבאונדים',e.r??''],['a','אסיסטים',e.a??'']].map(([k,l,v,big])=>`<div class="stp${big?' stp-p':''}"><label class="st-l" for="pl-${k}">${l}</label><span class="stp-c"><button type="button" class="stp-b" data-stp="pl-${k}" data-sd="-1" aria-label="${l}: אחת פחות">−</button><input id="pl-${k}" class="st-in stp-in" inputmode="numeric" maxlength="${big?3:2}" value="${v}" placeholder="0" autocomplete="off"><button type="button" class="stp-b" data-stp="pl-${k}" data-sd="1" aria-label="${l}: אחת יותר">+</button>${big?`<button type="button" class="stp-b stp-x" data-stp="pl-p" data-sd="2" aria-label="2 נקודות יותר"><span dir="ltr">+2</span></button><button type="button" class="stp-b stp-x" data-stp="pl-p" data-sd="3" aria-label="3 נקודות יותר"><span dir="ltr">+3</span></button>`:''}</span></div>`).join('')}
     <label class="st-l" for="pl-m">רגע מהמשחק (לא חובה)</label><input id="pl-m" class="st-in" maxlength="60" value="${esc(e.m||'')}" placeholder="למשל: קלעה שלשה בשנייה האחרונה" autocomplete="off">
     ${S.plErr?`<p class="fb-err" role="alert">${S.plErr}</p>`:''}
     <button class="btn wide" type="submit">שמירה</button></form>
@@ -2856,6 +2863,7 @@ document.addEventListener('click',e=>{
   if(d.story){S.rshare=null;const g=GAMES[+d.story];if(!g||!scoreOf(g))return;{const x=scoreOf(g),hm2=g.h===+d.st,w=(hm2?x.hs:x.as)>(hm2?x.as:x.hs);const kk=kidsOf(TEAMS[+d.st].key).filter(pk=>plGame(pk,g.id)),key=kk[0]||TEAMS[+d.st].key,pe=plGame(key,g.id);S.story={gi:+d.story,ti:+d.st,key,title:'',line:pe&&pe.m?pe.m:w||STORY2()?'':STORY_LINES.l[0],resG:+d.story,resKey:key,who:STORY2()?store.get('tipoff.stwho',''):''}}S.storyFiles=[];track('story_open');render();storyPaint();return}
   if(d.stshare!=null){storyShare(+d.stshare);return}
   if(d.plsetup){S.plPick=false;S.plAsk={setup:d.plsetup};S.plDelAsk=false;S.plErr='';track('pl_setup_open');render();return}
+  if(d.stp){const f=document.getElementById(d.stp);if(f){const was=f.value.trim()===''?null:+f.value||0,max=d.stp==='pl-p'?150:99,sd=+d.sd;if(!(was==null&&sd<0)){const v=Math.max(0,Math.min(max,(was||0)+sd));f.value=v;if(d.stp==='pl-fm'){const fa=document.getElementById('pl-fa');if(fa&&(fa.value.trim()===''||+fa.value<v))fa.value=v}}}return}
   if(d.plg){S.plAsk={gi:+d.plg,ti:+d.plt,pk:d.plk||TEAMS[+d.plt].key};S.plErr='';S.plDraft=null;render();return}
   if(d.plopen){S.plOpen=S.plOpen===d.plopen?null:d.plopen;render();return}
   if(d.plpick){S.plPick=true;render();return}
