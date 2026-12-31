@@ -456,6 +456,7 @@ body.locked{overflow:hidden}
 .cmp table{font-size:14px;table-layout:fixed}
 .cmp th,.cmp td{white-space:normal;text-align:start;vertical-align:top;padding:8px 6px 8px 0}
 .cmp thead th{font-size:14px;color:var(--ink);font-weight:700}
+.cmp-c{display:flex;flex-direction:column;gap:2px}.cmp-c p{margin:0}
 .cmp tbody th{font-size:12px;color:var(--muted);font-weight:500;width:28%}
 .hero .cmp table th,.hero .cmp table td{border-top-color:var(--line-2)}
 .diag{border:1px solid var(--line-2);border-radius:var(--r);padding:4px 16px}
@@ -1197,6 +1198,7 @@ function hero(g,t){
    <div class="h-when">${gd?'':`<span class="h-rel">${rel(g.date)}</span>`}<span>${DAYS[g.date.getDay()]} ${dm(g.date)}</span>${menuBtn(t)}</div>
    <div class="h-time">${gd?'<small>היום ב־</small>':''}${hm(g.date)}</div>
    <div class="h-teams"><span>${esc(t.name)}</span>${nickOf(t.key)?`<span class="nick-pill">${esc(nickOf(t.key))}</span>`:''}<span class="vs">נגד</span><button class="opp-link" data-opp="${o.i}" data-oppf="${t.i}" aria-label="הלו״ז של ${esc(o.name)}">${esc(o.name)}${ic.prev}</button>${isCup(g)?'<span class="cup">גביע</span>':''}</div>
+   ${touched&&S.pz==='F'?insLine(g,t):''}
    <div class="facts">
      <div class="fact">${ic.pin}<span><b>${esc(V.name)}</b>${V.addr?`<span class="sub">${esc(V.addr)}</span>`:''}</span></div>
      <div class="fact">${ic.shirt}<span><b>${kitText(g,t)}</b>. שימו לב לצבע הגופייה</span></div>
@@ -1342,12 +1344,23 @@ function teamLine(t){
 function details(g,t){
   const o=TEAMS[g.h===t.i?g.a:g.h],A=teamLine(t),B=teamLine(o);
   const met=t.games.filter(x=>x!==g&&NOW>=x.date&&scoreOf(x)&&(x.h===o.i||x.a===o.i)).sort((a,b)=>b.date-a.date)[0],ms=met&&scoreOf(met),ks=ksLg(t.lg);
+  const xtra=!ks&&touched&&(S.pz==='P'||S.pz==='F'); // 31.12: more on the opponent for the player and the fan only
   const metTxt=met?`המפגש הקודם ביניהן: ${dm(met.date)}, ${esc(TEAMS[met.h].name)} <span class="score">${ms.as}–${ms.hs}</span> ${esc(TEAMS[met.a].name)}`:'זה המפגש הראשון ביניהן העונה.';
   return `<div class="cmp" id="det-${g.i}"><table><thead><tr><th><span class="sr">נתון</span></th><th>${esc(t.name)}</th><th>${esc(o.name)}</th></tr></thead><tbody>
     ${ks?'':`<tr><th scope="row">מקום בטבלה</th><td>${A.pos}</td><td>${B.pos}</td></tr>
     <tr><th scope="row">מאזן</th><td>${A.rec}</td><td>${B.rec}</td></tr>`}
-    <tr><th scope="row">משחק אחרון</th><td>${A.last}</td><td>${B.last}</td></tr></tbody></table>
-    <p class="sub">${metTxt}</p><button class="linkbtn opp-more" data-opp="${o.i}" data-oppf="${t.i}">ללו״ז של ${esc(o.name)}</button><p class="note">${ks?'בקט-סל האיגוד לא מפרסם תוצאות, אז אלה התוצאות שהורים דיווחו.':'לפי התוצאות שפורסמו באתר האיגוד, בליגה של כל קבוצה.'}</p></div>`}
+    <tr><th scope="row">משחק אחרון</th><td>${A.last}</td><td>${B.last}</td></tr>${xtra?detMore(t,o):''}</tbody></table>
+    <p class="sub">${metTxt}</p>${xtra?detCommon(g,t):''}<button class="linkbtn opp-more" data-opp="${o.i}" data-oppf="${t.i}">ללו״ז של ${esc(o.name)}</button><p class="note">${ks?'בקט-סל האיגוד לא מפרסם תוצאות, אז אלה התוצאות שהורים דיווחו.':'לפי התוצאות שפורסמו באתר האיגוד, בליגה של כל קבוצה.'}</p></div>`}
+/* more rows in "פירוט מול היריבה" for the player and the fan (31.12): form, points per game, home/away, biggest win */
+function detMore(t,o){const st=x=>{const R=pRes(x),n=R.length,av=f=>Math.round(R.reduce((a,r)=>a+r[f],0)/n),wl=y=>`${y.filter(r=>r.w).length}–${y.filter(r=>!r.w).length}`,big=R.filter(r=>r.w).sort((a,b)=>(b.my-b.op)-(a.my-a.op))[0];
+    return n?{f:R.slice(-5).reverse().map(r=>`<i class="wdot ${r.w?'w':'l'}" aria-hidden="true"></i>`).join('')+`<span class="vh">${R.slice(-5).reverse().map(r=>r.w?'ניצחון':'הפסד').join(', ')}</span>`,
+      pts:`קלעה ${av('my')}, ספגה ${av('op')}`,ha:`<span dir="ltr" class="nw">${wl(R.filter(r=>!r.home))} / ${wl(R.filter(r=>r.home))}</span>`,
+      big:big?`ב־${big.my-big.op}, נגד ${esc(TEAMS[big.home?big.g.a:big.g.h].name)}`:'עוד אין'}:null};
+  const A=st(t),B=st(o);if(!A&&!B)return '';const c=(x,k)=>x?x[k]:'–';
+  return `<tr><th scope="row">5 אחרונים</th><td>${c(A,'f')}</td><td>${c(B,'f')}</td></tr><tr><th scope="row">למשחק</th><td>${c(A,'pts')}</td><td>${c(B,'pts')}</td></tr>
+    <tr><th scope="row">בית / חוץ</th><td>${c(A,'ha')}</td><td>${c(B,'ha')}</td></tr><tr><th scope="row">ניצחון הכי גדול</th><td>${c(A,'big')}</td><td>${c(B,'big')}</td></tr>`}
+function detCommon(g,t){const C=pCommon(g,t).slice(0,3);if(!C.length)return '';const sc=r=>`${r.w?'ניצחון':'הפסד'} ${r.my}–${r.op}`;
+  return `<div class="cmp-c"><b>יריבות משותפות</b>${C.map(c=>`<p class="sub"><b>${esc(TEAMS[c.x].name)}:</b> אנחנו ${sc(c.a)}, הם ${sc(c.b)}</p>`).join('')}</div>`}
 /* ---------- a peek at the opponent's schedule: opens only on demand, nothing to follow ---------- */
 /* A story card (1080×1920) for Instagram / TikTok / WhatsApp, drawn on the phone. Two looks; the headline is the parent's,
    with a default, kept to two lines and shrunk to fit so it always reads well. Score, teams and date come from the app. */
@@ -2279,7 +2292,12 @@ function pInsights(g,t){const o=TEAMS[g.h===t.i?g.a:g.h],lg=t.lg,out=[];if(ksLg(
     if(a<avgF*0.9)out.push({x:`הגנה חזקה, ספגה ${Math.round(a)} למשחק`,k:'hot'});else if(a>avgF*1.1)out.push({x:`הגנה חלשה, ספגה ${Math.round(a)} למשחק`,k:'cold'})}
   const or=pRes(o),oh=g.h===o.i,side=or.filter(r=>r.home===oh);if(side.length)out.push({x:`${oh?'בבית':'בחוץ'}: ${side.filter(r=>r.w).length}–${side.filter(r=>!r.w).length}`,k:'neu'});
   const prev=pRes(t).filter(r=>(r.g.h===o.i||r.g.a===o.i)&&r.g.date<g.date).pop();if(prev)out.push({x:`במפגש הקודם: ${prev.w?'ניצחון':'הפסד'} ${prev.my}–${prev.op}`,k:'neu'});
+  const c=pCommon(g,t)[0];if(c)out.push({x:`מול ${TEAMS[c.x].name}: אנחנו ${c.a.w?'ניצחנו':'הפסדנו'} ב־${Math.abs(c.a.my-c.a.op)}, הם ${c.b.w?'ניצחו':'הפסידו'} ב־${Math.abs(c.b.my-c.b.op)}`,k:'neu'});
   return out}
+/* teams both sides played this season (31.12): the latest game of each against that team, the biggest gap between the two first */
+function pCommon(g,t){const o=TEAMS[g.h===t.i?g.a:g.h],vs=r=>r.home?r.g.a:r.g.h,by=R=>{const m=new Map();R.forEach(r=>{const x=vs(r);if(x!==t.i&&x!==o.i)m.set(x,r)});return m};
+  const A=by(pRes(t)),B=by(pRes(o)),out=[];A.forEach((a,x)=>{const b=B.get(x);if(b)out.push({x,a,b,gap:Math.abs((a.my-a.op)-(b.my-b.op))})});return out.sort((p,q)=>q.gap-p.gap)}
+const insLine=(g,t)=>{const ins=pInsights(g,t);return ins.length?`<p class="sub p-ins1" aria-label="על היריבה">${ins.map(c=>esc(c.x)).join(' · ')}</p>`:''};
 const pChip=c=>`<span class="pi ${c.k}">${esc(c.x)}</span>`;
 function pCount(g){const m=Math.round((g.date-Date.now())/6e4);if(m<=0)return 'עכשיו';const d=Math.floor(m/1440),h=Math.floor(m%1440/60);
   return 'בעוד '+(d?(d===1?'יום':d===2?'יומיים':d+' ימים')+(h?' ו־'+(h===1?'שעה':h+' שעות'):''):h?(h===1?'שעה':h+' שעות'):m+' דקות')}
