@@ -57,6 +57,9 @@ jobs:
         run: npx playwright install --with-deps chromium webkit
       - name: Browser tests (flows, every button, monkey)
         run: npx playwright test -c test/e2e/playwright.config.mjs
+      - name: What the test copy's server did last (for following up a failure)
+        if: failure()
+        run: tail -n 120 wrangler.log || true
       - if: failure()
         uses: actions/upload-artifact@v4
         with:
