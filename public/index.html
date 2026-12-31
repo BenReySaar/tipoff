@@ -447,7 +447,6 @@ body.locked{overflow:hidden}
 [data-autofocus]:focus{outline:none}
 .actions.four{grid-template-columns:1fr 1fr}
 .nx-a.four{grid-template-columns:repeat(4,1fr)}
-.row-det{padding:0 4px 10px}.row-detb{padding:0 4px 12px}
 .more-row{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:14px}
 .more-row .linkbtn{display:inline-flex;align-items:center;gap:4px}
 .more-row .linkbtn svg{width:14px;height:14px;transform:rotate(90deg);transition:transform .15s}
@@ -1328,8 +1327,6 @@ function pimgSheet(){const P=S.pimg,t=TEAMS[KEY[P.team]];if(!t){S.pimg=null;retu
 const pimGo=()=>`<div class="pim-go"><label class="btn wide" for="pimgf">${ic.cal}מתמונה של הלו״ז</label><input type="file" id="pimgf" accept="image/*" hidden><button class="btn wide ghost" data-pimtext="1">מהודעה בוואטסאפ</button><span class="sub">כל החודש בבת אחת. בודקים לפני שמוסיפים.</span></div>`;
 const meetRow=g=>{const m=meets()[g.id];if(!m||isPast(g))return '';if(!S.meetSeen){S.meetSeen=1;setTimeout(()=>track('meet_seen'))}
   return `<div class="leave meet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 19c0-3 3-5 6-5s6 2 6 5M15 19c0-2 1.5-3.5 4-3.5"/></svg><span><b>נפגשים ב-${m}</b><span class="sub">לפי לו״ז האימונים של הקבוצה</span></span></div>`};
-/* "פירוט מול היריבה" under a game in the upcoming list (31.12): player's "משחקים הבאים" and the fan's coming month */
-const detFold=(g,t)=>{const o=S.det.has(g.i);return `<div class="more-row row-det"><button class="linkbtn" data-det="${g.i}" aria-expanded="${o}" aria-controls="det-${g.i}">פירוט מול היריבה${ic.prev}</button></div>${o?`<div class="row-detb">${details(g,t)}</div>`:''}`};
 function moreRow(g,t,all){const open=S.det.has(g.i);
   return `<div class="more-row"><button class="linkbtn" data-det="${g.i}" aria-expanded="${open}" aria-controls="det-${g.i}">פירוט מול היריבה${ic.prev}</button>
     ${noCafe()&&!all?'':`<button class="linkbtn wrong" data-wrong="${g.i}" data-wt="${t.i}">משהו לא נכון?</button>`}</div>${open?details(g,t):''}`}
@@ -1615,7 +1612,7 @@ function row(g,t,showTeam){
   const meta=isPast(g)?esc(LEAGUES[g.lg].cup?lgName(g.lg):LEAGUES[g.lg].short):`<a href="${waze(g)}" target="_blank" rel="noopener" data-ev="nav">${esc(VEN[g.v].name)}</a>`;
   return `<div class="row${showTeam?' tagged':''}"${showTeam?` style="--tc:${tcolor(t.key)}"`:''}><div class="date"><span class="dn">${DAYS[g.date.getDay()]}</span><span class="dd">${dm(g.date)}</span></div>
    <div class="mid">${showTeam?`<span class="who">${dot(t.key)}${esc(t.name)}, ${nickOf(t.key)?esc(nickOf(t.key)):ageLabel(t.lg)}</span>`:''}<span class="vs">נגד ${tlink(o,t.i)}${isCup(g)?'<span class="cup">גביע</span>':''}</span>
-   <span class="meta">${home?'בית':'חוץ'} · ${meta}</span>${plChip(g,t)}</div><div class="right">${right}</div>${act}</div>${touched&&S.pz==='F'&&!isPast(g)?detFold(g,t):''}`}
+   <span class="meta">${home?'בית':'חוץ'} · ${meta}</span>${plChip(g,t)}${touched&&S.pz==='F'&&!isPast(g)?insRow(g,t):''}</div><div class="right">${right}</div>${act}</div>`}
 
 /* קט-סל table from the scores parents confirmed (two agreeing). Shown once most of the league's games have one; until then the team's record */
 const ksLg=lg=>KS.has(LEAGUES[lg].age);const KS_TABLE=true;
@@ -2303,6 +2300,8 @@ function pCommon(g,t){const o=TEAMS[g.h===t.i?g.a:g.h],vs=r=>r.home?r.g.a:r.g.h,
 /* the grey line under the next game (31.12, user: two main points, no more): the table place and one story, a common opponent first.
    The rest sits in "פירוט מול היריבה" */
 const insTwo=ins=>{const a=[ins.find(c=>c.pl),ins.find(c=>c.cm)||ins.find(c=>c.pv)||ins.find(c=>c.st)].filter(Boolean);for(const c of ins)if(a.length<2&&!a.includes(c))a.push(c);return a};
+/* a few points on the opponent under each upcoming game (31.12, user: 2-3 points, no fold): the same two as the card, and the streak */
+const insRow=(g,t)=>{const all=pInsights(g,t),a=insTwo(all),k=all.find(c=>c.st&&!a.includes(c));if(k)a.push(k);return a.length?`<span class="meta">${a.map(c=>`<span${c.cm||!c.pl?' class="ins-new"':''}>${esc(c.x)}</span>`).join(' · ')}</span>`:''};
 const insLine=(g,t)=>{const ins=insTwo(pInsights(g,t));return ins.length?`<p class="sub p-ins1" aria-label="על היריבה">${ins.map(c=>`<span${c.cm?' class="ins-new"':''}>${esc(c.x)}</span>`).join(' · ')}</p>`:''};
 const pChip=c=>`<span class="pi ${c.k}">${esc(c.x)}</span>`;
 function pCount(g){const m=Math.round((g.date-Date.now())/6e4);if(m<=0)return 'עכשיו';const d=Math.floor(m/1440),h=Math.floor(m%1440/60);
@@ -2339,8 +2338,8 @@ function pNext(g,t){if(!g)return `<div class="empty"><p>אין משחקים קר
    <div class="h-league">${esc(lgName(g.lg))}</div></section>`}
 const pTabsBar=()=>`<div class="seg seg3 p-seg p-tabs" role="tablist" aria-label="עוד על הקבוצה">${['משחקים הבאים','כל הליגה','תוצאות'].map((x,i)=>`<button role="tab" data-ptab="${i}" aria-selected="${(S.ptab||0)===i}">${x}</button>`).join('')}</div>`;
 function pUpcoming(t,skip){const up=t.games.filter(g=>!isPast(g)&&g.i!==skip);if(!up.length)return '<p class="sub">אין עוד משחקים בלוח.</p>';
-  return `<div class="list">${up.slice(0,S.showUp||6).map(g=>{const home=g.h===t.i,o=TEAMS[home?g.a:g.h],c=pInsights(g,t)[0];
-    return `<div class="row p-row"><div class="date"><span class="dn">${DAYS[g.date.getDay()]}</span><span class="dd">${dm(g.date)}</span></div><div class="mid"><span class="vs">${home?'נגד':'אצל'} ${tlink(o,t.i)}${isCup(g)?'<span class="cup">גביע</span>':''}</span><span class="meta">${home?'בית':'חוץ'} · ${esc(VEN[g.v].name)}</span>${c?`<span class="meta">${esc(c.x)}</span>`:''}</div><div class="right"><span class="tm">${hm(g.date)}</span></div></div>${detFold(g,t)}`}).join('')}</div>${up.length>(S.showUp||6)?'<button class="p-btn" data-pmore="1">עוד משחקים</button>':''}`}
+  return `<div class="list">${up.slice(0,S.showUp||6).map(g=>{const home=g.h===t.i,o=TEAMS[home?g.a:g.h];
+    return `<div class="row p-row"><div class="date"><span class="dn">${DAYS[g.date.getDay()]}</span><span class="dd">${dm(g.date)}</span></div><div class="mid"><span class="vs">${home?'נגד':'אצל'} ${tlink(o,t.i)}${isCup(g)?'<span class="cup">גביע</span>':''}</span><span class="meta">${home?'בית':'חוץ'} · ${esc(VEN[g.v].name)}</span>${insRow(g,t)}</div><div class="right"><span class="tm">${hm(g.date)}</span></div></div>`}).join('')}</div>${up.length>(S.showUp||6)?'<button class="p-btn" data-pmore="1">עוד משחקים</button>':''}`}
 function pLeague(t){const lg=t.lg,G=GAMES.filter(g=>g.lg===lg),mode=S.plgMode||'rd',place=new Map(pSorted(lg,'pts').map((r,i)=>[r.id,i+1]));
   const rds=[...new Set(G.map(g=>g.rd).filter(x=>x!=null))].sort((a,b)=>a-b);
   let list,head='';
