@@ -819,6 +819,24 @@ table{table-layout:auto}th,td{padding:9px 4px}td.tn,th.tn{min-width:0;width:44%;
 .op-d{white-space:nowrap;min-width:72px}
 /* LIVE only while the score is fresh */
 .livebox.stale{background:var(--fill)}.livebox.stale .lvchip{color:var(--muted)}
+/* the daily challenge (31.12): a white card like the rest; numbers as grey buttons; orange only for the result */
+.ch .ch-k{margin:0 0 2px;font-size:14px;color:var(--muted)}
+.ch h2{margin:0 0 8px}
+.ch .ch-w{margin:0 0 8px}
+.ch .ch-ask{margin:0 0 8px;font-weight:600}
+.ch-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:8px}
+.ch-g button,.ch-o button{min-height:48px;border:0;border-radius:12px;background:var(--fill);color:var(--ink);font:inherit;font-size:20px;font-weight:700;cursor:pointer}
+.ch-o{display:grid;gap:8px}.ch-o button{font-size:16px;font-weight:600;text-align:start;padding:0 14px}
+.ch-g button:active,.ch-o button:active{background:var(--ink);color:var(--card)}
+.ch-done{text-align:center}
+.ch-n{font-size:64px;font-weight:700;color:var(--ball);line-height:1;margin:4px 0}
+.ch-r{font-size:28px;font-weight:700;color:var(--ball);margin:4px 0}
+.ch-b{display:inline-block;background:var(--hl);color:var(--hl-ink);border-radius:8px;padding:2px 10px;font-weight:600;font-size:14px;margin:4px 0 0}
+.ch-wk{display:flex;gap:6px;justify-content:center;margin:14px 0 4px}
+.ch-wk span{width:30px;font-size:12px;color:var(--muted)}
+.ch-wk i{display:block;width:22px;height:22px;border-radius:50%;margin:0 auto 3px;background:var(--fill)}
+.ch-wk .y i{background:var(--ball)}.ch-wk .t i{box-shadow:0 0 0 3px var(--hl)}
+.ch-st{font-weight:700;margin:4px 0}
 </style>
 <script>try{const t=JSON.parse(localStorage.getItem("tipoff.theme")||"null");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
 <style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}[hidden]{display:none!important}</style>
@@ -2320,8 +2338,50 @@ function pResults(t){const R=pRes(t),kids=kidsOf(t.key);
      <div class="p-gr-a">${kids.map(pk=>{const e=plGameRaw(pk,g.id);return `<button class="pl-chip${e?' on':''}" data-plg="${g.i}" data-plt="${t.i}" data-plk="${esc(pk)}">${kids.length>1?esc(plName(pk))+': ':''}${e?(e.dnp?'לא שיחקתי':`${e.p} נק׳`):'הנקודות שלי'}</button>`}).join('')}<button class="p-btn" data-pres="${g.i}">${x&&!x.mine?'תיקון התוצאה':x?'עריכת התוצאה':'הזנת תוצאה'}</button>${scoreOf(g)&&STORY2()?`<button class="p-btn" data-story="${g.i}" data-st="${t.i}">${ic.ishare}לסטורי</button>`:''}</div></div>`}).join('');
   return `${strip}${kids.length?kids.map(card).join(''):`<section class="pl-top"><button class="pl-line pl-add1" data-plsetup="${esc(t.key)}"><span class="pl-ic" aria-hidden="true">+</span><span><b>השחקן שלי</b><span class="sub">הנקודות וזריקות העונשין שלי בכל משחק, עם גרף</span></span></button></section>`}
    <div class="list">${games||'<p class="sub">עוד אין משחקים שהסתיימו.</p>'}</div>`}
+/* ---------- the daily challenge (player only, 31.12 preview): one small mission a day, a different kind each day:
+   shooting, strength, ball handling, athletics, a game question. No weights. Kept only on this phone (tipoff.ch): the day's
+   answer, the personal best per mission and the days done; nothing goes to the server except a count of "done" taps. ---------- */
+const CH_KIND={s:'זריקות',k:'כוח',d:'כדרור',a:'אתלטיקה',q:'חשיבה'};
+const CH_WARM='קודם 2 דקות חימום: ריצה קלה במקום וסיבובי ידיים. אם כואב, עוצרים.';
+const CHM={
+ s:[{id:'ft',t:'10 זריקות עונשין',ask:'כמה נכנסו?',v:[0,1,2,3,4,5,6,7,8,9,10],u:'מתוך 10'},
+    {id:'arc',t:'5 נקודות מסביב לסל, 2 זריקות מכל נקודה',ask:'כמה נכנסו?',v:[0,1,2,3,4,5,6,7,8,9,10],u:'מתוך 10'},
+    {id:'lay',t:'5 לייאפים מכל צד של הסל',ask:'כמה נכנסו?',v:[0,1,2,3,4,5,6,7,8,9,10],u:'מתוך 10'}],
+ k:[{id:'push',t:'שכיבות סמיכה ברצף, אפשר על הברכיים',ask:'כמה עשית?',v:[3,5,8,10,12,15,20,25,30],u:'שכיבות סמיכה'},
+    {id:'sq',t:'סקוואטים בדקה אחת',ask:'כמה עשית?',v:[10,15,20,25,30,35,40,50],u:'סקוואטים'},
+    {id:'plank',t:'פלאנק על המרפקים',ask:'כמה שניות החזקת?',v:[15,20,30,45,60,90,120],u:'שניות'}],
+ d:[{id:'weak',t:'כדרור ביד החלשה בלי לעצור',ask:'כמה שניות החזקת?',v:[10,20,30,45,60,90],u:'שניות'},
+    {id:'legs',t:'כדרור בין הרגליים, הלוך וחזור',ask:'כמה ברצף בלי לאבד את הכדור?',v:[3,5,8,10,15,20,30],u:'ברצף'},
+    {id:'look',t:'כדרור 30 שניות בלי להסתכל על הכדור',ask:'כמה פעמים איבדת אותו?',v:[0,1,2,3,4,5],u:'איבודים',low:1}],
+ a:[{id:'slide',t:'החלקות הגנה צד לצד בין שני קווים, 30 שניות',ask:'כמה פעמים נגעת בקו?',v:[6,8,10,12,14,16,20],u:'נגיעות'},
+    {id:'shuttle',t:'ריצה הלוך חזור בין שני קווים (10 צעדים), דקה אחת',ask:'כמה הלוך חזור?',v:[4,6,8,10,12,14,16],u:'הלוך חזור'},
+    {id:'jump',t:'קפיצות לגובה ליד קיר, נוגעים כמה שיותר גבוה, 30 שניות',ask:'כמה קפיצות?',v:[8,10,12,15,18,20,25],u:'קפיצות'}],
+ q:[{id:'q1',t:'נשארו 5 שניות, אתם ביתרון של נקודה, והכדור אצלכם.',ask:'מה עושים?',o:['זורקים מהר','שומרים על הכדור ומוסרים','חודרים לסל'],c:1,why:'היריבה צריכה לחטוף או לעשות עבירה. כל שנייה עובדת בשבילכם.'},
+    {id:'q2',t:'קיבלת ריבאונד בהגנה.',ask:'מה הדבר הראשון?',o:['מחפשים מסירה קדימה','מכדררים לבד לכל המגרש','מחכים שכולם יחזרו'],c:0,why:'מסירה מהירה קדימה מגיעה לסל לפני שההגנה מסתדרת.'},
+    {id:'q3',t:'חדרת לסל, ושחקן גבוה של היריבה יוצא לחסום אותך.',ask:'מה עושים?',o:['זורקים בכל זאת','מוסרים לחבר שהוא עזב','עוצרים ומחזירים החוצה'],c:1,why:'השחקן הגבוה עזב מישהו. החבר הזה פנוי ליד הסל.'},
+    {id:'q4',t:'השומר שלך עומד רחוק, ואתה פנוי במקום שאתה קולע ממנו.',ask:'מה עושים?',o:['זורקים','מוסרים','מכדררים פנימה'],c:0,why:'זריקה פנויה ממקום טוב היא בדיוק מה שהקבוצה מחפשת.'}]};
+const CH_DAY=['s','k','d','a','s','q','k']; // Sunday to Saturday
+const chKey=d=>`${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`;
+const chOf=d=>{const k=CH_DAY[d.getDay()],L=CHM[k],wk=Math.floor((+new Date(d.getFullYear(),d.getMonth(),d.getDate())-+new Date(2026,0,4))/(7*864e5));return {k,...L[((wk%L.length)+L.length)%L.length]}};
+S.ch=store.get('tipoff.ch',{days:{},best:{}});
+const chSave=()=>store.set('tipoff.ch',S.ch);
+function chStreak(){let n=0;const d=new Date(NOW);if(!S.ch.days[chKey(d)])d.setDate(d.getDate()-1);while(S.ch.days[chKey(d)]){n++;d.setDate(d.getDate()-1)}return n}
+function chCard(){if(!touched||S.pz!=='P')return '';const m=chOf(NOW),done=S.ch.days[chKey(NOW)],head=`<p class="ch-k">האתגר של היום · ${CH_KIND[m.k]}</p><h2>${esc(m.t)}</h2>`;
+  if(!S.chSeen){S.chSeen=1;setTimeout(()=>track('ch_view'))}
+  if(!done){
+    if(m.k==='q')return `<section class="sec ch">${head}<p class="ch-ask">${esc(m.ask)}</p><div class="ch-o">${m.o.map((o,i)=>`<button data-chq="${i}">${esc(o)}</button>`).join('')}</div></section>`;
+    return `<section class="sec ch">${head}${m.k==='k'?`<p class="sub ch-w">${CH_WARM}</p>`:''}<p class="ch-ask">${esc(m.ask)}</p><div class="ch-g">${m.v.map((v,i)=>`<button data-chv="${v}"><span dir="ltr">${v}${i===m.v.length-1&&!m.low&&m.v.length<11?'+':''}</span></button>`).join('')}</div></section>`}
+  const st=chStreak(),wk=new Date(NOW);wk.setDate(wk.getDate()-wk.getDay());
+  const dots=`<div class="ch-wk" aria-label="${st} ימים ברצף">${Array.from({length:7},(_,i)=>{const d=new Date(wk);d.setDate(wk.getDate()+i);return `<span class="${S.ch.days[chKey(d)]?'y':''}${i===NOW.getDay()?' t':''}"><i></i>${'אבגדהוש'[i]}׳</span>`}).join('')}</div>`;
+  const tm=new Date(NOW);tm.setDate(tm.getDate()+1);const nx=chOf(tm);
+  const res=m.k==='q'?`<p class="ch-r">${done.v===m.c?'נכון':'הפעם לא'}</p><p class="sub">התשובה: ${esc(m.o[m.c])}. ${esc(m.why)}</p>`
+    :`<p class="ch-n" dir="ltr">${done.v}</p><p class="sub">${esc(m.u)}${done.nb?'':` · השיא שלך: ${S.ch.best[m.id]}`}</p>${done.nb?'<p class="ch-b">שיא אישי חדש</p>':''}`;
+  return `<section class="sec ch ch-done"><p class="ch-k">האתגר של היום · ${CH_KIND[m.k]}</p>${res}${dots}<p class="ch-st">${st>1?`${st} ימים ברצף`:'יום 1 ברצף'}</p><p class="sub">מחר: ${nx.k==='q'?'שאלה ממצב משחק':esc(nx.t)}</p><button class="linkbtn" data-chundo="1">טעיתי</button></section>`}
+function chDone(v){const m=chOf(NOW),k=chKey(NOW);let nb=false;
+  if(m.k!=='q'){const b=S.ch.best[m.id];nb=b!=null&&(m.low?v<b:v>b);if(b==null||(m.low?v<b:v>b))S.ch.best[m.id]=v}
+  S.ch.days[k]={id:m.id,v,nb};chSave();track('ch_done_'+m.k);render()}
 function pView(t,head,more,share){const next=t.games.find(g=>!isPast(g)),tab=S.ptab||0;
-  return `${head}${pTop(t)}${pNext(next,t)}${share||''}<section class="sec p-tabsec">${pTabsBar()}${tab===0?pUpcoming(t,next&&next.i):tab===1?pLeague(t):pResults(t)}</section>${more}`}
+  return `${head}${pTop(t)}${pNext(next,t)}${share||''}${chCard()}<section class="sec p-tabsec">${pTabsBar()}${tab===0?pUpcoming(t,next&&next.i):tab===1?pLeague(t):pResults(t)}</section>${more}`}
 function presSheet(){const g=GAMES[S.presG];if(!g){S.presG=null;return ''}const m=MYRES()[g.id],x=m||scoreOf(g)||{},v=k=>esc(S.presDraft?.[k]??x[k]??'');
   return sheet(`<h2 tabindex="-1" data-autofocus>${m?'עריכת התוצאה':'הזנת תוצאה'}</h2><p class="sub">${DAYS[g.date.getDay()]} ${dm(g.date)}. נשמר רק בטלפון הזה, ונכנס לטבלה שלכם.</p>
    <form class="pform" data-presform="1" novalidate><div class="pl-3"><div><label class="st-l" for="pr-h">${esc(TEAMS[g.h].name)}</label><input id="pr-h" class="st-in" inputmode="numeric" maxlength="3" value="${v('hs')}" autocomplete="off"></div><div><label class="st-l" for="pr-a">${esc(TEAMS[g.a].name)}</label><input id="pr-a" class="st-in" inputmode="numeric" maxlength="3" value="${v('as')}" autocomplete="off"></div></div>
@@ -2364,7 +2424,7 @@ function viewMy(){
     const month=comingMonth(ts,new Set(nexts.map(x=>x.g.i))),rounds=roundCards(ts),res=resultsBlock();
     if(pz==='L')return `${top}${todayBlock(ts)}${nx}${after}${month}${pastOne}${invite}${pzMore(rounds+pastRest+res)}`;
     if(pz==='F')return `${top}${todayBlock(ts)}${nx}${tail}${after}${rounds}${pastBlock}${res}${pzMore(wk+month+inv)}`;
-    return `${top}${todayBlock(ts)}${nx}${tail}${after}${rounds}${month}${pastBlock}${pzMore(inv+res)}`}
+    return `${top}${todayBlock(ts)}${nx}${tail}${chCard()}${after}${rounds}${month}${pastBlock}${pzMore(inv+res)}`}
   if(multi){
     const nexts=ts.map(t=>({t,g:t.games.find(g=>!isPast(g))})).filter(x=>x.g).sort((a,b)=>a.g.date-b.g.date);
     return `${top}${todayBlock(ts)}
@@ -2781,6 +2841,9 @@ document.addEventListener('click',e=>{
   if(d.pldnp){const A=S.plAsk,g=GAMES[A.gi],pk=A.pk;S.players[pk].games=S.players[pk].games||{};S.players[pk].games[g.id]={dnp:1};savePlayers();S.plAsk=null;S.plErr='';S.plDraft=null;track('pl_dnp');toast('נשמר: לא שיחקת');render();return}
   if(d.pz){if(d.pz==='skip')setPz('L','skip');else if(PZ[d.pz])setPz(d.pz);render();scrollTo(0,0);return}
   if(d.pzs){if(d.pzs==='no')closeSmall();else if(PZ[d.pzs]){setPz(d.pzs,'a_'+d.pzs.toLowerCase());S.pzAsk=false;S.paSkip=true;toast('המסך הראשי סודר בשביל '+PZ[d.pzs].n)}render();return}
+  if(d.chv!=null){chDone(+d.chv);return}
+  if(d.chq!=null){chDone(+d.chq);return}
+  if(d.chundo){delete S.ch.days[chKey(NOW)];chSave();render();return}
   if(d.pzopen){S.pzOpen=true;track('pz_m_open');render();return}
   if(d.pzm){S.pzOpen=false;if(PZ[d.pzm]&&S.pz!==d.pzm){setPz(d.pzm,'m_'+d.pzm.toLowerCase());toast('המסך הראשי סודר בשביל '+PZ[d.pzm].n)}render();return}
   if(d.hmore){const id=+d.hmore;S.hmore=S.hmore===id?null:id;if(S.hmore!=null)track('hero_more');render();return}
