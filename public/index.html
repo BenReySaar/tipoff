@@ -1351,7 +1351,7 @@ function details(g,t){
 /* ---------- a peek at the opponent's schedule: opens only on demand, nothing to follow ---------- */
 /* A story card (1080×1920) for Instagram / TikTok / WhatsApp, drawn on the phone. Two looks; the headline is the parent's,
    with a default, kept to two lines and shrunk to fit so it always reads well. Score, teams and date come from the app. */
-const STORY_MAX=30,SF='"IBM Plex Sans Hebrew",Arial,sans-serif';
+const STORY_MAX=30,SF='Rubik,"IBM Plex Sans Hebrew",Arial,sans-serif';
 const storyDefault=w=>w?'ניצחון 🏀':'משחק של אלופים',LINE_MAX=60;
 const STORY2=()=>true; // story v2 (who shares, player voice, next game, table): on for everyone since 13.12
 const stKid=()=>STORY2()&&S.story&&S.story.who==='kid';
@@ -1378,33 +1378,35 @@ function fitLines(c,text,maxW,maxLines,big,small,weight){
 function storyBall(c,cx,cy,r,fill,stroke,lw){c.save();c.beginPath();c.arc(cx,cy,r,0,7);c.fillStyle=fill;c.fill();c.strokeStyle=stroke;c.lineWidth=lw;c.beginPath();
   c.moveTo(cx-r,cy);c.lineTo(cx+r,cy);c.moveTo(cx,cy-r);c.lineTo(cx,cy+r);
   c.moveTo(cx-r*.72,cy-r*.72);c.bezierCurveTo(cx-r*.33,cy-r*.4,cx-r*.33,cy+r*.4,cx-r*.72,cy+r*.72);c.moveTo(cx+r*.72,cy-r*.72);c.bezierCurveTo(cx+r*.33,cy-r*.4,cx+r*.33,cy+r*.4,cx+r*.72,cy+r*.72);c.stroke();c.restore()}
-function storyDraw(cv,dark){const d=storyData(),c=cv.getContext('2d'),W=1080,X=984,MW=888,bg=dark?'#0F1419':'#C2410C',accent=dark?'#E8590C':'#FFFFFF';
+function storyDraw(cv,dark){const d=storyData(),c=cv.getContext('2d'),W=1080,X=984,MW=888;
+  /* 31.12: the app's look: warm paper (or night), a white card, Rubik, orange only for the one big number */
+  const bg=dark?'#111315':'#F6F2EE',card=dark?'#1B1E22':'#FFFFFF',ink=dark?'#EEF0F2':'#1D2024',fill=dark?'#23272C':'#F3F1EF',hl=dark?'#4A4012':'#FDF0A8',ball=dark?'#FF9A5C':'#F26A1B',big=t=>{c.fillStyle=ball;t();c.fillStyle=ink};
   c.clearRect(0,0,W,1920);c.fillStyle=bg;c.fillRect(0,0,W,1920);
-  c.globalAlpha=.09;storyBall(c,150,1010,410,dark?'#E8590C':'#FFFFFF',bg,14);c.globalAlpha=1;
-  c.direction='rtl';c.textAlign='right';c.textBaseline='alphabetic';c.fillStyle='#fff';
-  storyBall(c,X-38,190,38,accent,bg,5);c.font=`700 46px ${SF}`;c.fillText('טיפ-אוף',X-96,207);
+  c.fillStyle=card;if(!dark){c.shadowColor='rgba(60,40,20,.10)';c.shadowBlur=60;c.shadowOffsetY=12}c.beginPath();c.roundRect(48,262,984,1458,56);c.fill();c.shadowColor='transparent';c.shadowBlur=0;c.shadowOffsetY=0;
+  c.direction='rtl';c.textAlign='right';c.textBaseline='alphabetic';c.fillStyle=ink;
+  storyBall(c,X-38,190,38,ball,bg,5);c.fillStyle=ink;c.font=`700 46px ${SF}`;c.fillText('טיפ-אוף',X-96,207);
   let y=330;c.globalAlpha=.8;c.font=`400 42px ${SF}`;c.fillText(d.league,X,y);c.globalAlpha=1;
   const tn=fitLines(c,d.t.name,MW,2,104,64,700);y+=24;tn.lines.forEach(l=>{y+=tn.sz*1.08;c.font=`700 ${tn.sz}px ${SF}`;c.fillText(l,X,y)});
   const title=(S.story.title||'').trim()||storyHead(d),hd=fitLines(c,title,MW,2,72,46,600);y+=110;hd.lines.forEach(l=>{y+=hd.sz*1.15;c.font=`600 ${hd.sz}px ${SF}`;c.fillText(l,X,y)});
   if(d.next){c.direction='rtl';const wn=fitLines(c,d.when,MW,1,96,60,700);y+=40;y+=wn.sz;c.font=`700 ${wn.sz}px ${SF}`;c.fillText(wn.lines[0],X,y);
-    c.direction='ltr';let ss=250;c.font=`700 ${ss}px ${SF}`;y+=ss*.95;c.fillText(d.time,X,y);c.direction='rtl';
+    c.direction='ltr';let ss=250;c.font=`700 ${ss}px ${SF}`;y+=ss*.95;big(()=>c.fillText(d.time,X,y));c.direction='rtl';
     const vs=fitLines(c,'נגד '+d.o.name,MW,2,60,40,600);y+=30;vs.lines.forEach(l=>{y+=vs.sz*1.25;c.font=`600 ${vs.sz}px ${SF}`;c.fillText(l,X,y)});
     c.globalAlpha=.85;const vn=fitLines(c,d.ven,MW,2,44,34,400);y+=24;vn.lines.forEach(l=>{y+=vn.sz*1.3;c.font=`400 ${vn.sz}px ${SF}`;c.fillText(l,X,y)});
     c.font=`400 42px ${SF}`;y+=64;c.fillText(d.home?'משחק בית':'משחק חוץ',X,y);c.globalAlpha=1}
   else if(d.table){const r=d.r;c.direction='rtl';y+=250;c.font=`600 64px ${SF}`;c.fillText('מקום',X,y);const mw=c.measureText('מקום ').width;
-    c.direction='ltr';c.font=`700 240px ${SF}`;c.fillText(String(d.i+1),X-mw,y);c.direction='rtl';
+    c.direction='ltr';c.font=`700 240px ${SF}`;big(()=>c.fillText(String(d.i+1),X-mw,y));c.direction='rtl';
     c.globalAlpha=.85;c.font=`400 44px ${SF}`;y+=90;c.fillText(`מתוך ${d.rows.length} קבוצות · ${r.w} נצ׳ · ${r.l} הפ׳ · ${r.pts} נק׳`,X,y);c.globalAlpha=1;
     const lo=Math.max(0,Math.min(d.i-2,d.rows.length-5)),win=d.rows.slice(lo,lo+5);y+=50;
-    win.forEach((q,k)=>{const me=q.id===d.t.i,top=y+k*92;if(me){c.fillStyle='rgba(255,255,255,.2)';c.beginPath();c.roundRect(96,top,MW,80,24);c.fill()}
-      c.fillStyle='#fff';c.globalAlpha=me?1:.8;c.font=`${me?700:400} 42px ${SF}`;c.direction='rtl';c.fillText(String(lo+k+1),X-24,top+55);
+    win.forEach((q,k)=>{const me=q.id===d.t.i,top=y+k*92;if(me){c.fillStyle=hl;c.beginPath();c.roundRect(96,top,MW,80,24);c.fill()}
+      c.fillStyle=ink;c.globalAlpha=me?1:.8;c.font=`${me?700:400} 42px ${SF}`;c.direction='rtl';c.fillText(String(lo+k+1),X-24,top+55);
       const nm=fitLines(c,TEAMS[q.id].name,MW-260,1,42,30,me?700:400);c.font=`${me?700:400} ${nm.sz}px ${SF}`;c.fillText(nm.lines[0],X-100,top+55);
       c.direction='ltr';c.textAlign='left';c.font=`${me?700:400} 42px ${SF}`;c.fillText(String(q.pts),130,top+55);c.textAlign='right';c.direction='rtl';c.globalAlpha=1});
     y+=win.length*92}
   else if(d.season){c.direction='ltr';const av=String(d.avg);let ss=300;c.font=`700 ${ss}px ${SF}`;while(c.measureText(av).width>MW&&ss>140){ss-=10;c.font=`700 ${ss}px ${SF}`}
-    y+=ss*.95;c.fillText(av,X,y);c.direction='rtl';c.font=`600 56px ${SF}`;y+=80;c.fillText('נקודות בממוצע למשחק',X,y);
+    y+=ss*.95;big(()=>c.fillText(av,X,y));c.direction='rtl';c.font=`600 56px ${SF}`;y+=80;c.fillText('נקודות בממוצע למשחק',X,y);
     c.globalAlpha=.85;c.font=`400 44px ${SF}`;y+=78;c.fillText([`${nGames(d.n)}`,`שיא ${d.best}`,d.tp?`${d.tp} שלשות`:''].filter(Boolean).join(' · '),X,y);
     if(d.rn||d.an){y+=64;c.fillText([d.rn?`${d.rAvg} ריבאונדים`:'',d.an?`${d.aAvg} אסיסטים`:''].filter(Boolean).join(' · ')+' למשחק',X,y)}c.globalAlpha=1}
-  else if(d.pl){c.direction='ltr';let ss=320;c.font=`700 ${ss}px ${SF}`;y+=ss*.92;c.fillText(String(d.pl.p),X,y);c.direction='rtl';
+  else if(d.pl){c.direction='ltr';let ss=320;c.font=`700 ${ss}px ${SF}`;y+=ss*.92;big(()=>c.fillText(String(d.pl.p),X,y));c.direction='rtl';
     c.font=`600 60px ${SF}`;y+=86;c.fillText('נקודות',X,y);{const xs=plExtra(d.pl);if(xs){const ex=fitLines(c,xs,MW,2,46,34,400);ex.lines.forEach(l=>{y+=ex.sz*1.3;c.font=`400 ${ex.sz}px ${SF}`;c.fillText(l,X,y)})}}
     c.font=`600 52px ${SF}`;y+=96;const res=`${d.w?'ניצחון':'הפסד'} `;c.fillText(res,X,y);const rw=c.measureText(res).width;c.direction='ltr';c.fillText(`${d.my}–${d.op}`,X-rw,y);c.direction='rtl';
     const vs=fitLines(c,'נגד '+d.o.name,MW,2,48,36,400);vs.lines.forEach(l=>{y+=vs.sz*1.3;c.font=`400 ${vs.sz}px ${SF}`;c.fillText(l,X,y)});
@@ -1412,19 +1414,19 @@ function storyDraw(cv,dark){const d=storyData(),c=cv.getContext('2d'),W=1080,X=9
     if(d.rep){c.font=`400 32px ${SF}`;c.globalAlpha=.8;y+=52;c.fillText('תוצאת המשחק לפי דיווח הורה',X,y);c.globalAlpha=1}}
   else{
   c.direction='ltr';const sc=`${d.my}–${d.op}`;let ss=270;c.font=`700 ${ss}px ${SF}`;while(c.measureText(sc).width>MW&&ss>140){ss-=10;c.font=`700 ${ss}px ${SF}`}
-  y+=ss*.95;c.fillText(sc,X,y);c.direction='rtl';
+  y+=ss*.95;big(()=>c.fillText(sc,X,y));c.direction='rtl';
   const vs=fitLines(c,'נגד '+d.o.name,MW,2,56,40,400);y+=30;vs.lines.forEach(l=>{y+=vs.sz*1.25;c.font=`400 ${vs.sz}px ${SF}`;c.fillText(l,X,y)});
   c.globalAlpha=.8;c.font=`400 42px ${SF}`;y+=62;c.fillText([d.when,d.ven].filter(Boolean).join(' · '),X,y);c.globalAlpha=1;
-  if(d.rep){c.font=`400 34px ${SF}`;const tw=c.measureText('תוצאה לפי דיווח הורה').width;y+=40;c.globalAlpha=.85;c.strokeStyle='#fff';c.lineWidth=3;
+  if(d.rep){c.font=`400 34px ${SF}`;const tw=c.measureText('תוצאה לפי דיווח הורה').width;y+=40;c.globalAlpha=.85;c.strokeStyle=ink;c.lineWidth=3;
     c.beginPath();c.roundRect(X-tw-52,y,tw+52,62,31);c.stroke();c.fillText('תוצאה לפי דיווח הורה',X-26,y+43);c.globalAlpha=1}
   }
   const line=(S.story.line||'').trim();
   if(line){const q=fitLines(c,`"${line}"`,MW-80,3,64,40,600),lh=q.sz*1.3,bh=q.lines.length*lh+70;let by=Math.min(y+70,1700-bh);
-    c.fillStyle='rgba(255,255,255,.14)';c.beginPath();c.roundRect(96,by,MW,bh,36);c.fill();c.fillStyle='#fff';
+    c.fillStyle=fill;c.beginPath();c.roundRect(96,by,MW,bh,36);c.fill();c.fillStyle=ink;
     q.lines.forEach((l,k)=>{c.font=`600 ${q.sz}px ${SF}`;c.fillText(l,X-40,by+35+lh*(k+1)-lh*.28)})}
   c.font=`400 40px ${SF}`;c.fillText('כל המשחקים והתוצאות',X,1805);
   c.font=`700 40px ${SF}`;c.direction='ltr';c.textAlign='left';const uw=c.measureText(location.host).width;
-  c.fillStyle='rgba(255,255,255,.16)';c.beginPath();c.roundRect(96,1748,uw+68,84,24);c.fill();c.fillStyle='#fff';c.fillText(location.host,130,1805)}
+  c.fillStyle=card;c.beginPath();c.roundRect(96,1748,uw+68,84,24);c.fill();c.fillStyle=ink;c.fillText(location.host,130,1805)}
 function storyKinds(){const t=S.story.kind==='season'?TEAMS[KEY[tkOf(S.story.key)]]:TEAMS[S.story.ti];if(!t)return [];const out=[];
   const sk=S.story.seasonKey||kidsOf(t.key).find(pk=>plStats(pk).n),lg=t.games.filter(g=>isPast(g)&&scoreOf(g)).sort((a,b)=>b.date-a.date)[0];
   if(S.story.resG!=null||lg)out.push(['game','התוצאה']);
@@ -1446,11 +1448,11 @@ function storySheet(){if(STORY2()&&!S.story.who)return storyWhoSheet();const d=s
     <div class="chips wchips st-chips">${storyLines(d).filter(t=>t!==((S.story.title||'').trim()||storyHead(d))).map(t=>`<button type="button" class="chip wpick${S.story.line===t?' on':''}" data-stline="${esc(t)}" aria-pressed="${S.story.line===t}">${esc(t)}</button>`).join('')}</div>
     <textarea id="st-q" class="st-in" rows="2" maxlength="${LINE_MAX}" placeholder="או כתבו משפט משלכם" autocomplete="off">${esc(S.story.line||'')}</textarea>
     <p class="sub st-hint"><span id="st-qn" aria-live="polite">${(S.story.line||"").length}/${LINE_MAX}</span></p>
-    <div class="st-pick">${[0,1].map(i=>`<button class="st-card" data-stshare="${i}" aria-label="שיתוף הכרטיס ה${i?'כהה':'כתום'}"><canvas id="st${i}" width="1080" height="1920"></canvas><span>${i?'כהה':'כתום'}</span></button>`).join('')}</div>
+    <div class="st-pick">${[0,1].map(i=>`<button class="st-card" data-stshare="${i}" aria-label="שיתוף הכרטיס ה${i?'כהה':'בהיר'}"><canvas id="st${i}" width="1080" height="1920"></canvas><span>${i?'כהה':'בהיר'}</span></button>`).join('')}</div>
     <p class="sub">לוחצים על הכרטיס שרוצים, ובוחרים אינסטגרם, טיקטוק, וואטסאפ או שמירה לגלריה.</p>
     <button class="linkbtn sh-skip" data-stclose="1">ביטול</button>`,'שיתוף לסטורי')}
 let storyTimer=0;S.storyFiles=[];
-async function storyPaint(){if(!S.story)return;try{await Promise.all(['400','600','700'].map(w=>document.fonts.load(`${w} 40px "IBM Plex Sans Hebrew"`)))}catch(e){}
+async function storyPaint(){if(!S.story)return;try{await Promise.all(['400','600','700'].map(w=>document.fonts.load(`${w} 40px Rubik`)))}catch(e){}
   [0,1].forEach(i=>{const cv=document.getElementById('st'+i);if(!cv)return;storyDraw(cv,!!i);cv.toBlob(b=>{if(b)S.storyFiles[i]=new File([b],'tipoff.png',{type:'image/png'})},'image/png')})}
 function storyShare(i){const f=S.storyFiles[i],d=storyData();track(i?'story_dark':'story_orange');if(STORY2()){track('story_by_'+(S.story.who||'parent'));track('story_share_'+(d.next?'next':d.table?'table':d.season?'season':'game'))}if(!f)return;
   const text=`${(S.story.title||'').trim()||storyHead(d)} · ${d.t.name}\n${location.origin}/team/${d.t.id}?s=story`;if(d.season)track('story_season');
@@ -1528,7 +1530,10 @@ const shBtn=(g,t)=>`<button class="sh-pill" data-rshare="${g.i}" data-rst="${t.i
 const shareRow=(g,t)=>`<div class="row-act">${shBtn(g,t)}</div>`;
 const shIco=(g,t)=>`<button class="sh-ico" data-rshare="${g.i}" data-rst="${t.i}" aria-label="שיתוף המשחק">${ic.share}</button>`;
 function topShare(t){if(!t)return '';const txt=`🏀 כל המשחקים של ${t.name} במקום אחד, עם תזכורות ועדכון כשמשחק זז:\n${teamURL(t,'top')}`;
-  return `<a class="sh-pill sh-top" href="${waText(txt)}" target="_blank" rel="noopener" data-ev="top_share">${ic.share}<span>${touched&&S.pz==='P'?'שתפו את טיפ-אוף עם החברים לקבוצה':'שתפו את טיפ-אוף עם ההורים'}</span></a>`}
+  const P=touched&&S.pz==='P',n=P?tCount(t):0;
+  return `<a class="sh-pill sh-top" href="${waText(txt)}" target="_blank" rel="noopener" data-ev="${n?'top_share_n':'top_share'}">${ic.share}<span>${n?`${n} מהקבוצה כבר כאן · שתפו גם את החברים`:P?'שתפו את טיפ-אוף עם החברים לקבוצה':'שתפו את טיפ-אוף עם ההורים'}</span></a>`}
+/* 31.12: for the player, how many phones follow the team, inside the small share line. The server answers 0 under 3, so a tiny number never shows */
+S.tcount={};function tCount(t){const k=t.key;if(!(k in S.tcount)){S.tcount[k]=0;fetch('/api/tcount?team='+encodeURIComponent(k)).then(r=>r.json()).then(j=>{const n=+j.n||0;if(n>=3){S.tcount[k]=n;render()}}).catch(()=>{})}return S.tcount[k]}
 function rshareSheet(){const g=GAMES[S.rshare.g],t=TEAMS[S.rshare.t],x=g&&scoreOf(g);if(!g||!t){S.rshare=null;return ''}
   if(!x){const o=TEAMS[g.h===t.i?g.a:g.h];return sheet(`<h2 tabindex="-1" data-autofocus>שיתוף המשחק</h2><p class="sub">${esc(t.name)} נגד ${esc(o.name)} · ${DAYS[g.date.getDay()]} ${dm(g.date)} · ${hm(g.date)}</p>
     <div class="menu-list"><a href="${wa(g,t)}" target="_blank" rel="noopener" data-ev="game_wa" data-rsdone="1">וואטסאפ לקבוצת ההורים</a>${STORY2()?`<button data-stnext="${g.i}" data-st="${t.i}">סטורי</button>`:''}<button data-rscopy="1">העתקת קישור</button></div>

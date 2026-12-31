@@ -714,6 +714,20 @@ export default {
         await caches.default.put(ck, res.clone());
         return res;
       }
+      // how many phones follow one team (full follow), for the player's share line; 0 under 3 so a tiny number never shows; cached 6 hours
+      if (p === '/api/tcount' && req.method === 'GET') {
+        const team = (url.searchParams.get('team') || '').slice(0, 200);
+        if (!team.includes('|')) return json({ n: 0 });
+        const ck = new Request(new URL('/__tcount?team=' + encodeURIComponent(team), url));
+        const hit = await caches.default.match(ck);
+        if (hit) return hit;
+        const r = await env.DB.prepare(`SELECT COUNT(DISTINCT device) n FROM follows WHERE team=? AND kind='full'`).bind(team).first();
+        const n = (r && r.n) || 0;
+        const res = json({ n: n >= 3 ? n : 0 });
+        res.headers.set('cache-control', 'public, max-age=21600');
+        await caches.default.put(ck, res.clone());
+        return res;
+      }
       if (p === '/api/popular' && req.method === 'GET') {
         const ck = new Request(new URL('/__popular', url));
         const hit = await caches.default.match(ck);
