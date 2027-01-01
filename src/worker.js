@@ -7,7 +7,6 @@ import { statsPage, groupClubs } from './stats.js';
 import { ensureSchema } from './schema.js';
 import { b64u } from './push.js';
 import { occOn } from './practice.js';
-import { pracRead, pracReadDone } from './pracread.js';
 
 const DAYS = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
 const DEVICE = /^[a-f0-9-]{36}$/;
@@ -524,18 +523,6 @@ export async function ksAnnounce(env) {
   return { sent: per.size ? await deliver(env, per, 'ks_new') : 0 };
 }
 
-/** One-time notice to every parent with notifications on: practices can now be added from a picture of the schedule. Sent once (KV mark). */
-export async function pimgAnnounce(env) {
-  if (await env.KV.get('pimg:announced')) return { sent: 0, already: true };
-  await env.KV.put('pimg:announced', String(Date.now()));
-  const r = await env.DB.prepare(`SELECT DISTINCT d.id device, d.push FROM devices d JOIN follows f ON f.device=d.id WHERE d.push IS NOT NULL`).all();
-  const per = new Map();
-  for (const x of r.results) per.set(x.device, { device: x.device, push: x.push, msgs: [{
-    title: 'חדש בטיפ-אוף: אימונים מתמונה',
-    body: 'קיבלתם לו״ז אימונים בוואטסאפ? שולחים צילום מסך, והאימונים נכנסים לבד ללו״ז.' }] });
-  return { sent: per.size ? await deliver(env, per, 'pimg_new') : 0 };
-}
-const PIMG_ANNOUNCE_AT = '2026-12-10 17:00'; // agreed with the owner
 
 /** The score most parents reported or confirmed for each game (earliest report breaks a tie). `ok` once two parents agree
  *  (a parent of the other team confirming counts the same). `alts` when the two most common scores are level: parents are asked
@@ -847,14 +834,8 @@ export default {
         if (!keyAllowed(env, url, req)) return json({ error: 'key' }, 403);
         return json(await ksAnnounce(env));
       }
-      if (p === '/api/prac-read' && req.method === 'POST') {
-        const P = ilParts(); const r = await pracRead(env, await readJSON(req, 3.4e6), keyAllowed(env, url, req), `${P.year}-${P.month}-${P.day}`);
-        return json(r, r.status, { 'cache-control': 'no-store' });
-      }
-      if (p === '/api/prac-read-done' && req.method === 'POST') {
-        const r = await pracReadDone(env, await readJSON(req, 3.4e6));
-        return json(r, r.status);
-      }
+      // reading practices from a picture or a message was removed (Jan 2027): older copies of the app get a clear 'gone'
+      if ((p === '/api/prac-read' || p === '/api/prac-read-done') && req.method === 'POST') return json({ error: 'gone' }, 410, { 'cache-control': 'no-store' });
       if (p === '/api/pimg' && req.method === 'GET') { // a schedule picture a parent agreed to share, for the stats page only
         if (!keyAllowed(env, url, req)) return json({ error: 'key' }, 403);
         const v = await env.KV.get('pimg:' + (url.searchParams.get('id') || '').replace(/[^a-z0-9]/g, ''));
@@ -988,7 +969,6 @@ export default {
       const P = ilParts(); if (P.hour === '09' && +P.minute < 15) { await ksRemind(env, 'morning').catch(() => {}); await reporterTally(env).catch(() => {}); }
       // the one-time קט-סל notice, at the time agreed with the owner (sent once: ksAnnounce keeps a KV mark)
       if (`${P.year}-${P.month}-${P.day}` === KS_ANNOUNCE_DAY && P.hour === '17' && +P.minute < 15) await ksAnnounce(env).catch(() => {});
-      { const now = `${P.year}-${P.month}-${P.day} ${P.hour}:${P.minute}`; if (now >= PIMG_ANNOUNCE_AT && now < PIMG_ANNOUNCE_AT.slice(0, 11) + '22:00') await pimgAnnounce(env).catch(() => {}); }
       return;
     }
     if (event.cron === env.EVENING_CRON || event.cron === '0 17,18 * * *') {
