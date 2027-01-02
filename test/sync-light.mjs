@@ -2,7 +2,7 @@
 // one request at a time, and a pause of hours after the association refuses us. Runs the real runSync against a fake association
 // site and fake storage, and counts the requests.   Run: node test/sync-light.mjs
 import assert from 'node:assert/strict';
-import { ilIso } from '../src/ibba.js';
+import { ilIso, SYNC_UA } from '../src/ibba.js';
 
 const DAY = 864e5, NOW = Date.now();
 // ---- a small fake season: 30 leagues, 40 games each, from 60 days ago to 120 days ahead ----
@@ -51,7 +51,7 @@ const env = {
   KV: { async get(k) { return kv.has(k) ? kv.get(k) : null; }, async put(k, v) { kv.set(k, String(v)); }, async delete(k) { kv.delete(k); } },
   DB: { prepare() { return stmt; }, async batch() { return []; } },
 };
-const { runSync, SYNC_UA } = await import('../src/worker.js');
+const { runSync } = await import('../src/worker.js');
 const run = async () => { site.requests = 0; const s = await runSync(env); return { ...s, siteRequests: site.requests }; };
 const pack = () => JSON.parse(kv.get('pack'));
 const rawFull = () => JSON.parse(kv.get('raw:full'));
@@ -144,4 +144,7 @@ assert.equal(s.ok, true, s.error); assert.equal(kv.get('sync:backoff'), undefine
 kv.set('sync:backoff', JSON.stringify({ until: Date.now() + 3600e3 }));
 site.requests = 0; s = await runSync(env, { source: 'manual' }); assert.equal(s.ok, true, s.error); assert.equal(s.read, 'full');
 
+// the worker module may export only functions (anything else stops the Workers runtime)
+const W = await import('../src/worker.js');
+for (const [k, v] of Object.entries(W)) if (k !== 'default') assert.equal(typeof v, 'function', 'worker.js exports a non-function: ' + k);
 console.log('sync-light: ok');

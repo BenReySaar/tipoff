@@ -1,6 +1,6 @@
 // טיפ-אוף server: serves the app, syncs the schedule every hour, sends push notifications,
 // serves each family's calendar feed, and counts usage.
-import { fetchSeason, fetchRecent, mergeRecent, fetchHistory, ilIso, RECENT_BACK_DAYS, buildPack, diffPacks, attachChangeLog, ymd, gameInfo } from './ibba.js';
+import { fetchSeason, fetchRecent, mergeRecent, fetchHistory, ilIso, RECENT_BACK_DAYS, SYNC_UA, buildPack, diffPacks, attachChangeLog, ymd, gameInfo } from './ibba.js';
 import { sendPush } from './push.js';
 import { icsFor } from './ics.js';
 import { statsPage, groupClubs } from './stats.js';
@@ -78,7 +78,6 @@ const SLACK = 10 * 60e3; // a cron tick can start a little early
 const FULL_EVERY = 6 * 3600e3 - SLACK, HIST_EVERY = 12 * 3600e3 - SLACK, HIST_ALL_EVERY = 7 * 864e5 - SLACK;
 // after the site refuses us: wait 2 hours, then 4 hours between tries
 const BACKOFF_FIRST = 2 * 3600e3, BACKOFF_NEXT = 4 * 3600e3;
-export const SYNC_UA = 'TipOff/1.0 (+https://tipoff.tipoff-il.workers.dev; tipoff.app1@gmail.com)';
 
 export async function runSync(env, { raw = null, source = 'cron' } = {}) {
   const started = Date.now();

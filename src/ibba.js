@@ -45,6 +45,8 @@ export function decodeEntities(s) {
 
 // Every read from the association is one request at a time with a short pause, so the site never sees a burst from us.
 // `counter` (optional) counts the requests, for the sync status.
+// the server says who it is and how to reach us (no browser-like name); a worker module may only export functions, so it lives here
+export const SYNC_UA = 'TipOff/1.0 (+https://tipoff.tipoff-il.workers.dev; tipoff.app1@gmail.com)';
 const wait = ms => new Promise(r => setTimeout(r, ms));
 export const PAUSE_MS = 300;
 async function getJSON(url, ua, counter) {
