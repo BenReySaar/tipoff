@@ -1,6 +1,6 @@
 // טיפ-אוף server: serves the app, syncs the schedule every hour, sends push notifications,
 // serves each family's calendar feed, and counts usage.
-import { fetchSeason, fetchHistory, buildPack, diffPacks, attachChangeLog, ymd, gameInfo } from './ibba.js';
+import { fetchSeason, fetchRecent, mergeRecent, fetchHistory, ilIso, RECENT_BACK_DAYS, buildPack, diffPacks, attachChangeLog, ymd, gameInfo } from './ibba.js';
 import { sendPush } from './push.js';
 import { icsFor } from './ics.js';
 import { statsPage, groupClubs } from './stats.js';
@@ -71,32 +71,79 @@ const keyAllowed = (env, url, req) => !!env.ADMIN_KEY && (url.searchParams.get('
 
 /* ---------------- sync ---------------- */
 
+// How often we read from the association (kept light on purpose, agreed with the owner on 2.1.2027):
+// every 30 minutes only the games from 3 days ago to 14 days ahead; the whole season every 6 hours;
+// the Excel files twice a day, only for leagues that played since (all of them once a week).
+const SLACK = 10 * 60e3; // a cron tick can start a little early
+const FULL_EVERY = 6 * 3600e3 - SLACK, HIST_EVERY = 12 * 3600e3 - SLACK, HIST_ALL_EVERY = 7 * 864e5 - SLACK;
+// after the site refuses us: wait 2 hours, then 4 hours between tries
+const BACKOFF_FIRST = 2 * 3600e3, BACKOFF_NEXT = 4 * 3600e3;
+export const SYNC_UA = 'TipOff/1.0 (+https://tipoff.tipoff-il.workers.dev; tipoff.app1@gmail.com)';
+
 export async function runSync(env, { raw = null, source = 'cron' } = {}) {
   const started = Date.now();
   const status = { at: started, source };
+  if (source === 'cron') {
+    const back = JSON.parse(await env.KV.get('sync:backoff') || 'null');
+    if (back && started < back.until) return { ...status, ok: false, skipped: 'waiting after the association refused us', until: back.until };
+  }
+  const counter = { n: 0, pause: env.SYNC_PAUSE_MS != null ? +env.SYNC_PAUSE_MS : undefined }; // the pause is for tests only
   try {
     const prev = await getPack(env);
-    const userAgent = `Mozilla/5.0 (compatible; TipOff/1.0; +${env.APP_URL || 'https://tipoff'})`;
-    raw = raw || await fetchSeason({ season: env.SEASON || '2026', userAgent });
-    // whole-season history (the REST API only returns the last few days onward): refreshed every 6 hours
+    const userAgent = SYNC_UA;
+    if (raw) { // plan B from a browser: counts as a full read
+      await env.KV.put('raw:full', JSON.stringify({ at: started, leagues: raw.leagues, events: raw.events, venues: raw.venues }));
+      status.read = 'browser';
+    } else {
+      const full = JSON.parse(await env.KV.get('raw:full') || 'null');
+      let merged = null;
+      if (full && started - full.at < FULL_EVERY && source === 'cron') {
+        const recent = await fetchRecent(full, { userAgent, counter, now: started });
+        merged = mergeRecent(full, recent);
+        if (merged) {
+          status.read = 'recent';
+          Object.assign(status, { recentGames: recent.events.length, lookedUp: recent.missing.length, outsideWindow: recent.outside });
+          const next = { at: full.at, ...merged };
+          await env.KV.put('raw:full', JSON.stringify(next));
+          raw = merged;
+        } else status.recentDistrust = true;
+      }
+      if (!raw) {
+        raw = await fetchSeason({ season: env.SEASON || '2026', userAgent, counter });
+        await env.KV.put('raw:full', JSON.stringify({ at: started, leagues: raw.leagues, events: raw.events, venues: raw.venues }));
+        status.read = 'full';
+      }
+    }
+    // whole-season history (the REST API only returns the last few days onward): twice a day, only leagues that played since
     let hist = JSON.parse(await env.KV.get('hist') || 'null');
     const tried = +(await env.KV.get('hist:tried') || 0);
-    if (((!hist || Date.now() - hist.at > 6 * 3600e3) && Date.now() - tried > 6 * 3600e3) || source === 'manual' || source === 'history') {
-      await env.KV.put('hist:tried', String(Date.now())); // at most every 6 hours, also when it fails
+    const forced = source === 'manual' || source === 'history';
+    if (((!hist || started - hist.at > HIST_EVERY) && started - tried > HIST_EVERY) || forced) {
+      await env.KV.put('hist:tried', String(started)); // at most twice a day, also when it fails
       try {
-        const ids = raw.leagues.map(l => l[0]);
-        const got = await fetchHistory(ids, { userAgent });
-        if (got.hist.length) {
-          const failed = new Set(got.failed);
-          const keep = (hist?.rows || []).filter(r => failed.has(r[0])); // leagues that failed this time keep their last rows
-          hist = { at: Date.now(), rows: got.hist.concat(keep), leagues: ids.length - got.failed.length - (got.empty || []).length, failed: got.failed.length, empty: (got.empty || []).length };
+        const allIds = raw.leagues.map(l => l[0]);
+        const all = forced || !hist || !hist.allAt || started - hist.allAt > HIST_ALL_EVERY;
+        let ids = allIds;
+        if (!all) {
+          const since = ilIso(hist.at - RECENT_BACK_DAYS * 864e5), nowIl = ilIso(started);
+          const played = new Set(raw.events.filter(e => e[1] >= since && e[1] <= nowIl).map(e => e[2]));
+          for (const id of hist.failedIds || []) played.add(id);
+          ids = allIds.filter(id => played.has(id));
+        }
+        const got = await fetchHistory(ids, { userAgent, counter });
+        if (got.failed.length < ids.length || !ids.length) { // at least one file read (or nothing to read)
+          const redone = new Set(ids.filter(id => !got.failed.includes(id)));
+          const keep = (hist?.rows || []).filter(r => !redone.has(r[0])); // leagues not read (or failed) this time keep their last rows
+          const emptyIds = new Set((hist?.emptyIds || []).filter(id => !redone.has(id)).concat(got.empty || []));
+          hist = { at: started, allAt: all ? started : hist.allAt, rows: got.hist.concat(keep), read: ids.length,
+            leagues: allIds.length - emptyIds.size, failed: got.failed.length, failedIds: got.failed, empty: emptyIds.size, emptyIds: [...emptyIds] };
           await env.KV.put('hist', JSON.stringify(hist));
         } else if (hist) hist.error = 'קבצי האקסל לא נטענו (' + got.failed.length + ' ליגות)';
         else status.histError = 'קבצי האקסל של האיגוד לא נטענו';
       } catch (e) { status.histError = 'קבצי האקסל: ' + String(e && e.message || e); }
     }
     raw = { ...raw, hist: hist?.rows || [] };
-    if (hist) Object.assign(status, { histAt: hist.at, histRows: hist.rows.length, histLeagues: hist.leagues, histFailed: hist.failed, histEmpty: hist.empty || 0 });
+    if (hist) Object.assign(status, { histAt: hist.at, histRows: hist.rows.length, histLeagues: hist.leagues, histFailed: hist.failed, histEmpty: hist.empty || 0, histRead: hist.read });
     const next = buildPack(raw);
     const { changes, guard } = diffPacks(prev, next);
     if (guard) throw new Error('נעצר כדי לא לשמור נתונים חסרים: ' + guard);
@@ -110,11 +157,16 @@ export async function runSync(env, { raw = null, source = 'cron' } = {}) {
       await env.DB.batch(changes.slice(0, 500).map(c => stmt.bind(started, c.game.id, c.kind, JSON.stringify({ before: c.before, after: c.game }))));
     }
     const pushed = prev ? await notifyChanges(env, changes) : 0;
-    Object.assign(status, { ok: true, games: next.g.length, leagues: next.lg.length, changes: changes.length, pushed, ms: Date.now() - started });
+    await env.KV.delete('sync:backoff');
+    Object.assign(status, { ok: true, games: next.g.length, leagues: next.lg.length, changes: changes.length, pushed, requests: counter.n, ms: Date.now() - started });
   } catch (e) {
     const msg = String(e && e.message || e);
     const blocked = e && (e.status === 403 || e.status === 429 || e.status === 503);
-    Object.assign(status, { ok: false, ms: Date.now() - started,
+    if (blocked && source === 'cron') {
+      const back = JSON.parse(await env.KV.get('sync:backoff') || 'null');
+      await env.KV.put('sync:backoff', JSON.stringify({ until: started + (back ? BACKOFF_NEXT : BACKOFF_FIRST), since: back?.since || started }));
+    }
+    Object.assign(status, { ok: false, requests: counter.n, ms: Date.now() - started,
       error: msg.startsWith('נעצר') ? msg : (blocked ? 'אתר האיגוד חסם את השרת (' + msg + '). אפשר להשתמש בתוכנית ב׳: tools/browser-sync.js' : 'לא הצלחנו למשוך נתונים מאתר האיגוד: ' + msg) });
   }
   await env.KV.put('sync:status', JSON.stringify(status));

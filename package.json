@@ -7,7 +7,7 @@
     "deploy": "wrangler deploy",
     "db:init": "wrangler d1 execute tipoff --remote --file=schema.sql",
     "vapid": "node scripts/gen-vapid.mjs",
-    "test": "node test/run.mjs && node test/resume.mjs",
+    "test": "node test/run.mjs && node test/resume.mjs && node test/sync-light.mjs",
     "test:app": "npm i --no-save @playwright/test@1.66.1 && node test/e2e/seed.mjs && playwright test -c test/e2e/playwright.config.mjs",
     "test:server": "node --test test/e2e/api.test.mjs",
     "test:live": "LIVE_URL=https://tipoff.tipoff-il.workers.dev playwright test -c test/e2e/playwright.config.mjs --project=android"

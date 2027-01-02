@@ -43,7 +43,12 @@ export function decodeEntities(s) {
     .replace(/&amp;/g, '&');
 }
 
-async function getJSON(url, ua) {
+// Every read from the association is one request at a time with a short pause, so the site never sees a burst from us.
+// `counter` (optional) counts the requests, for the sync status.
+const wait = ms => new Promise(r => setTimeout(r, ms));
+export const PAUSE_MS = 300;
+async function getJSON(url, ua, counter) {
+  if (counter) counter.n = (counter.n || 0) + 1;
   const r = await fetch(url, { headers: { 'Accept': 'application/json', 'User-Agent': ua } });
   const type = r.headers.get('content-type') || '';
   if (!r.ok || !type.includes('json')) {
@@ -51,7 +56,9 @@ async function getJSON(url, ua) {
     err.status = r.status;
     throw err;
   }
-  return { body: await r.json(), pages: +(r.headers.get('X-WP-TotalPages') || 1) };
+  const out = { body: await r.json(), pages: +(r.headers.get('X-WP-TotalPages') || 1) };
+  await wait(counter?.pause ?? PAUSE_MS);
+  return out;
 }
 
 async function pool(items, n, fn) {
@@ -60,53 +67,116 @@ async function pool(items, n, fn) {
   return out;
 }
 
+const EVENT_FIELDS = 'id,date,leagues,venues,home,away,main_results,state,teams,stage_id'; // stage_id = the round number ("מחזור" on the site)
+function eventRow(e, lgSet) {
+  if (!Array.isArray(e.teams) || e.teams.length !== 2) return null;
+  const lg = (e.leagues || []).find(x => lgSet.has(x));
+  if (lg == null) return null;
+  const [rh, ra] = e.state === 'finished' && Array.isArray(e.main_results) && e.main_results.length === 2 ? scorePair(e.main_results[0], e.main_results[1]) : [null, null];
+  return [e.id, e.date, lg, e.teams[0], e.teams[1], decodeEntities(e.home?.team), decodeEntities(e.away?.team),
+    (e.venues || [])[0] ?? null, rh, ra, +e.stage_id > 0 ? +e.stage_id : null];
+}
+// league ids in groups of 20 per request
+const leagueGroups = leagues => { const g = []; for (let i = 0; i < leagues.length; i += 20) g.push(leagues.slice(i, i + 20).map(l => l[0] ?? l.id).join(',')); return g; };
+async function readEvents(groups, lgSet, extra, ua, counter) {
+  const events = [];
+  for (const ids of groups) {
+    let p = 1, ps = 1;
+    do {
+      const r = await getJSON(`${BASE}/events?leagues=${ids}${extra}&per_page=100&page=${p}&_fields=${EVENT_FIELDS}`, ua, counter);
+      for (const e of r.body) { const row = eventRow(e, lgSet); if (row) events.push(row); }
+      ps = r.pages; p++;
+    } while (p <= ps);
+  }
+  return events;
+}
+async function readVenues(vIds, ua, counter) {
+  const venues = [];
+  for (let i = 0; i < vIds.length; i += 100) {
+    const r = await getJSON(`${BASE}/venues?include=${vIds.slice(i, i + 100).join(',')}&per_page=100&_fields=id,name`, ua, counter);
+    for (const v of r.body) venues.push([v.id, decodeEntities(v.name)]);
+  }
+  return venues;
+}
+
 /**
  * Fetches one season (default "2026" = 2026/27) and returns RAW:
  * { leagues:[[id,name,slug]], events:[[id,date,leagueId,homeId,awayId,homeName,awayName,venueId,hs,as]], venues:[[id,name]] }
  */
-export async function fetchSeason({ season = '2026', userAgent = 'TipOff/1.0' } = {}) {
-  const { body: parents } = await getJSON(`${BASE}/leagues?slug=${season}&_fields=id,name`, userAgent);
+export async function fetchSeason({ season = '2026', userAgent = 'TipOff/1.0', counter = null } = {}) {
+  const { body: parents } = await getJSON(`${BASE}/leagues?slug=${season}&_fields=id,name`, userAgent, counter);
   if (!parents.length) throw new Error('season not found: ' + season);
   const parent = parents[0].id;
 
   let leagues = [], page = 1, pages = 1;
   do {
-    const r = await getJSON(`${BASE}/leagues?parent=${parent}&per_page=100&page=${page}&_fields=id,name,slug,count`, userAgent);
+    const r = await getJSON(`${BASE}/leagues?parent=${parent}&per_page=100&page=${page}&_fields=id,name,slug,count`, userAgent, counter);
     leagues = leagues.concat(r.body); pages = r.pages; page++;
   } while (page <= pages);
   leagues = leagues.filter(l => classify(decodeEntities(l.name)));
   const lgSet = new Set(leagues.map(l => l.id));
 
-  // Events: ask for 20 leagues at a time, then page through.
-  const fields = 'id,date,leagues,venues,home,away,main_results,state,teams,stage_id'; // stage_id = the round number ("מחזור" on the site)
-  const groups = [];
-  for (let i = 0; i < leagues.length; i += 20) groups.push(leagues.slice(i, i + 20).map(l => l.id).join(','));
-  const events = [];
-  await pool(groups, 4, async ids => {
-    let p = 1, ps = 1;
-    do {
-      const r = await getJSON(`${BASE}/events?leagues=${ids}&per_page=100&page=${p}&_fields=${fields}`, userAgent);
-      for (const e of r.body) {
-        if (!Array.isArray(e.teams) || e.teams.length !== 2) continue;
-        const lg = (e.leagues || []).find(x => lgSet.has(x));
-        if (lg == null) continue;
-        const [rh, ra] = e.state === 'finished' && Array.isArray(e.main_results) && e.main_results.length === 2 ? scorePair(e.main_results[0], e.main_results[1]) : [null, null];
-        events.push([e.id, e.date, lg, e.teams[0], e.teams[1], decodeEntities(e.home?.team), decodeEntities(e.away?.team),
-          (e.venues || [])[0] ?? null, rh, ra, +e.stage_id > 0 ? +e.stage_id : null]);
-      }
-      ps = r.pages; p++;
-    } while (p <= ps);
-  });
-
-  const vIds = [...new Set(events.map(e => e[7]).filter(v => v != null))];
-  const venues = [];
-  const vGroups = []; for (let i = 0; i < vIds.length; i += 100) vGroups.push(vIds.slice(i, i + 100));
-  await pool(vGroups, 4, async ids => {
-    const r = await getJSON(`${BASE}/venues?include=${ids.join(',')}&per_page=100&_fields=id,name`, userAgent);
-    for (const v of r.body) venues.push([v.id, decodeEntities(v.name)]);
-  });
-
+  // Events: 20 leagues at a time, page by page.
+  const events = await readEvents(leagueGroups(leagues), lgSet, '', userAgent, counter);
+  const venues = await readVenues([...new Set(events.map(e => e[7]).filter(v => v != null))], userAgent, counter);
   return { leagues: leagues.map(l => [l.id, decodeEntities(l.name), l.slug]), events, venues };
+}
+
+/** 'YYYY-MM-DDTHH:MM:SS' in Israel time (the association's site writes game dates this way). */
+export function ilIso(ms) {
+  return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Jerusalem', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' })
+    .format(new Date(ms)).replace(' ', 'T');
+}
+export const RECENT_BACK_DAYS = 3, RECENT_AHEAD_DAYS = 14;
+
+/**
+ * The light read between two full reads: only the games from 3 days ago to 14 days ahead (new results, moved games).
+ * Games that were in that window last time and did not come back are looked up by id (moved far away, or taken off the board).
+ * Returns { events, checked: [[row]...] | null, venues: new venues only, from, to }.
+ */
+export async function fetchRecent(full, { userAgent = 'TipOff/1.0', counter = null, now = Date.now() } = {}) {
+  const from = ilIso(now - RECENT_BACK_DAYS * 864e5), to = ilIso(now + RECENT_AHEAD_DAYS * 864e5);
+  const lgSet = new Set(full.leagues.map(l => l[0]));
+  const events = await readEvents(leagueGroups(full.leagues), lgSet, `&after=${from}&before=${to}&orderby=date&order=asc`, userAgent, counter);
+  const got = new Set(events.map(e => e[0]));
+  const missing = full.events.filter(e => e[1] > from && e[1] < to && !got.has(e[0])).map(e => e[0]);
+  let checked = null;
+  if (missing.length <= 300) {
+    checked = [];
+    for (let i = 0; i < missing.length; i += 100) {
+      const r = await getJSON(`${BASE}/events?include=${missing.slice(i, i + 100).join(',')}&per_page=100&_fields=${EVENT_FIELDS}`, userAgent, counter);
+      for (const e of r.body) { const row = eventRow(e, lgSet); if (row) checked.push(row); }
+    }
+  }
+  const known = new Set(full.venues.map(v => v[0]));
+  const newV = [...new Set(events.concat(checked || []).map(e => e[7]).filter(v => v != null && !known.has(v)))];
+  const venues = newV.length ? await readVenues(newV, userAgent, counter) : [];
+  const outside = events.filter(e => e[1] < from || e[1] > to).length; // > 0 means the site ignored the date filter
+  return { events, checked, missing, venues, from, to, outside };
+}
+
+/**
+ * Puts a light read on top of the last full read. Games it returned replace the old ones, new games are added.
+ * A game that was inside the window and didn't come back: its looked-up version if there is one; gone from the board only when
+ * the look-up itself worked and didn't return it; otherwise it stays as it was until the next full read.
+ * Returns the merged RAW, or null when the light read looks wrong (then a full read is done instead).
+ */
+export function mergeRecent(full, recent) {
+  const inWindow = full.events.filter(e => e[1] > recent.from && e[1] < recent.to).length;
+  if (inWindow > 50 && recent.events.length < inWindow / 2) return null; // the date filter misbehaved: don't trust it
+  if (recent.checked === null) return null; // too many games missing: read everything instead
+  const byId = new Map(recent.events.map(e => [e[0], e]));
+  const checked = new Map(recent.checked.map(e => [e[0], e]));
+  const missing = new Set(recent.missing);
+  const events = [];
+  for (const e of full.events) {
+    if (byId.has(e[0])) { events.push(byId.get(e[0])); byId.delete(e[0]); }
+    else if (checked.has(e[0])) events.push(checked.get(e[0]));
+    else if (!missing.has(e[0])) events.push(e);
+    // else: looked up and not returned = off the board
+  }
+  for (const e of byId.values()) events.push(e); // new games
+  return { leagues: full.leagues, events, venues: full.venues.concat(recent.venues) };
 }
 
 /**
@@ -114,22 +184,24 @@ export async function fetchSeason({ season = '2026', userAgent = 'TipOff/1.0' } 
  * "יצוא לאקסל" file has the whole season with results. HIST rows:
  * [leagueId, code, 'YYYY-MM-DDTHH:MM', home, away, venue, homeScore|null, awayScore|null]
  */
-export async function fetchHistory(leagueIds, { userAgent = 'TipOff/1.0' } = {}) {
+export async function fetchHistory(leagueIds, { userAgent = 'TipOff/1.0', counter = null } = {}) {
   const hist = [], failed = [];
-  const wait = ms => new Promise(r => setTimeout(r, ms));
   const one = async id => {
+    if (counter) counter.n = (counter.n || 0) + 1;
     const r = await fetch(`${SITE}/?feed=xlsx&league_id=${id}`, { headers: { 'User-Agent': userAgent } });
-    if (!r.ok || !/sheet|octet|zip/.test(r.headers.get('content-type') || '')) throw new Error('HTTP ' + r.status);
+    if (!r.ok || !/sheet|octet|zip/.test(r.headers.get('content-type') || '')) { const e = new Error('HTTP ' + r.status); e.status = r.status; throw e; }
     const buf = await r.arrayBuffer();
     if (buf.byteLength === 0) return null; // a league with no games yet: the association sends an empty file
     return histRows(id, await readXlsx(buf));
   };
-  // gently: 2 at a time with a short pause, then one more try for leagues that failed
+  // gently: one at a time with a pause, then one more try for leagues that failed; stop at once if the site refuses us
   let retry = [];
   const empty = [];
   const take = (id, rows) => { if (rows) hist.push(...rows); else empty.push(id); };
-  await pool(leagueIds, 2, async id => { try { take(id, await one(id)); } catch (e) { retry.push(id); } await wait(150); });
-  if (retry.length) { await wait(3000); await pool(retry, 1, async id => { try { take(id, await one(id)); } catch (e) { failed.push(id); } await wait(400); }); }
+  const blockedErr = e => e && (e.status === 403 || e.status === 429 || e.status === 503);
+  const gap = counter?.pause ?? 400;
+  for (const id of leagueIds) { try { take(id, await one(id)); } catch (e) { if (blockedErr(e)) throw e; retry.push(id); } await wait(gap); }
+  if (retry.length) { await wait(gap * 8); for (const id of retry) { try { take(id, await one(id)); } catch (e) { failed.push(id); } await wait(gap * 1.5); } }
   return { hist, failed, empty };
 }
 /** A final score from the two cells. A technical result is written with the loser's cell empty ("" / 20): that side scored 0. */
